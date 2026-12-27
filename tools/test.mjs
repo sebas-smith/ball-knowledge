@@ -56,9 +56,33 @@ assert.deepEqual(core.named("Luis Suárez", byId.get("bd_1960")), []); assert.de
 // Progress from the first version (27 December 2026) is still there: these ids were published, only the records went
 {
   const { execFileSync } = await import("node:child_process");
+  // The women left the photo questions with Players.
+  const WOMEN = new Set(["alexia-putellas", "aitana-bonmati", "ada-hegerberg", "megan-rapinoe", "marta", "sam-kerr"].map((n) => "who_" + n));
   let old = []; try { old = [...execFileSync("git", ["show", "6cc35ba:data/data.js"], { maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }).toString().matchAll(/\{"id":"([^"]+)"/g)].map((m) => m[1]); } catch {}
-  const gone = old.filter((id) => !byId.has(id) && core.decks.every((d) => d.id !== id)); assert.ok(gone.every((id) => id.startsWith("re_") || id === "records"), gone.join());
-  if (old.length) console.log(`${old.length - gone.length} published ids kept, ${gone.length} records dropped.`);
+  const gone = old.filter((id) => !byId.has(id) && core.decks.every((d) => d.id !== id)); assert.ok(gone.every((id) => id.startsWith("re_") || id === "records" || WOMEN.has(id)), gone.join());
+  if (old.length) console.log(`${old.length - gone.length} published ids kept, ${gone.length} dropped.`);
+}
+// Test me: every kind comes up, for every group, and each has one right answer that the profiles bear out
+{
+  const { default: P } = await import("../data/players.js"), { question } = await import("../quiz.js"), of = new Map(P.list.map((p) => [p.n, p])), has = (p) => !!core.pics[p.n];
+  const told = (p) => p.job.map((j) => j[1] + " " + j[2]).join("; ");
+  for (const g of ["all", ...P.groups.map((x) => x[0])]) {
+    const seen = [], kinds = {};
+    for (let i = 0; i < 1500; i++) {
+      const c = question(P.list, g, seen, has), p = P.list.find((x) => x.id === c.who), say = `${c.q} ${c.a} / ${c.w}`; kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+      assert.ok(g === "all" || p.g === g, say); assert.ok(!c.w.includes(c.a) && !/undefined|null|NaN/.test(JSON.stringify(c)), say);
+      if (!c.k) assert.equal(new Set(core.choices(c)).size, c.kind === "goals" ? 2 : 4, say);
+      if (c.face) assert.ok(core.pics[c.face], say);
+      if (c.kind === "club") { assert.ok(told(p).includes(c.a), say); assert.ok(!c.w.some((w) => told(p).includes(w)), say); }
+      if (c.kind === "odd") { const club = /for (.+)\?/.exec(c.q)[1]; assert.ok(!told(of.get(c.a)).includes(club), say); assert.ok(c.w.every((w) => of.get(w).job.some((j) => j[1] === club)), say); }
+      if (c.kind === "clubs") for (const [n, club] of c.m) for (const [m] of c.m) assert.equal(told(of.get(m)).includes(club), n === m, say + JSON.stringify(c.m));
+      if (c.kind === "ages") assert.deepEqual(c.r, [...c.r].sort((a, b) => of.get(a).b.localeCompare(of.get(b).b)));
+      if (c.kind === "clues") assert.ok(!c.clues.join(" ").includes(c.a), say + c.clues);
+      if (c.kind === "goals") assert.ok(of.get(c.a).caps[0][4] > of.get(c.w[0]).caps[0][4], say);
+    }
+    assert.ok(Object.keys(kinds).length >= (g === "kid" ? 7 : 10), g + JSON.stringify(kinds));
+    if (g === "all") console.log("Test me:", Object.entries(kinds).map((x) => x.join(" ")).join(", "));
+  }
 }
 // Typing
 ok("bd_1957", "di stefano"); ok("bd_1957", "Alfredo di Stéfano"); ok("bd_1988", "van basten"); ok("bd_2008", "ronaldo"); ok("bd_2002", "Ronaldo");
@@ -85,7 +109,7 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
 // Months of play, 85% right: nothing breaks, the limits hold, every card is met in the end
 {
   const s = core.emptyStore(); let peak = 0, days = 0;
-  for (; days < 200; days++) {
+  for (; days < 260; days++) {
     let t = core.daysFrom(T0, days), last = null, n = 0; const groups = new Map(), of = (c) => [c.g, ...(c.gs || [])], first = new Set();
     for (let id; (id = core.pick(s, t, true, last)); last = id) {
       assert.ok(++n < 500, "a day ends");

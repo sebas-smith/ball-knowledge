@@ -2,9 +2,9 @@
 
 A phone app for learning football, in two halves. **On the pitch** makes a player better: the finer points of the laws,
 tactics, set pieces, how to play the game, positions and roles. **General Knowledge** is the rest: World Cup and Ballon d'Or
-winners, clubs, players, managers, moments and football words. Over a thousand questions, each asked again just before
-you would forget it. **Players** is for reading and watching: 134 profiles of legends, current greats and wonderkids, each
-with a highlights video. It is a website that installs to the home screen and works with no signal.
+winners, clubs, players, managers, moments and football words. Over 1,700 questions, each asked again just before
+you would forget it. **Players** has 336 profiles of legends, current greats and wonderkids, each with a highlights video,
+and "Test me", a game about them without end. It is a website that installs to the home screen and works with no signal.
 
 Built and hosted like the [flags](https://github.com/sebas-smith/flags) site (plain HTML, CSS and JavaScript on
 GitHub Pages, no build step for the page), with the same scheduler and the same record format, so the two can be
@@ -35,6 +35,7 @@ joined later.
 | pick | Four answers. About one time in four, knock out the three wrong ones instead |
 | tf, multi, order, match, num | True or false, pick every right one, put in order, match up, slide to a number |
 | "Who is this?" | A photo, for everyone in `pictures.mjs` with a level and a photo |
+| his club, his career | For the better known in Players: a photo and four clubs, or clubs with their years and four names. They wait for the face (`after`) |
 | later on | A pick question that has stuck is spelt from letter tiles, then typed and spelt by turns |
 
 `core.format` decides. All of an order, match or multi must be right to count.
@@ -66,15 +67,21 @@ An album in three groups, searchable, and a page for each player. `tools/content
 lines say how a row is written, and the build checks dates, years, positions, flags and videos.
 
 - **Facts** were read from Wikipedia on 27 December 2026. Dates, heights, clubs with their years, and games and goals for
-  the country were then compared with it again by script for all 134; big 2026 changes were also checked in the news. The
+  the country were then compared with it again (the first 134 by script, the 206 added later that day against the article's text); big 2026 changes were also checked in the news. The
   facts in the one or two lines on why to know someone were checked the same day against Wikipedia, UEFA or news reports;
   the judgements in them ("one of the great passers") are ours.
 - **Strengths are our own words.** Nobody publishes official ratings, so there are no numbers, and the page says so.
 - **Videos** are YouTube links, each opened once to see that it plays and is of that player, then
-  tried inside the live page: LALIGA, FIFA and UEFA refuse that although YouTube's own data says they allow it. Nothing is
+  tried inside the live page: LALIGA, FIFA, UEFA and some of the Premier League's refuse that although YouTube's own data says they allow it. Nothing is
   asked of YouTube but the still until play is pressed. In the list at the end of the file, `link` means its owner allows
   it only on YouTube, `uk` that it plays only in the UK and Ireland, `fan` that no official one was found.
-- **No photo that is free to use**: Michel Platini, Lennart Karl, Geovany Quenda. The page draws a shirt.
+- **No photo that is free to use**: Lennart Karl, Geovany Quenda, Claudio Echeverri, Rodrigo Mora, Saïd El Mala,
+  Konstantinos Karetsas. The page draws a shirt. Duncan Edwards has his statue, so no "Who is this?".
+- **Men only**, by choice. Women's football stays in the general questions (19 of them).
+- **"Test me"** (`quiz.js`) makes ten kinds of question from the profiles as it goes: the face, the face close up, his club,
+  his career, his country, clue by clue, more goals, match the clubs, who never played there, and by age. It records
+  nothing. Someone with loans we don't name is never the answer to "who never played there". The timed questions about his
+  club and career are made by the same code in the build, so a corrected profile corrects them too.
 - **Upkeep**: after each transfer window go through everyone with an open year ("2025–"), then change `asOf`. A
   wonderkid over 21 on that date stops the build: move them to current greats, or drop them.
 
@@ -83,6 +90,7 @@ lines say how a row is written, and the build checks dates, years, positions, fl
 | File | What it is |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page |
+| `quiz.js` | The questions about the people in Players |
 | `core.js`, `text.js` | The rules: reading an answer, what comes next and how it is asked, scheduling, backups |
 | `config.js` | The address of the progress database |
 | `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture), `players` (the profiles), `formations` (Tactics) |
