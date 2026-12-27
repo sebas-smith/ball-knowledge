@@ -79,7 +79,10 @@ lines say how a row is written, and the build checks dates, years, positions, fl
   asked of YouTube but the still until play is pressed. In the list at the end of the file, `link` means its owner allows
   it only on YouTube, `uk` that it plays only in the UK and Ireland, `fan` that no official one was found.
 - **No photo that is free to use**: Lennart Karl, Geovany Quenda, Claudio Echeverri, Rodrigo Mora, Saïd El Mala,
-  Konstantinos Karetsas. The page draws a shirt. Duncan Edwards has his statue, so no "Who is this?".
+  Konstantinos Karetsas. The album draws a shirt, and the page has an
+  interview (`see`) whose still shows the face. The build asks for one when a photo is missing. Searched on 27 December 2026: Commons, Wikidata, Flickr and
+  YouTube's Creative Commons videos. A licence only counts if whoever gave it plausibly took the picture: "Rodrigo Mora.png"
+  on Commons looks like an agency photo, so it is not used, nor are fans' copies of broadcasts.
 - **Men only**, by choice. Women's football stays in the general questions (19 of them).
 - **"Test me"** (`quiz.js`) makes ten kinds of question from the profiles as it goes: the face, the face close up, his club,
   his career, his country, clue by clue, more goals, match the clubs, who never played there, and by age. Only the face
