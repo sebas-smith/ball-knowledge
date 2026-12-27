@@ -1,8 +1,9 @@
 # Ball Knowledge
 
-A phone app for learning football: World Cup and Ballon d'Or winners, positions, football words, records, famous
-moments, clubs and more. 759 questions, asked again just before you would forget them. It is a website that
-installs to the home screen and works with no signal.
+A phone app for learning football, in two halves. **On the pitch** makes a player better: the finer points of the laws,
+tactics, set pieces, how to play the game, positions and roles. **Pub quiz** is the rest: World Cup and Ballon d'Or
+winners, clubs, players, managers, moments and football words. Over a thousand questions, each asked again just before
+you would forget it. It is a website that installs to the home screen and works with no signal.
 
 Built and hosted like the [flags](https://github.com/sebas-smith/flags) site (plain HTML, CSS and JavaScript on
 GitHub Pages, no build step for the page), with the same scheduler and the same record format, so the two can be
@@ -12,26 +13,47 @@ joined later.
 
 - **Reviews are timed by FSRS-6** (`vendor/ts-fsrs.js`, default weights), aiming for 9 in 10 remembered. A question
   that is new and missed, or forgotten, comes back in ten minutes, then goes out to days, weeks and months.
-- **Ten new questions a day** (Settings), after the reviews, mixed across all topics. Each question has a level
-  from 1 to 3 and the whole of level 1 comes first. In year-by-year lists the newest come first.
-- **Pick first, type later.** A question is answered from four choices until its gap reaches a week, then typed.
-  Small slips are let through, but never one that is as near to another answer. Settings can fix it to one or the other.
+- **Ten new questions a day** (Settings), after the reviews: five from each half, mixed across its topics. Each has a
+  level from 1 to 3 and the whole of level 1 comes first. In the laws, level 1 is what is most worth knowing, not what
+  is easiest: the basics come last. In year-by-year lists the newest come first.
+- **Many ways to answer** (below): two in every five new questions are not multiple choice, and older ones get spelt or typed.
 - **Two buttons correct the marking**: "Lucky guess" after a right pick, "I was right" after a typed miss.
 - **Questions that give each other away never share a day** (the winner and the loser of one final, a word and its
-  meaning). They carry the same group, `g`.
+  meaning). They carry the same group, `g`; one made from several others lists all their groups in `gs`.
 - **Nothing jumps**: after an answer the choices stay where they are and what to remember appears on the pitch.
-  (On a short phone with long answers, the irrelevant ones go, to make room.)
+  (On a short phone, the irrelevant ones go, to make room.)
+- **Yards always come with metres.** The build stops if they don't.
+
+## Kinds
+
+| Kind | On the screen |
+|---|---|
+| pick | Four answers. About one time in four, knock out the three wrong ones instead |
+| tf, multi, order, match, num | True or false, pick every right one, put in order, match up, slide to a number |
+| "Who is this?" | A photo, for everyone in `pictures.mjs` with a level and a photo |
+| later on | A pick question that has stuck is spelt from letter tiles, then typed and spelt by turns |
+
+`core.format` decides. All of an order, match or multi must be right to count.
+
+## Pictures
+
+People have photos and countries flags; they show beside the answers when all four have one, and on the pitch after
+the answer (before it, only for who the question itself names). Colours would give nicknames away, so those show none until
+answered. Photos and crests come from Wikimedia Commons, free licences only, credited in Settings. **A crest that isn't
+on Commons isn't free to copy, so that club gets a shield in its colours instead**, drawn by the page. Historic flags
+are the ones of the time; Czechoslovakia's is the Czech Republic's today.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page |
-| `core.js`, `text.js` | The rules: reading an answer, what comes next, scheduling, backups |
+| `core.js`, `text.js` | The rules: reading an answer, what comes next and how it is asked, scheduling, backups |
 | `config.js` | The address of the progress database |
-| `tools/content/*.mjs` | **The questions.** `tables` (year by year), `terms` (words), `facts` (single questions) |
+| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (the pub quiz's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture) |
 | `tools/build.mjs` | Turns them into `data/data.js`, and writes the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
+| `tools/pictures.mjs`, `tools/crop.py` | Fetch the pictures and cut them to size |
 | `tools/icons.mjs` | Draws the app icons |
 
 ## Changing it
@@ -48,13 +70,18 @@ add a row to the table; the questions follow. `?test` on the address opens a thr
 ## Where the facts come from
 
 Checked on 27 December 2026. The year-by-year winners were read from Wikipedia's lists, and the 2026 World Cup and
-Ballon d'Or also from news reports. The other questions were written from memory and then checked against the web in
-two passes, which corrected about 20. Not every note could be confirmed against a page: treat a surprising one with
+Ballon d'Or also from news reports. The other quiz questions were written from memory and then checked against the web
+in two passes, which corrected about 20. Not every note could be confirmed against a page: treat a surprising one with
 care, and correct it in `tools/content/`.
 
-These go out of date and need looking at each summer and autumn: the tables, and in `facts.mjs` the records, the
-Kopa and Yashin winners, and the Camp Nou question. The 2025 Africa Cup of Nations is left out on purpose: Senegal
-won the final, the title was then awarded to Morocco, and Senegal appealed.
+**Laws**: written against the 2026/27 texts of IFAB and the FA. They change every July: read IFAB's list of changes and
+go through `laws.mjs`. **Tactics, set pieces and craft**: coaching knowledge, with the jobs and figures checked against
+Coaches' Voice, FIFA's training centre, Opta and the FA. The rest are general knowledge, not sourced one by one. Coaches differ, so these ask for the usual answer.
+
+These go out of date and need looking at each summer and autumn: the laws, the tables, and in `facts.mjs` the Kopa and
+Yashin winners and the Camp Nou question. The 2025 Africa Cup of Nations is left out on purpose: Senegal won the final,
+the title was then awarded to Morocco, and Senegal appealed. The records topic was removed (its ids,
+`re_`, stay retired).
 
 ## Progress, syncing and backups
 
@@ -87,4 +114,4 @@ The database's rules:
 }}}}
 ```
 
-Scheduler: ts-fsrs 5.4.2, MIT. Fonts: Bricolage Grotesque and Instrument Sans, SIL Open Font License.
+Scheduler: ts-fsrs 5.4.2, MIT. Flags: flagcdn.com, by way of the flags repo. Fonts: Bricolage Grotesque and Instrument Sans, SIL Open Font License.
