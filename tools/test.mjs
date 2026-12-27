@@ -7,15 +7,43 @@ const no = (id, t) => assert.equal(judge(t, byId.get(id)).ok, false, `${id}: "${
 
 // Questions
 for (const c of cards) {
-  assert.ok(c.q && c.a && c.g && c.w.length >= 3, c.id);
+  assert.ok(c.q && c.a && c.g, c.id); assert.ok(core.decks.some((d) => d.id === c.d), c.id);
   if (!c.tap) assert.equal(judge(c.a, c).ok, true, `${c.id}: its own answer is not accepted`);
   if (!c.tap) for (const w of c.w) assert.notEqual(judge(w, c).ok, true, `${c.id}: the wrong answer "${w}" is accepted`);
-  for (let i = 0; i < 5; i++) { const o = core.choices(c); assert.equal(new Set(o).size, 4, c.id); assert.ok(o.includes(c.a), c.id); }
+  if (!c.k) for (let i = 0; i < 5; i++) { const o = core.choices(c); assert.equal(new Set(o).size, 4, c.id); assert.ok(o.includes(c.a), c.id); }
+  if (c.tl) { const l = core.letters(c); for (const ch of c.tl.replace(/ /g, "")) { const i = l.indexOf(ch); assert.ok(i >= 0, c.id); l.splice(i, 1); } assert.ok(core.right.tiles(c, c.tl.replace(/ /g, ""))); }
+  if (c.k === "num") assert.equal(core.right.num(c, core.start(c)), false, `${c.id}: the slider starts on the answer`);
+}
+// The other kinds of question
+{
+  const k = (kind) => cards.find((c) => c.k === kind), m = k("multi"), o = k("order"), t = k("match"), n = k("num");
+  assert.ok(core.right.multi(m, [...m.r].reverse())); assert.ok(!core.right.multi(m, m.r.slice(1))); assert.ok(!core.right.multi(m, [...m.r, m.w[0]]));
+  assert.ok(core.right.order(o, [...o.r])); assert.ok(!core.right.order(o, [...o.r].reverse()));
+  assert.ok(core.right.match(t, Object.fromEntries(t.m))); assert.ok(!core.right.match(t, { ...Object.fromEntries(t.m), [t.m[0][0]]: t.m[1][1] }));
+  assert.ok(core.right.num(n, n.v)); assert.ok(!core.right.num(n, n.v + (n.n.tol || 0) + n.n.st));
+  assert.ok(byId.get("ru_wall-dist").a.includes("m)"));
+}
+// Ways of answering: chosen first, then letters and typing once it is known
+{
+  const s = core.emptyStore(), c = byId.get("wc_2014_w"), id = c.id, rec = (sd, r) => ({ s: 2, sd, r });
+  assert.ok(["pick", "out"].includes(core.format(s, c))); s.cards[id] = rec(3, 2); assert.equal(core.format(s, c), "tiles");
+  s.cards[id] = rec(9, 3); assert.equal(core.format(s, c), "tiles"); s.cards[id] = rec(9, 4); assert.equal(core.format(s, c), "type");
+  s.meta.how = "tap"; assert.ok(["pick", "out"].includes(core.format(s, c))); s.meta.how = "type"; assert.equal(core.format(core.emptyStore(), byId.get("ru_boot")), "tf");
+}
+// Pictures: named people and teams are found, and never the wrong one
+assert.deepEqual(core.named("Who beat Manchester United and Real Madrid?", {}), ["Manchester United", "Real Madrid"]); assert.deepEqual(core.named("Cristiano Ronaldo", {}), ["Cristiano Ronaldo"]);
+assert.deepEqual(core.named("Luis Suárez", byId.get("bd_1960")), []); assert.deepEqual(core.named("Milan", byId.get("cl_m-derbies")), []);
+// Progress from the first version (27 December 2026) is still there: these ids were published, only the records went
+{
+  const { execFileSync } = await import("node:child_process");
+  let old = []; try { old = [...execFileSync("git", ["show", "6cc35ba:data/data.js"], { maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }).toString().matchAll(/\{"id":"([^"]+)"/g)].map((m) => m[1]); } catch {}
+  const gone = old.filter((id) => !byId.has(id) && core.decks.every((d) => d.id !== id)); assert.ok(gone.every((id) => id.startsWith("re_") || id === "records"), gone.join());
+  if (old.length) console.log(`${old.length - gone.length} published ids kept, ${gone.length} records dropped.`);
 }
 // Typing
 ok("bd_1957", "di stefano"); ok("bd_1957", "Alfredo di Stéfano"); ok("bd_1988", "van basten"); ok("bd_2008", "ronaldo"); ok("bd_2002", "Ronaldo");
 no("bd_2002", "Cristiano Ronaldo"); ok("bd_1980", "rummenige"); ok("cl_2025", "psg"); ok("cl_1991", "red star"); ok("wc_1974_w", "Germany"); no("wc_2014_w", "Argentina");
-ok("mo_solskjaer", "solskjaer"); ok("mo_solskjaer", "Solskjær"); ok("t_regista_w", "regista"); ok("re_brazil-5", "five"); no("re_brazil-5", "4"); ok("t_number-10_w", "ten");
+ok("mo_solskjaer", "solskjaer"); ok("mo_solskjaer", "Solskjær"); ok("t_regista_w", "regista"); ok("t_number-10_w", "ten");
 assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", byId.get("pl_2013")).ask); assert.equal(judge("milan", byId.get("cl_2010")).other, "Milan");
 // Scheduling: gaps grow when right, and a miss comes back in ten minutes
 {
@@ -31,17 +59,18 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
 // The first day mixes topics; no two cards of a group; a second card waits for its first
 {
   const q = core.today(core.emptyStore(), T0); assert.equal(q.left, 10);
-  assert.ok(new Set(q.fresh.map((id) => byId.get(id).d)).size >= 8, "a mixed first day");
+  assert.ok(new Set(q.fresh.map((id) => byId.get(id).d)).size >= 7, "a mixed first day");
+  assert.equal(q.fresh.filter((id) => core.parts[0].id === core.decks.find((d) => d.id === byId.get(id).d).p).length, 5, "half and half");
 }
 // Months of play, 85% right: nothing breaks, the limits hold, every card is met in the end
 {
   const s = core.emptyStore(); let peak = 0, days = 0;
   for (; days < 200; days++) {
-    let t = core.daysFrom(T0, days), last = null, n = 0; const groups = new Map(), first = new Set();
+    let t = core.daysFrom(T0, days), last = null, n = 0; const groups = new Map(), of = (c) => [c.g, ...(c.gs || [])], first = new Set();
     for (let id; (id = core.pick(s, t, true, last)); last = id) {
       assert.ok(++n < 500, "a day ends");
-      const c = byId.get(id), other = groups.get(c.g);
-      assert.ok(!other || other === id, `${id} and ${other} on one day`); groups.set(c.g, id);
+      const c = byId.get(id);
+      for (const g of of(c)) { const other = groups.get(g); assert.ok(!other || other === id, `${id} and ${other} on one day`); groups.set(g, id); }
       if (!s.cards[id]) { first.add(id); if (c.after) assert.equal(s.cards[c.after].s, 2); }
       core.answer(s, id, Math.random() < 0.85, t); t += 15e3;
     }
@@ -53,7 +82,7 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
   console.log(`At ten a day all ${cards.length} are met in ${days + 1} days; the busiest day had ${peak} answers.`);
 }
 // Topics off
-{ const s = core.emptyStore(); s.meta.off = core.decks.slice(1).map((d) => d.id); assert.ok(core.today(s, T0).fresh.every((id) => byId.get(id).d === "worldcup")); }
+{ const s = core.emptyStore(); s.meta.off = core.decks.map((d) => d.id).filter((d) => d !== "worldcup"); assert.ok(core.today(s, T0).fresh.every((id) => byId.get(id).d === "worldcup")); }
 // Backups
 {
   const a = core.emptyStore(), b = core.emptyStore(); core.answer(b, cards[0].id, true, T0);

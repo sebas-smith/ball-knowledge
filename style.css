@@ -92,6 +92,13 @@ main > .hero { padding: 24px 20px 20px; display: flex; flex-direction: column; a
 .between { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .between > :last-child { color: var(--muted); font-size: 0.9375rem; font-weight: 600; }
 
+/* The two halves: green for the pitch, orange for the quiz. */
+.parthead { margin-bottom: 14px; } .parthead h2 { font-size: 1.5rem; } .parthead p { color: var(--muted); font-size: 0.9375rem; }
+.parthead .between { align-items: center; margin-top: 8px; } .parthead .bar { flex: 1; height: 12px; border-radius: 6px; margin: 0; }
+.parthead .between span { font-variant-numeric: tabular-nums; }
+.part { position: relative; overflow: hidden; padding-top: 24px !important; } .part::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--ball); }
+.part.pitch { color: var(--ink); background: var(--card); } .part.pitch::before { background: repeating-linear-gradient(90deg, var(--pitch) 0 22px, var(--good-line) 22px 44px); }
+.found { display: flex; flex-direction: column; gap: var(--gap); } .found > section { background: var(--card); border-radius: var(--R); padding: 20px; }
 /* Decks */
 .decks { display: flex; flex-direction: column; }
 .deck { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); text-decoration: none; }
@@ -143,6 +150,88 @@ body.learning main { height: 100%; gap: 0; }
 .opt.right:disabled { opacity: 1; color: var(--good); background: var(--good-bg); border-color: var(--good-line); box-shadow: 0 3px 0 var(--good-line); }
 .opt.wrong:disabled { opacity: 1; color: var(--bad); background: var(--bad-bg); border-color: var(--bad-line); box-shadow: 0 3px 0 var(--bad-line); }
 .opt svg { position: absolute; right: 13px; width: 20px; height: 20px; stroke-width: 3; }
+.opt .pics { flex: none; }
+/* With a picture beside each answer they line up on the left. */
+.opt.with { justify-content: flex-start; gap: 14px; text-align: left; padding-left: 14px; }
+.opt.gone:disabled { opacity: 0.32; text-decoration: line-through; box-shadow: none; transform: translateY(3px); }
+.done .opt.gone.right { text-decoration: none; }
+.two { grid-template-columns: 1fr 1fr; gap: 12px; } .two .opt { min-height: 84px; font: 800 1.375rem/1 var(--display); }
+/* Four faces: two by two, like stickers in an album. */
+.faces { grid-template-columns: 1fr 1fr; }
+.faces .opt.with { padding: 7px 10px 7px 7px; gap: 10px; font-size: 0.9375rem; line-height: 1.2; min-height: 84px; }
+.faces .opt svg { right: 8px; top: 8px; }
+
+/* Pick all, and put in order: a box at the left that fills. */
+.many { gap: 7px; }
+.many .opt { min-height: 48px; justify-content: flex-start; text-align: left; gap: 12px; padding: 6px 38px 6px 12px; }
+.tickbox { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; border: 2px solid var(--edge); font: 700 0.9375rem/1 var(--body); font-style: normal; }
+.tickbox svg { position: static; width: 16px; height: 16px; }
+.tickbox.num { border-radius: 50%; }
+.opt.on { border-color: var(--ball); } .opt.on .tickbox { background: var(--ball); border-color: var(--ball); color: var(--on-ball); }
+.done .tickbox { border-color: currentColor; } .done .opt.on .tickbox { background: none; border-color: currentColor; color: inherit; }
+.done .many .tickbox:not(.num) { display: none; }
+.opt.missed:disabled { opacity: 1; color: var(--good); border-style: dashed; border-color: var(--good-line); }
+
+/* Match up: joined pairs share a colour. */
+.pairs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.half { min-height: 54px; padding: 6px 10px; }
+.half.held { border-color: var(--ball); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ball) 35%, transparent); }
+.p0 { --p: #2f7fd6; } .p1 { --p: #b04fc4; } .p2 { --p: #d98a00; } .p3 { --p: #14938a; }
+.half.p0, .half.p1, .half.p2, .half.p3 { border-color: var(--p); background: color-mix(in srgb, var(--p) 16%, var(--card)); box-shadow: 0 3px 0 var(--p); }
+.pairs .half.right, .pairs .half.wrong, .pairs .half.missed { opacity: 1; padding-inline: 10px 30px; }
+.pairs .half:nth-child(odd):disabled { padding-inline: 10px; } .pairs .opt svg { right: 8px; }
+
+/* Slide to a number. */
+.slide { flex: none; background: var(--card); border-radius: var(--R); padding: 16px 18px 12px; }
+.readout { display: flex; align-items: baseline; justify-content: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.readout b { font: 800 2.75rem/1 var(--display); letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.slide > .between { align-items: center; } .slide > .between > .step { color: inherit; font-size: 1.5rem; }
+.step { width: 52px; min-height: 48px; padding: 0; font-size: 1.5rem; }
+.track { position: relative; height: 48px; margin-top: 6px; }
+.track input { appearance: none; -webkit-appearance: none; width: 100%; height: 48px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.track input::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ball) var(--at), var(--well) var(--at)); }
+.track input::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--ball) var(--at), var(--well) var(--at)); }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -12px; border-radius: 50%; background: var(--ball); border: 4px solid var(--card); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.track input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: var(--ball); border: 4px solid var(--card); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.slide.bad { --ball: var(--bad-line); } .slide.good { --ball: var(--good-line); }
+.pin { position: absolute; top: 5px; left: calc(17px + (100% - 34px) * var(--p, 0)); width: 6px; height: 38px; border-radius: 3px; background: var(--good-line); box-shadow: 0 0 0 3px var(--card); transform: translateX(-3px); }
+.ends { font-size: 0.8125rem; color: var(--muted); font-weight: 600; } .slide .ends > :last-child { font-size: 0.8125rem; }
+
+/* Spell it out. */
+.spell { flex: none; display: flex; flex-direction: column; gap: 14px; }
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+.word { display: flex; gap: 5px; }
+.slot, .tilekey { padding: 0; border-radius: 10px; font: 800 1.25rem/1 var(--display); text-transform: uppercase; cursor: pointer; }
+.slot { width: min(38px, calc((100vw - 40px) / var(--n) - 5px)); height: 46px; border: 0; border-bottom: 3px solid var(--edge); background: var(--card); color: var(--ink); }
+.slot.next { border-color: var(--ball); } .slot:disabled { cursor: default; }
+.slot.right { background: var(--good-bg); color: var(--good); border-color: var(--good-line); } .slot.wrong { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+.bank { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 7px; }
+.tilekey { height: 50px; border: 1.5px solid var(--line); background: var(--card); box-shadow: 0 3px 0 var(--edge); transition: transform 0.07s, box-shadow 0.07s; }
+.tilekey:active { transform: translateY(3px); box-shadow: none; } .tilekey:disabled { opacity: 0.18; box-shadow: none; transform: translateY(3px); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- Pictures ---- */
+.pics { display: flex; justify-content: center; gap: 12px; }
+.pic { display: block; flex: none; } .pic img, .pic svg { display: block; }
+.stage .pic img, .sheet .pic img { box-shadow: 0 6px 16px rgb(0 0 0 / 0.28); }
+.pic.face img { width: 84px; height: 100px; object-fit: cover; object-position: 50% 12%; border: 4px solid #fff; border-radius: 9px; transform: rotate(-2deg); background: var(--well); }
+.pics .face:nth-child(2) img { transform: rotate(2deg); }
+.pic.flag img { width: 84px; height: 56px; object-fit: cover; border-radius: 7px; }
+.pic.crest img { width: 76px; height: 76px; object-fit: contain; box-shadow: none !important; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.3)); }
+.pic.club svg, .opt .pic.club svg { position: static; width: 60px; height: 72px; stroke: none; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.28)); }
+.pic text { font: 800 12.5px/1 var(--display); text-anchor: middle; letter-spacing: -0.02em; } .pic .rim { fill: none; stroke: #fff; stroke-width: 2.6; }
+.pic text.slim { font-size: 9px; }
+.pic em { display: grid; place-items: center; width: 160px; height: 100px; font-size: 0.8125rem; font-style: normal; border: 1.5px dashed currentColor; border-radius: 9px; padding: 8px; }
+.pics.who { flex: 0 1 auto; } .who .face img { width: 168px; height: 200px; border-width: 6px; border-radius: 12px; }
+.done .who .face img { width: 112px; height: 134px; }
+.opt .pics { gap: 4px; } .opt .pic.face img { width: 56px; height: 66px; border-width: 0; border-radius: 9px; transform: none; }
+.opt .pic.flag img { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); } .opt .pic.crest img { width: 36px; height: 36px; } .opt .pic.club svg { width: 31px; height: 37px; filter: none; } .opt .pic .rim { stroke: var(--line); stroke-width: 1.6; }
+.opt:disabled:not(.right, .wrong, .missed) .pic { filter: grayscale(0.7); }
+.howto { color: var(--chalk-dim); font-size: 0.9375rem; font-weight: 600; }
+html.low .pic.face img { width: 66px; height: 79px; } html.low .who .face img { width: 104px; height: 124px; } html.low .done .who .face img { width: 84px; height: 100px; } html.low .stage .pic.flag img { width: 66px; height: 44px; } html.low .stage .pic.club svg { width: 45px; height: 54px; }
+html.low .opt .pic.face img { width: 48px; height: 56px; } html.low .faces .opt.with { min-height: 70px; }
+html.short .stage .pics:not(.who) { display: none; }
+
 .foot { flex: none; display: flex; flex-direction: column; gap: 10px; }
 .foot input { text-align: center; font-weight: 600; }
 .hint { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; }
@@ -151,7 +240,8 @@ body.learning main { height: 100%; gap: 0; }
 html.short .stage { padding: 8px 16px; } html.short .stage .eyebrow { min-height: 22px; } html.short .bartop { height: 44px; } html.short .play { gap: 8px; }
 html.short .ques { font-size: 1.25rem; }
 /* On a small phone, long answers leave no room for what to remember: once answered, only the ones that matter stay. */
-html.low .done .opt.longer:not(.right, .wrong) { display: none; }
+html.low .done :is(.opt.longer, .opt.with, .who-is .opt):not(.right, .wrong, .missed) { display: none; }
+html.low .many .opt { min-height: 42px; padding-block: 4px; } html.low .half { min-height: 48px; }
 html.low { --ctl: 50px; } html.low .opt { min-height: 48px; } html.low .stage { padding: 10px 16px; } html.low .fact { font-size: 1rem; } html.low .play { gap: 10px; }
 
 /* ---- Look up ---- */
@@ -190,8 +280,9 @@ main > .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
 #toast[hidden] { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ask .mid, .ask .opt { animation: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  .ask .opt:nth-child(2) { animation-delay: 0.03s; } .ask .opt:nth-child(3) { animation-delay: 0.06s; } .ask .opt:nth-child(4) { animation-delay: 0.09s; }
+  .arrive .mid, .arrive .opt, .arrive .slide, .arrive .spell { animation: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .arrive .opt:nth-child(2) { animation-delay: 0.03s; } .arrive .opt:nth-child(3) { animation-delay: 0.06s; } .arrive .opt:nth-child(n + 4) { animation-delay: 0.09s; }
+  .slot:not(.next):not(:empty) { animation: pop 0.18s ease-out; }
   .done .fact { animation: rise 0.25s ease-out backwards; }
   .opt.right:disabled { animation: pop 0.28s cubic-bezier(0.3, 1.6, 0.5, 1); }
   .opt.wrong:disabled { animation: shake 0.28s ease-out; }
@@ -202,3 +293,4 @@ main > .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
   @keyframes show { from { transform: translateY(12px) rotate(-30deg); opacity: 0; } }
 }
 @media (min-width: 600px) { body.learning main { max-height: 860px; } }
+.credits summary { cursor: pointer; font-weight: 600; min-height: 32px; } .credits ul { padding-left: 18px; margin-top: 10px; font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }

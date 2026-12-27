@@ -8,6 +8,8 @@ import { fsrs, generatorParameters, createEmptyCard, Rating } from "./vendor/ts-
 export { norm };
 export const cards = data.cards;
 export const decks = data.decks;
+export const parts = data.parts;
+export const pics = data.pics;
 export const byId = new Map(cards.map((c) => [c.id, c]));
 
 // ---- Reading a typed answer ----
@@ -87,13 +89,56 @@ export function undo(store, id, before) {
 // How likely the card is to be remembered right now (0 to 1).
 export const recall = (r, now) => scheduler.get_retrievability(toFsrs(r), new Date(now), false);
 
-// Typed or picked from a list? In "mix", a card is picked until its gap has grown to a week (about two
-// right answers), then typed: recalling an answer teaches more than recognising it, but only once there is something to recall.
-export function typed(store, card) {
-  if (card.tap || store.meta.how === "tap") return false;
-  if (store.meta.how === "type") return true;
-  const r = store.cards[card.id];
-  return !!r && r.s === 2 && r.sd >= 7;
+// How a card is answered this time:
+//   tf, multi, order, match, num   the card's own kind (c.k), always
+//   pick    choose from four        out    the same four, but knock out the three wrong ones
+//   tiles   build it from letters   type   write it
+// Picking comes first. Once a card has come back right it is built from letters or typed: recalling teaches more than
+// recognising, but only once there is something to recall. From a week's gap on, letters and typing take turns.
+const mixed = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+export function format(store, card) {
+  if (card.k) return card.k;
+  const r = store.cards[card.id], how = store.meta.how, known = !!r && r.s === 2;
+  if (!card.tap && how === "type") return "type";
+  if (!card.tap && how !== "tap" && known) {
+    if (r.sd >= 7) return card.tl && r.r % 2 ? "tiles" : "type";
+    if (r.sd >= 2 && card.tl) return "tiles";
+  }
+  return !card.face && mixed(card.id + (r?.r || 0)) % 4 === 0 ? "out" : "pick";
+}
+
+// ---- Marking the other kinds ----
+// Each takes what was entered and says whether it is all right.
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+export const right = {
+  multi: (card, chosen) => same([...chosen].sort(), [...card.r].sort()),
+  order: (card, placed) => same(placed, card.r),
+  match: (card, pairs) => card.m.every(([l, r]) => pairs[l] === r),
+  num: (card, v) => Math.abs(v - card.v) <= (card.n.tol || 0) + 1e-9,
+  tiles: (card, letters) => letters === card.tl.replace(/ /g, ""),
+};
+// The letters to build an answer from: its own and a few that don't belong, in no order.
+export function letters(card) {
+  const own = [...card.tl.replace(/ /g, "")], spare = shuffle([..."aeiorstnlmd"].filter((x) => !own.includes(x)));
+  return shuffle([...own, ...spare.slice(0, own.length < 8 ? 3 : 2)]);
+}
+// Where a slider starts: the middle, or beside it if the middle is the answer.
+export function start(card) {
+  const { lo, hi, st, tol = 0 } = card.n, mid = lo + Math.round((hi - lo) / 2 / st) * st;
+  return Math.abs(mid - card.v) <= tol ? Math.min(hi, mid + Math.ceil((tol + st) / st) * st * 2) : mid;
+}
+// The pictures to show with a piece of text: everyone and everything named in it, longest names first, at most two.
+// A card can say that a name isn't who you think (np).
+const NAMES = Object.keys(data.pics).sort((a, b) => b.length - a.length);
+const edge = (ch) => !ch || !/[\p{L}\p{N}]/u.test(ch);
+export function named(text, card) {
+  const out = []; let left = text;
+  for (const n of NAMES) {
+    const i = left.indexOf(n);
+    if (i < 0 || !edge(left[i - 1]) || !edge(left[i + n.length]) || card.np?.includes(n)) continue;
+    out.push([text.indexOf(n), n]); left = left.replaceAll(n, " ".repeat(n.length));
+  }
+  return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 2);
 }
 
 // Where today stands: what is waiting, and the card to show next.
@@ -105,31 +150,33 @@ export function typed(store, card) {
 // day, because one gives the other away. A deck that is switched off brings no new cards and no reviews.
 export function today(store, now) {
   const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []);
+  // A question made from several others (put these four winners in order) belongs to all their groups.
+  const groups = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]), free = (c) => !groups(c).some((g) => busy.has(g)), take = (c) => { for (const g of groups(c)) busy.add(g); };
   const learning = [], reviews = [], later = [], busy = new Set();
   let met = 0;
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c) continue;
     if (dayKey(r.f) === key) met++;
-    if (dayKey(r.lr) === key) busy.add(c.g);
+    if (dayKey(r.lr) === key) take(c);
   }
   const due = [];
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c || off.has(c.d)) continue;
-    if (r.s === 2) { if (r.d < end && dayKey(r.lr) !== key && !busy.has(c.g)) due.push([id, r.d]); }
+    if (r.s === 2) { if (r.d < end && dayKey(r.lr) !== key && free(c)) due.push([id, r.d]); }
     else if (r.d <= now) learning.push(id);
     else if (r.d < end) later.push([id, r.d]);
   }
-  for (const [id] of due.sort((a, b) => a[1] - b[1])) { const g = byId.get(id).g; if (!busy.has(g)) { busy.add(g); reviews.push(id); } }
+  for (const [id] of due.sort((a, b) => a[1] - b[1])) { const c = byId.get(id); if (free(c)) { take(c); reviews.push(id); } }
   learning.sort((a, b) => store.cards[a].d - store.cards[b].d);
   later.sort((a, b) => a[1] - b[1]);
   const room = (store.meta.newPerDay || PACE) + (store.days[key]?.x || 0) - met, fresh = [];
   for (const c of cards) {
     if (fresh.length >= room) break;
-    if (store.cards[c.id] || off.has(c.d) || busy.has(c.g)) continue;
+    if (store.cards[c.id] || off.has(c.d) || !free(c)) continue;
     if (c.after && store.cards[c.after]?.s !== 2) continue;
-    busy.add(c.g); fresh.push(c.id);
+    take(c); fresh.push(c.id);
   }
   return { learning, reviews, fresh, later, left: learning.length + reviews.length + fresh.length };
 }
@@ -150,7 +197,7 @@ export function pick(store, now, ahead, last) {
 export function choices(card) {
   const wrong = card.w.length > 6 && !card.tap ? [...shuffle(card.w.slice(0, 5)).slice(0, 2), ...shuffle(card.w.slice(5)).slice(0, 1)] : shuffle(card.w).slice(0, 3);
   const out = [card.a, ...wrong];
-  return out.every((x) => /^\d+$/.test(x)) ? out.sort((a, b) => a - b) : shuffle(out);
+  return out.every((x) => /^\d+( |$)/.test(x)) ? out.sort((a, b) => parseFloat(a) - parseFloat(b)) : shuffle(out);
 }
 export function shuffle(list) {
   const a = [...list];
@@ -200,11 +247,12 @@ export const readCode = (text) => /(?:^|=)([a-z2-9]{32})$/.exec(text.trim())?.[1
 // ---- Counting ----
 // none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.
 export const standing = (r) => (!r ? "none" : r.s !== 2 ? "learning" : r.sd >= 21 ? "solid" : "young");
+// One topic, one half (pass its topics) or everything.
 export function summary(store, now, deck) {
   const out = { none: 0, learning: 0, young: 0, solid: 0, total: 0, met: 0, recall: null };
   let sum = 0, count = 0;
   for (const c of cards) {
-    if (deck && c.d !== deck) continue;
+    if (deck && !deck.includes(c.d)) continue;
     const r = store.cards[c.id];
     out.total++; out[standing(r)]++;
     if (r) out.met++;

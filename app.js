@@ -1,7 +1,7 @@
 // The page: Today, the session, Look up, Progress and Settings. The rules live in core.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
-const { cards, decks, byId } = core;
+const { cards, decks, parts, pics, byId } = core;
 
 // ---- Progress, kept on this device and in the database (see "The database" below) ----
 // Test mode (?test on the address, or Settings) is a second, throwaway copy with no daily limit.
@@ -40,6 +40,32 @@ function icon(path) { const t = document.createElement("template"); t.innerHTML 
 const TICK = "M5 12.5l4.5 4.5L19 7.5", CROSS = "M6 6l12 12M18 6L6 18", LEFT = "M15 5l-7 7 7 7";
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const deckOf = (c) => decks.find((d) => d.id === c.d);
+const inPart = (p) => decks.filter((d) => d.p === p.id);
+
+// ---- Pictures: a photo, a flag, a crest, or a shield in the club's colours where the crest isn't free to use ----
+let shields = 0;
+function picture(name, size = "") {
+  const p = pics[name], box = el("span", `pic ${p.k} ${size}`);
+  if (p.f) {
+    const i = el("img"); i.alt = ""; i.decoding = "async"; i.src = p.f;
+    i.onerror = () => box.replaceChildren(el("em", null, "No picture without a connection"));
+    box.append(i); return box;
+  }
+  const [pattern, a, b, ink] = p.c, id = "sh" + shields++, words = name.split(/[ -]/), t = document.createElement("template");
+  const text = (words.length > 1 ? words.map((w) => w[0]).join("") : name.slice(0, 3)).toUpperCase().slice(0, 3);
+  const bars = (vertical) => [0, 2, 4].map((n) => (vertical ? `<path d="M${n * 8} 0h8v48h-8z"/>` : `<path d="M0 ${n * 9.6}h40v9.6H0z"/>`)).join("");
+  const over = { stripes: bars(true), hoops: bars(false), halves: '<path d="M0 0h20v48H0z"/>', band: '<path d="M0 14h40v18H0z"/>', pale: '<path d="M12 0h16v48H12z"/>', sash: '<path d="M0 0h13l27 34v14h-5L0 6z"/>', sleeves: '<path d="M0 0h8v48H0zM32 0h8v48h-8z"/>', plain: "" }[pattern];
+  const [under, on] = ["stripes", "hoops", "halves"].includes(pattern) ? [b, a] : [a, b], busy = !["plain", "sleeves", "pale"].includes(pattern);
+  t.innerHTML = `<svg viewBox="0 0 40 48" aria-hidden="true"><clipPath id="${id}"><path d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></clipPath><g clip-path="url(#${id})" stroke="none"><path fill="${under}" d="M0 0h40v48H0z"/><g fill="${on}">${over}</g>${busy ? `<path fill="${ink === "#ffffff" ? "#10231a" : "#ffffff"}" d="M0 15h40v15H0z"/>` : ""}<text x="20" y="27" fill="${ink}"${pattern === "sleeves" || pattern === "pale" ? ' class="slim"' : ""}>${text}</text></g><path class="rim" d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></svg>`;
+  box.append(t.content.firstChild);
+  return box;
+}
+// The names an answer is made of, if every part of it has a picture ("Celtic and Rangers" has two).
+function pictured(text, card) {
+  if (pics[text] && !card.np?.includes(text)) return [text];
+  const names = core.named(text, card);
+  return names.length === 2 && text === names.join(" and ") ? names : [];
+}
 let toastTimer;
 function toast(text) {
   $("toast").textContent = text; $("toast").hidden = false;
@@ -104,9 +130,9 @@ function viewToday() {
   const out = [hero, week(now)];
   if (!started) out.push(el("section", "stack", el("h2", null, "How it works"),
     el("p", "quiet", "You get about ten new questions a day, plus the old ones you are about to forget. Get one right and it stays away longer each time. Miss one and it is back within minutes."),
-    el("p", "quiet", "At first you pick from four answers. Once you know a fact, you type it.")));
+    el("p", "quiet", "Half of the new ones make you better on the pitch, half win you a pub quiz. Some you pick, some you put in order, match up or slide to. Once you know a fact, you spell it out.")));
   else out.push(installHint());
-  out.push(el("section", null, el("div", "decks", decks.filter((d) => !store.meta.off.includes(d.id)).map((d) => deckRow(d, now)))));
+  out.push(...parts.map((p) => partBox(p, now, inPart(p).filter((d) => !store.meta.off.includes(d.id)))));
   if (DB) out.push(el("p", "quiet sync", syncText()));
   if (TEST) out.push(el("p", "quiet", "Test mode: nothing here counts. Leave it in Settings."));
   return out;
@@ -127,8 +153,13 @@ function bar(s, big) {
   for (const k of ["solid", "young", "learning", ...(big ? ["none"] : [])]) if (s[k]) { const i = el("i", k); i.style.flex = `0 1 ${(s[k] / s.total) * 100}%`; b.append(i); }
   return b;
 }
+function partBox(p, now, list = inPart(p)) {
+  if (!list.length) return null;
+  const s = core.summary(store, now, list.map((d) => d.id));
+  return el("section", "part " + p.id, el("div", "parthead", el("h2", null, p.n), el("p", null, p.about), el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total}`))), el("div", "decks", list.map((d) => deckRow(d, now))));
+}
 function deckRow(d, now) {
-  const s = core.summary(store, now, d.id);
+  const s = core.summary(store, now, [d.id]);
   return link("deck", [el("b", null, d.n), el("span", null, `${s.young + s.solid} of ${s.total} known`), bar(s)], "#library/" + d.id);
 }
 
@@ -154,11 +185,12 @@ function viewLearn() {
     const id = core.pick(store, now, session.ahead, session.last);
     if (!id) return viewRest(now);
     const card = byId.get(id);
-    session.cur = { id, card, fresh: !store.cards[id], type: core.typed(store, card), phase: "ask" };
-    if (!session.cur.type) session.cur.opts = core.choices(card);
+    session.cur = { id, card, fresh: !store.cards[id], how: core.format(store, card), phase: "ask", first: true };
+    SETUP[session.cur.how]?.(session.cur, card);
   }
-  const cur = session.cur, q = core.today(store, now), done = cur.phase === "done";
-  return [topBar(q.left + q.later.length), el("div", "play " + cur.phase, stage(cur, now), !cur.type && options(cur), done ? footDone(cur) : footAsk(cur))];
+  const cur = session.cur, q = core.today(store, now), done = cur.phase === "done", first = cur.first;
+  cur.first = false;
+  return [topBar(q.left + q.later.length), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur, now), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
 }
 function topBar(left) {
   const close = link("closex", icon(CROSS), "#today"), fill = el("i"), all = session.done + left;
@@ -167,6 +199,7 @@ function topBar(left) {
   const n = el("span", "leftn", left ? String(left) : ""); n.setAttribute("aria-label", `${left} left`);
   return el("div", "bartop", close, el("div", "meter", fill), n);
 }
+const ASK = { out: "Knock out the three wrong ones", tf: "True or false?", multi: "Pick every right one", order: "Tap them in order", match: "Tap two that go together", num: "Slide to your answer", tiles: "Spell it out" };
 function stage(cur, now) {
   const c = cur.card, done = cur.phase === "done", mid = el("div", "mid");
   let head = el("p", "eyebrow", cur.fresh ? `New · ${deckOf(c).n}` : deckOf(c).n);
@@ -176,30 +209,149 @@ function stage(cur, now) {
       cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", el("small", null, back));
     head.setAttribute("role", "status");
   }
+  // Before the answer, who or what the question names, but never the answer. After it, the answer.
+  const asked = c.face ? [c.face] : core.named(c.q, c).filter((n) => !core.named(c.a, c).includes(n)), answer = done && !["multi", "order", "match"].includes(c.k) ? core.named(c.a, c) : [], show = answer.length ? answer : asked;
+  if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
   if (c.big) mid.append(el("p", "ques", c.q.replace(/: .*/, "?")), el("h1", "bigword" + (done ? " word" : ""), c.big));
   else mid.append(el("h1", "ques" + (c.q.length > 75 ? " long" : ""), c.q));
-  if (done && cur.type) {
-    mid.append(el("p", "bigword", c.a));
-    if (!cur.ok && (cur.other || cur.text)) mid.append(el("p", "said", `You said ${cur.other || cur.text}`));
+  if (!done && ASK[cur.how]) mid.append(el("p", "howto", ASK[cur.how]));
+  if (done && ["type", "tiles", "num", "tf"].includes(cur.how)) {
+    if (cur.how !== "tf") mid.append(el("p", "bigword", c.a));
+    const said = cur.how === "num" && !cur.ok && cur.text ? cur.text : !cur.ok && (cur.other || cur.text);
+    if (said) mid.append(el("p", "said", `You said ${said}`));
     if (cur.ok && cur.spelt) mid.append(el("p", "said", "Close enough: check the spelling"));
+    if (cur.how === "num" && cur.ok && cur.value !== c.v) mid.append(el("p", "said", `Close enough: you said ${cur.text}`));
   }
   if (done && c.x) mid.append(el("p", "fact", c.x));
   return el("div", "pitch stage", head, mid);
 }
+
+// ---- The ways to answer ----
+// SETUP deals a question out once; BODY draws what is pressed, before and after; FOOT is for the ones that need a
+// Check button. While a question is being answered only its body is redrawn (redo), so nothing else moves.
+const SETUP = {
+  pick(cur, c) { cur.opts = core.choices(c); },
+  out(cur, c) { cur.opts = core.choices(c); cur.gone = []; },
+  tf(cur) { cur.opts = ["True", "False"]; },
+  multi(cur, c) { cur.opts = core.shuffle([...c.r, ...c.w]); cur.chosen = []; },
+  order(cur, c) { do cur.opts = core.shuffle(c.r); while (core.right.order(c, cur.opts)); cur.placed = []; },
+  match(cur, c) { cur.left = c.m.map((p) => p[0]); cur.opts = core.shuffle(c.m.map((p) => p[1])); cur.pairs = {}; cur.held = null; },
+  num(cur, c) { cur.value = core.start(c); },
+  tiles(cur, c) { cur.bank = core.letters(c); cur.used = []; },
+};
+const BODY = { pick: options, out: options, tf: options, multi: multiBody, order: orderBody, match: matchBody, num: numBody, tiles: tilesBody };
+const FOOT = { multi: footCheck, order: footCheck, match: footCheck, num: footCheck };
+function redo(cur) {
+  const old = $("main").querySelector(".body"), at = [...old.querySelectorAll("button")].indexOf(document.activeElement), next = BODY[cur.how](cur), foot = $("main").querySelector(".foot");
+  old.replaceWith(next); if (FOOT[cur.how]) foot.replaceWith(FOOT[cur.how](cur));
+  if (at >= 0) next.querySelectorAll("button")[at]?.focus({ preventScroll: true });
+}
+function verdict(b, kind, text) { b.disabled = true; if (!kind) return; b.classList.add(kind); b.append(icon(kind === "wrong" ? CROSS : TICK)); b.setAttribute("aria-label", `${text}: ${{ right: "right", wrong: "wrong", missed: "right, but not picked" }[kind]}`); }
+
 function options(cur) {
-  const long = cur.opts.some((o) => o.length > 34);
-  return el("div", "opts", cur.opts.map((o) => {
-    const right = o === cur.card.a, b = button("opt" + (long ? " longer" : ""), o, () => mark(cur, right, { chose: o }));
-    if (cur.phase === "done") {
-      b.disabled = true;
-      if (right) { b.classList.add("right"); b.append(icon(TICK)); b.setAttribute("aria-label", `${o}: the right answer`); }
-      else if (o === cur.chose) { b.classList.add("wrong"); b.append(icon(CROSS)); b.setAttribute("aria-label", `${o}: your answer, wrong`); }
-    }
+  const c = cur.card, done = cur.phase === "done", long = cur.opts.some((o) => o.length > 34);
+  // Pictures beside the answers when all have one. Not for a face to name, nor for nicknames: colours give those away.
+  const show = !c.face && !/^(cl|na)_(?!\d)/.test(c.id) && cur.how !== "tf" ? cur.opts.map((o) => pictured(o, c)) : [], all = show.length > 0 && show.every((x) => x.length > 0), faces = all && show.every((x) => x.length === 1 && pics[x[0]].k === "face");
+  return el("div", `opts body${faces ? " faces" : ""}${c.face ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
+    const right = o === c.a, b = button("opt" + (long ? " longer" : "") + (all ? " with" : ""), [all && el("span", "pics", show[i].map((n) => picture(n))), el("span", null, o)], () => {
+      if (cur.how !== "out") return mark(cur, right, { chose: o });
+      if (right) return mark(cur, false, { chose: null });
+      cur.gone.push(o);
+      if (cur.gone.length === cur.opts.length - 1) mark(cur, true, {}); else redo(cur);
+    });
+    if (cur.gone?.includes(o)) { b.classList.add("gone"); b.disabled = true; }
+    if (done) verdict(b, right ? "right" : o === cur.chose && "wrong", o);
     return b;
   }));
 }
+function multiBody(cur) {
+  const done = cur.phase === "done", c = cur.card;
+  return el("div", "opts body many", cur.opts.map((o) => {
+    const on = cur.chosen.includes(o), b = button("opt longer pickable" + (on ? " on" : ""), [el("i", "tickbox", on && !done && icon(TICK)), el("span", null, o)], () => { cur.chosen = on ? cur.chosen.filter((x) => x !== o) : [...cur.chosen, o]; redo(cur); });
+    b.setAttribute("aria-pressed", on);
+    if (done) verdict(b, c.r.includes(o) ? (on ? "right" : "missed") : on && "wrong", o);
+    return b;
+  }));
+}
+function orderBody(cur) {
+  const done = cur.phase === "done", c = cur.card;
+  return el("div", "opts body many", (done ? c.r : cur.opts).map((o, i) => {
+    const at = cur.placed.indexOf(o), n = done ? i + 1 : at + 1 || "", b = button("opt longer pickable" + (at >= 0 ? " on" : ""), [el("i", "tickbox num", String(n)), pics[o] && !c.np?.includes(o) && picture(o), el("span", null, o)], () => {
+      cur.placed = at >= 0 ? cur.placed.filter((x) => x !== o) : [...cur.placed, o];
+      // The last one can only go in one place.
+      if (at < 0 && cur.placed.length === c.r.length - 1) cur.placed.push(cur.opts.find((x) => !cur.placed.includes(x)));
+      redo(cur);
+    });
+    b.setAttribute("aria-label", at >= 0 ? `${o}, number ${at + 1}` : o);
+    if (done) verdict(b, at === i ? "right" : at >= 0 ? "wrong" : "missed", `${i + 1}, ${o}`);
+    return b;
+  }));
+}
+function matchBody(cur) {
+  const done = cur.phase === "done", c = cur.card, owner = (r) => cur.left.find((l) => cur.pairs[l] === r);
+  const tint = (l) => (l == null ? "" : " p" + cur.left.indexOf(l));
+  const cell = (side, text, l) => {
+    const held = cur.held && cur.held[0] === side && cur.held[1] === text, b = button(`opt longer half${done ? "" : tint(l)}${held ? " held" : ""}`, el("span", null, text), () => {
+      if (l != null) { delete cur.pairs[l]; cur.held = null; }                      // joined already: take it apart
+      else if (!cur.held || cur.held[0] === side) cur.held = held ? null : [side, text];
+      else { const [a, z] = side === "r" ? [cur.held[1], text] : [text, cur.held[1]]; cur.pairs[a] = z; cur.held = null; }
+      const freeL = cur.left.filter((x) => !cur.pairs[x]);
+      if (freeL.length === 1) cur.pairs[freeL[0]] = cur.opts.find((r) => !owner(r));
+      redo(cur);
+    });
+    b.setAttribute("aria-label", l != null ? `${text}, joined to ${side === "l" ? cur.pairs[l] : l}` : text); b.setAttribute("aria-pressed", !!held);
+    return b;
+  };
+  return el("div", "body pairs", cur.left.map((l, i) => {
+    if (!done) return [cell("l", l, cur.pairs[l] ? l : null), cell("r", cur.opts[i], owner(cur.opts[i]))];
+    const r = c.m.find((p) => p[0] === l)[1], a = cell("l", l), z = cell("r", r), got = cur.pairs[l] === r;
+    a.disabled = true; a.classList.add(got ? "right" : cur.pairs[l] ? "wrong" : "missed"); verdict(z, got ? "right" : cur.pairs[l] ? "wrong" : "missed", `${l}, ${r}`);
+    return [a, z];
+  }));
+}
+function numBody(cur) {
+  const { lo, hi, st, u } = cur.card.n, done = cur.phase === "done", part = (v) => ((v - lo) / (hi - lo)) * 100;
+  const out = el("output", "readout"), range = el("input"), paint = () => { out.replaceChildren(el("b", null, String(cur.value)), u ? el("span", null, u) : ""); range.style.setProperty("--at", part(cur.value) + "%"); };
+  Object.assign(range, { type: "range", min: lo, max: hi, step: st, value: cur.value, disabled: done }); range.setAttribute("aria-label", "Your answer");
+  range.oninput = () => { cur.value = +range.value; paint(); };
+  const nudge = (d, text, name) => { const b = button("btn step", text, () => { cur.value = Math.min(hi, Math.max(lo, cur.value + d)); range.value = cur.value; paint(); }); b.disabled = done; b.setAttribute("aria-label", name); return b; };
+  paint();
+  const track = el("div", "track", range);
+  if (done) { const pin = el("i", "pin"); pin.style.setProperty("--p", part(cur.card.v) / 100); track.append(pin); }
+  return el("div", "body slide" + (done ? cur.ok ? " good" : " bad" : ""), !done && el("div", "between", nudge(-st, "–", "Less"), out, nudge(st, "+", "More")), track, el("div", "between ends", el("span", null, String(lo)), el("span", null, String(hi))));
+}
+function tilesBody(cur) {
+  const c = cur.card, done = cur.phase === "done", words = c.tl.split(" "), size = words.join("").length, slots = el("div", "slots");
+  const now = cur.used.map((i) => cur.bank[i]), target = words.join("");
+  let k = 0;
+  for (const w of words) slots.append(el("div", "word", [...w].map(() => {
+    const i = k++, b = button("slot" + (i === now.length && !done ? " next" : ""), done ? target[i] : now[i] || "", () => { cur.used.splice(i, 1); redo(cur); });
+    b.disabled = done || i >= now.length; b.setAttribute("aria-label", now[i] ? `Take back ${now[i]}` : "Empty");
+    if (done) b.classList.add(now[i] === target[i] ? "right" : "wrong");
+    return b;
+  })));
+  slots.style.setProperty("--n", Math.max(...words.map((w) => w.length)));
+  return el("div", "body spell", slots, !done && el("div", "bank", cur.bank.map((l, i) => {
+    const b = button("tilekey", l, () => {
+      cur.used.push(i);
+      if (cur.used.length < size) return redo(cur);
+      const text = cur.used.map((j) => cur.bank[j]).join("");
+      mark(cur, core.right.tiles(c, text), { text: text.toUpperCase() });
+    });
+    b.disabled = cur.used.includes(i); return b;
+  })));
+}
+function footCheck(cur) {
+  const c = cur.card, ready = { multi: () => cur.chosen.length > 0, order: () => cur.placed.length === c.r.length, match: () => Object.keys(cur.pairs).length === c.m.length, num: () => true }[cur.how]();
+  const check = button("btn go", "Check", () => {
+    const given = { multi: cur.chosen, order: cur.placed, match: cur.pairs, num: cur.value }[cur.how];
+    mark(cur, core.right[cur.how](c, given), cur.how === "num" ? { text: `${cur.value}${c.n.u ? " " + c.n.u : ""}` } : {});
+  });
+  check.disabled = !ready;
+  return el("div", "foot", el("div", "pair", button("btn", "Don't know", () => mark(cur, false, {})), check));
+}
 function footAsk(cur) {
-  if (!cur.type) return el("div", "foot", button("btn", "Don't know", () => mark(cur, false, {})));
+  if (cur.how !== "type") return el("div", "foot", button("btn", "Don't know", () => mark(cur, false, {})));
   const form = el("form", "foot"), input = el("input"), hint = el("p", "hint", cur.hint || "");
   Object.assign(input, { type: "text", id: "answer", autocomplete: "off", spellcheck: false, enterKeyHint: "done", placeholder: "Type your answer", value: cur.text || "" });
   input.setAttribute("autocorrect", "off"); input.setAttribute("aria-label", "Your answer"); input.dataset.focus = ""; hint.setAttribute("aria-live", "polite");
@@ -225,8 +377,8 @@ function footDone(cur) {
     store.cards[cur.id].t = store.days[core.dayKey(cur.at)].t = Date.now();
     save(); pushSoon(); render();
   }), next);
-  if (cur.ok && !cur.type) return el("div", "foot", fix("Lucky guess", false));
-  if (!cur.ok && cur.type && cur.text) return el("div", "foot", fix("I was right", true));
+  if (cur.ok && ["pick", "out", "tf"].includes(cur.how)) return el("div", "foot", fix("Lucky guess", false));
+  if (!cur.ok && cur.how === "type" && cur.text) return el("div", "foot", fix("I was right", true));
   return el("div", "foot", next);
 }
 function mark(cur, ok, extra) {
@@ -247,11 +399,12 @@ function viewRest(now) {
   const go = link("btn go", "Done", "#today"), n = core.streak(store, now); go.dataset.focus = "";
   return screen("Full time", day?.n ? `${day.c} of ${day.n} right today. ${n > 1 ? `That is ${n} days in a row. ` : ""}The next ones are ready tomorrow.` : "Nothing is due today.", go);
 }
-// On a keyboard, 1 to 4 pick an answer.
+// On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
   const cur = session?.cur;
-  if (!cur || cur.phase !== "ask" || cur.type || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (+e.key >= 1 && +e.key <= cur.opts.length) { e.preventDefault(); $("main").querySelectorAll(".opt")[+e.key - 1].click(); }
+  if (!cur || cur.phase !== "ask" || !cur.opts || e.ctrlKey || e.metaKey || e.altKey) return;
+  const b = $("main").querySelectorAll(".body .opt")[+e.key - 1];
+  if (b) { e.preventDefault(); b.click(); }
 });
 
 // ---- Look up ----
@@ -261,15 +414,15 @@ function viewLibrary() {
   const now = Date.now(), deck = decks.find((d) => d.id === arg);
   if (deck) {
     const list = cards.filter((c) => c.d === deck.id && !/^t_.*_w$/.test(c.id)).sort((a, b) => kind(a).localeCompare(kind(b)) || (yearOf(b) - yearOf(a)));
-    return [link("back", [icon(LEFT), "All topics"], "#library"), el("h2", null, deck.n), el("section", null, bar(core.summary(store, now, deck.id), true)), el("section", null, el("div", "rows", list.map(rowOf)))];
+    return [link("back", [icon(LEFT), "All topics"], "#library"), el("h2", null, deck.n), el("section", null, bar(core.summary(store, now, [deck.id]), true)), el("section", null, el("div", "rows", list.map(rowOf)))];
   }
-  const input = el("input"), out = el("section");
+  const input = el("input"), out = el("div", "found");
   Object.assign(input, { type: "search", placeholder: "Search every question", value: find, autocomplete: "off" }); input.setAttribute("aria-label", "Search every question");
   const fill = () => {
     const q = core.norm(find).split(" ").filter(Boolean);
-    if (!q.length) { out.replaceChildren(el("div", "decks", decks.map((d) => deckRow(d, now)))); return; }
+    if (!q.length) { out.replaceChildren(...parts.map((p) => partBox(p, now))); return; }
     const hits = cards.filter((c) => !/^t_.*_w$/.test(c.id)).filter((c) => { const t = core.norm(`${c.q} ${c.a} ${c.x || ""}`); return q.every((w) => t.includes(w)); });
-    out.replaceChildren(hits.length ? el("div", "rows", hits.slice(0, 60).map(rowOf)) : el("p", "quiet", "Nothing matches that."));
+    out.replaceChildren(hits.length ? el("section", null, el("div", "rows", hits.slice(0, 60).map(rowOf))) : el("p", "quiet", "Nothing matches that."));
   };
   input.oninput = () => { find = input.value; fill(); };
   fill();
@@ -278,7 +431,8 @@ function viewLibrary() {
 const kind = (c) => (/_\d{4}/.test(c.id) ? c.id.replace(/\d{4}/, "") : "zz"), yearOf = (c) => +(/_(\d{4})/.exec(c.id)?.[1] || 0);
 function showCard(c) {
   const d = $("detail"), r = store.cards[c.id], close = button("btn", "Close", () => d.close());
-  d.replaceChildren(el("div", "sheet", el("p", "eyebrow", c.q), el("p", "a", c.a), c.x && el("p", null, c.x),
+  const show = c.face ? [c.face] : [core.named(c.a, c), core.named(c.q, c)].find((l) => l.length) || [];
+  d.replaceChildren(el("div", "sheet", show.length && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.x && el("p", null, c.x), 
     el("p", "quiet", !r ? "Not met yet." : r.s === 2 ? `Answered ${plural(r.r, "time")}. ${r.d <= Date.now() ? "Due now." : `Next in ${span(r.d - Date.now())}.`}` : "Learning now."), close));
   d.showModal();
 }
@@ -314,8 +468,8 @@ function viewSettings() {
   const lab = el("label", null, "New questions"); lab.htmlFor = "pace";
   const left = cards.filter((c) => !store.cards[c.id] && !store.meta.off.includes(c.d)).length;
   const how = el("div", "seg");
-  for (const [v, t] of [["mix", "Pick, then type"], ["tap", "Always pick"], ["type", "Always type"]]) { const b = button(store.meta.how === v ? "on" : "", t, () => { setMeta({ how: v }); render(); }); b.setAttribute("aria-pressed", store.meta.how === v); how.append(b); }
-  const topics = decks.map((d) => {
+  for (const [v, t] of [["mix", "Mix it up"], ["tap", "Never type"], ["type", "Always type"]]) { const b = button(store.meta.how === v ? "on" : "", t, () => { setMeta({ how: v }); render(); }); b.setAttribute("aria-pressed", store.meta.how === v); how.append(b); }
+  const topic = (d) => {
     const i = el("input"); i.type = "checkbox"; i.checked = !store.meta.off.includes(d.id);
     i.onchange = () => {
       const off = i.checked ? store.meta.off.filter((x) => x !== d.id) : [...store.meta.off, d.id];
@@ -323,7 +477,7 @@ function viewSettings() {
       setMeta({ off });
     };
     return el("label", "switch", d.n, i);
-  });
+  };
   const file = el("input"); Object.assign(file, { type: "file", accept: "application/json,.json", hidden: true });
   file.onchange = async () => {
     try { const n = core.merge(store, JSON.parse(await file.files[0].text())); save(); render(); sync(true); toast(n ? `Brought in ${plural(n, "newer record")}.` : "Nothing in that file was newer."); }
@@ -331,8 +485,8 @@ function viewSettings() {
   };
   return [
     el("section", "stack", el("div", "field", lab, pace), el("p", "quiet", left ? `At this pace you will have met all the remaining ${left} in about ${plural(Math.ceil(left / store.meta.newPerDay), "day")}. Every new question adds reviews later, so raise it only if the days feel short.` : "You have met every question.")),
-    el("section", "stack", el("h2", null, "How you answer"), how, el("p", "quiet", "Typing is harder and teaches more. A few questions are always picked, because their answers are too long to type.")),
-    el("section", null, el("h2", null, "Topics"), topics),
+    el("section", "stack", el("h2", null, "How you answer"), how, el("p", "quiet", "Mix it up starts you with choices and moves to spelling and typing once you know something, which teaches more. Ordering, matching and the like come up in all three.")),
+    ...parts.map((p) => el("section", null, el("h2", null, p.n), inPart(p).map(topic))),
     DB && syncBox(),
     el("section", "stack", el("h2", null, "Backups"), DB && el("p", "quiet", "The database keeps a copy from each of the last seven days you played."), DB && backupBox(),
       el("p", "quiet", DB ? "You can also keep a file of your own." : "Progress here is only on this device. You can keep a copy as a file."),
@@ -342,8 +496,18 @@ function viewSettings() {
     el("section", "stack", el("h2", null, "Start again"), sure && DB && el("p", "quiet", "This erases your progress here and in the database, backups too, and gives this device a new sync link."), sure
       ? el("div", "pair", button("btn", "Keep it", () => { sure = false; render(); }), button("btn danger", "Erase it all", eraseAll))
       : button("btn", TEST ? "Erase test progress" : "Erase my progress", () => { sure = true; render(); })),
-    el("section", "stack", el("h2", null, "About"), el("p", "quiet", "Reviews are timed by FSRS-6, the same method Anki offers, aiming for 9 in 10 remembered. Results are up to date to 27 December 2026.")),
+    el("section", "stack", el("h2", null, "About"), el("p", "quiet", "Reviews are timed by FSRS-6, the same method Anki offers, aiming for 9 in 10 remembered. Results are up to date to 27 December 2026, and the laws are those of 2026/27."), creditsBox()),
   ];
+}
+// Who took the photos: their licences ask for it.
+function creditsBox() {
+  const d = el("details", "credits", el("summary", null, "Picture credits"));
+  d.ontoggle = async () => {
+    if (!d.open || d.children.length > 1) return;
+    const { default: list } = await import("./data/credits.js");
+    d.append(el("p", "quiet", "From Wikimedia Commons, cropped and made smaller. Shields in club colours are our own drawing, used where a crest isn't free to use."), el("ul", null, list.map((c) => { const a = link(null, c.n, c.page); a.target = "_blank"; a.rel = "noopener"; return el("li", null, a, `: ${c.by}, ${c.licence}`); })));
+  };
+  return d;
 }
 function exportFile() {
   const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cards: store.cards, days: store.days, meta: store.meta, saved: new Date().toISOString() })], { type: "application/json" }));
@@ -471,6 +635,8 @@ sync(true);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    // The pictures are fetched in the background, for use with no signal.
+    navigator.serviceWorker.ready.then((r) => r.active.postMessage("pictures"));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }, () => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (view === "learn") reloadWhenIdle = true; else location.reload(); });
