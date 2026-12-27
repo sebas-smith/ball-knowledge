@@ -199,7 +199,7 @@ for (const [n] of I.people) { const f = shot(`people/${slug(n)}.webp`); if (f &&
 const fail = (m) => { throw new Error(m); };
 const videos = new Map(S.videos.trim().split("\n").map((l) => { const [id, ...rest] = l.split("|"); return [id, rest]; }));
 const POS = { G: "Goalkeepers", D: "Defenders", M: "Midfielders", F: "Forwards" }, thisYear = +S.asOf.slice(0, 4), born = new Set(), LEVEL = new Map(I.people.map((p) => [p[0], p[1]]));
-const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, ...r }) => {
+const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, see, ...r }) => {
   const bad = (m) => fail(`players.mjs, ${r.n}: ${m}`), day = (t) => /^\d{4}-\d\d-\d\d$/.test(t) && new Date(t).toISOString().startsWith(t);
   if (born.has(slug(r.n))) bad("is there twice"); born.add(slug(r.n));
   if (!day(r.b) || (r.d && !day(r.d))) bad("a date is wrong");
@@ -212,8 +212,9 @@ const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, ...r }) 
   for (const [y] of jobs) if (y.match(/\d{4}/g).some((x, i, l) => +x > thisYear || x < l[0])) bad(`years ${y}`);
   const teams = caps.map((t) => /^(?:(\D+) )?(\d{4}) (?:(\d{4}) )?(\d+) (\d+)$/.exec(t)?.slice(1).map((x, i) => (i === 0 ? x || r.c : +x || 0)) || bad(`can't read "${t}"`));
   if (LEVEL.get(r.n) == null) bad("not in pictures.mjs");
-  const film = videos.get(v); if (!film) bad("no such video in the list"); videos.delete(v);
-  return { id: slug(r.n), g, lv: LEVEL.get(r.n), ...r, p: p.slice(2), pos: p[0], job: jobs, caps: teams, v: [v, ...film] };
+  const film = (id) => { const row = videos.get(id); if (!row) bad(`no video ${id} in the list`); videos.delete(id); return [id, ...row]; };
+  if (!pics[r.n] === !see) bad(see ? "has a photo now, so take `see` out" : "has no photo, so needs a video in `see` that shows the face");
+  return { id: slug(r.n), g, lv: LEVEL.get(r.n), ...r, p: p.slice(2), pos: p[0], job: jobs, caps: teams, v: film(v), ...(see && { see: film(see) }) };
 }));
 if (videos.size) fail(`players.mjs: nobody uses these videos: ${[...videos.keys()]}`);
 

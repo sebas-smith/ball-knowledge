@@ -8,6 +8,7 @@
 //   good  what they are best at, in our words: nobody publishes an official rating       won  the main honours
 //   why   why to know them                      now  what they do today, for some who have retired
 //   v     the YouTube video; what is known about each is in `videos` at the end
+//   see   only for who has no free photo: an interview, to show the face
 //
 // Correct on this day. Whoever is still playing goes out of date with every transfer window and every international.
 export const asOf = "2026-12-27";
@@ -964,7 +965,7 @@ export const kid = [
     why: "The youngest to play in the Champions League, at 15, and the youngest Premier League scorer, at 16 years and 73 days.", v: "jFqzC9gX3Ok" },
   { n: "Lennart Karl", c: "Germany", b: "2008-02-22", h: 1.68, p: "M Attacking midfielder and right winger", job: ["2025– Bayern Munich"], caps: ["2026 5 0"],
     good: ["Dribbling", "Left-foot shooting", "Quick feet"], won: ["Bundesliga 2026", "German Cup 2026"],
-    why: "Bayern's youth team one year, the senior Germany side the next.", v: "P3S82RxLWK8" },
+    why: "Bayern's youth team one year, the senior Germany side the next.", v: "P3S82RxLWK8", see: "U2-VmXVTDzw" },
   { n: "Gilberto Mora", c: "Mexico", b: "2008-10-14", h: 1.68, p: "M Attacking midfielder", job: ["2024– Tijuana"], caps: ["2025 15 2"],
     good: ["Passing", "Close control", "Calm"], won: ["Gold Cup 2025"],
     why: "Won the Gold Cup at 16, the youngest to win a senior international tournament.", v: "85NAQC0cajw" },
@@ -976,7 +977,7 @@ export const kid = [
     why: "Scored for Ecuador at 16, the youngest ever to score in South America's World Cup qualifying.", v: "fLgF70rXHv0" },
   { n: "Claudio Echeverri", c: "Argentina", b: "2006-01-02", h: 1.71, p: "M Attacking midfielder", job: ["2023–2024 River Plate", "2024– Manchester City (on loan at River Plate, Leverkusen, Girona and Benfica)"], caps: [],
     good: ["Dribbling", "Final pass", "Balance"], won: ["Argentine league 2023"],
-    why: "The Little Devil. Scored all three goals when Argentina beat Brazil at the 2023 Under-17 World Cup.", v: "mySADmo8ANo" },
+    why: "The Little Devil. Scored all three goals when Argentina beat Brazil at the 2023 Under-17 World Cup.", v: "mySADmo8ANo", see: "BYprPwckGew" },
   { n: "Lucas Bergvall", c: "Sweden", b: "2006-02-02", h: 1.87, p: "M Central midfielder", job: ["2022 Brommapojkarna", "2023–2024 Djurgården", "2024– Tottenham Hotspur"], caps: ["2024 18 0"],
     good: ["Carrying the ball", "Pressing", "Passing"], won: ["Europa League 2025"],
     why: "Chose Tottenham over Barcelona at 18, and scored the winner against Liverpool in a League Cup semi-final in his first season.", v: "cJ-DVthQppA" },
@@ -994,13 +995,13 @@ export const kid = [
     why: "Jude's younger brother, on the same road from Birmingham to Dortmund. Wears Jobe on his shirt.", v: "3ndrbH9t7h8" },
   { n: "Rodrigo Mora", c: "Portugal", b: "2007-05-05", h: 1.68, p: "M Attacking midfielder", job: ["2024–2026 Porto", "2026– Roma"], caps: [],
     good: ["Dribbling", "Finishing", "Quick feet"], won: ["Portuguese league 2026", "Nations League 2025"],
-    why: "The youngest to play professional football in Portugal, at 15, for Porto's reserves. Joined Roma in 2026.", v: "Sm1MwfXwIWY" },
+    why: "The youngest to play professional football in Portugal, at 15, for Porto's reserves. Joined Roma in 2026.", v: "Sm1MwfXwIWY", see: "1WrASP_Y2RM" },
   { n: "Senny Mayulu", c: "France", b: "2006-05-17", h: 1.83, p: "M Midfielder", job: ["2024– Paris Saint-Germain"], caps: ["2026 1 0"],
     good: ["Running into the box", "Finishing", "Playing several positions"], won: ["Champions League 2025 and 2026", "French league, three times"],
     why: "Came off the bench to score the fifth goal of the 2025 Champions League final, at 19.", v: "456ftilxRyE" },
   { n: "Konstantinos Karetsas", c: "Greece", b: "2007-11-19", h: 1.71, p: "M Attacking midfielder and right winger", job: ["2024–2026 Genk", "2026– Borussia Dortmund"], caps: ["2025 14 3"],
     good: ["Left foot", "Dribbling", "Vision"], won: [],
-    why: "Born in Belgium, chose Greece. Scored for them at 17, against Scotland at Hampden Park.", v: "_2sTf-kWscg" },
+    why: "Born in Belgium, chose Greece. Scored for them at 17, against Scotland at Hampden Park.", v: "_2sTf-kWscg", see: "20jDX4hy2jU" },
   { n: "Désiré Doué", c: "France", b: "2005-06-03", h: 1.81, p: "F Winger and attacking midfielder", job: ["2022–2024 Rennes", "2024– Paris Saint-Germain"], caps: ["2025 20 4"],
     good: ["Dribbling", "Playing anywhere in attack", "Big games"], won: ["Champions League 2025 and 2026", "Golden Boy 2025", "French league, twice"],
     why: "Two goals and an assist in the 2025 Champions League final, at 19.", v: "iYY-Tgbnnx8" },
@@ -1018,7 +1019,7 @@ export const kid = [
     why: "Scored a last-gasp winner at Newcastle in August 2025, aged 16. Left Chelsea's academy for Liverpool.", v: "EbRtHkEPz8c" },
   { n: "Geovany Quenda", c: "Portugal", b: "2007-04-30", h: 1.72, p: "F Right winger and wing-back", job: ["2024–2026 Sporting CP", "2026– Chelsea"], caps: ["2026 1 0"],
     good: ["Dribbling", "Pace", "Left foot, on either side"], won: ["Portuguese league 2025", "Portuguese Cup 2025"],
-    why: "Born in Guinea-Bissau. Chelsea agreed the deal more than a year before the move.", v: "2IUxkk_AyIk" },
+    why: "Born in Guinea-Bissau. Chelsea agreed the deal more than a year before the move.", v: "2IUxkk_AyIk", see: "9x8zPfGY3K8" },
   { n: "Eli Junior Kroupi", c: "France", b: "2006-06-23", h: 1.79, p: "F Forward", job: ["2023–2025 Lorient", "2025– Bournemouth"], caps: ["2026 2 1"],
     good: ["Finishing", "Movement", "Playing between the lines"], won: ["French second division 2025"],
     why: "Top scorer in France's second division at 18, then a Premier League regular a year later.", v: "P1JQQfrd6mI" },
@@ -1033,10 +1034,11 @@ export const kid = [
     why: "The youngest to start a game for Paris Saint-Germain, at 16. Born in France, plays for Senegal.", v: "DOZ_FZuwpjg" },
   { n: "Saïd El Mala", c: "Germany", b: "2006-08-26", h: 1.87, p: "F Left winger", job: ["2024– Köln (on loan at Viktoria Köln, 2024–2025)"], caps: ["2026 3 0"],
     good: ["Dribbling at pace", "Finishing", "Running from deep"], won: ["Third division newcomer of the season 2025"],
-    why: "From the third division to the Germany squad in little over a year. His older brother Malek is a professional too.", v: "go8YhU5VqG8" },
+    why: "From the third division to the Germany squad in little over a year. His older brother Malek is a professional too.", v: "go8YhU5VqG8", see: "_0aAlGQRXxg" },
 ];
 
 // The videos: channel, length, then what to know about it. Looked at on asOf from a computer in the UK: each one played and is of the player.
+//   still1, still2 or still3  show that moment of it before it plays (YouTube's own), because the cover doesn't show the face
 //   link  its owner lets it play only on YouTube (tried from the live site: YouTube's own "embeddable" can't be trusted)
 //   uk  it plays only in the UK and Ireland       fan  no official one was found
 export const videos = `
@@ -1353,27 +1355,33 @@ gTBXNdMvfG0|8:28|LUTYHD|fan
 R0J4xH7QUmg|1:50|Arsenal|link
 jFqzC9gX3Ok|6:16|Arsenal
 P3S82RxLWK8|4:20|Bundesliga
+U2-VmXVTDzw|1:18|Goal Deutschland
 85NAQC0cajw|3:36|LIGA MX COMPS|fan
 gqOLjyQzAZE|11:21|Major League Soccer
 fLgF70rXHv0|7:54|LUTYHD|fan
 mySADmo8ANo|2:28|FIFA|link
+BYprPwckGew|6:14|Manchester City|still2
 cJ-DVthQppA|11:32|rom7ooo|fan
 nVj1NCDItOU|3:37|Ligue 1|link
 6Pv7LvruRmg|8:30|LUTYHD|fan
 5PCe7LuSAiw|4:00|THFCtransfers|fan
 3ndrbH9t7h8|6:54|Sunderland AFC
 Sm1MwfXwIWY|8:33|LUTYHD|fan link
+1WrASP_Y2RM|4:14|AS Roma|still3
 456ftilxRyE|8:34|OriEdits|fan
 _2sTf-kWscg|3:12|Pro League
+20jDX4hy2jU|2:13|Borussia Dortmund|still3
 iYY-Tgbnnx8|33:17|Paris Saint-Germain
 PAY9gCvK8Gw|4:03|Juventus
 vzwZYkh9wuw|8:14|Nino12x|fan
 RcDj8qe-t9U|9:56|Olympique Lyonnais|link
 EbRtHkEPz8c|2:11|Liverpool FC|link
 2IUxkk_AyIk|8:35|LUTYHD|fan link
+9x8zPfGY3K8|3:25|Chelsea|still3
 P1JQQfrd6mI|2:18|AFC Bournemouth
 aImPHZppaj4|5:16|Serie A
 8jkyJ96pbQ4|7:46|RB Leipzig
 DOZ_FZuwpjg|8:30|LUTYHD|fan
 go8YhU5VqG8|11:27|1. FC Köln
+_0aAlGQRXxg|12:44|1. FC Köln
 `;
