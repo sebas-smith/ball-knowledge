@@ -6,7 +6,7 @@ import tactics from "./data/tactics.js";
 const { cards, decks, parts, pics, byId } = core;
 
 // ---- Progress, kept on this device and in the database (see "The database" below) ----
-// Test mode (?test on the address, or Settings) is a second, throwaway copy with no daily limit.
+// Test mode (?test on the address, or Settings) is a second, throwaway copy.
 const TEST = new URLSearchParams(location.search).has("test");
 const DB = TEST ? "" : REAL_DB;
 const KEY = TEST ? "ball-test" : "ball-v1", HINT = "ball-install-hint";
@@ -16,7 +16,7 @@ const disk = {
   drop(k) { try { localStorage.removeItem(k); } catch {} },
 };
 let store = load(), warned = false;
-function blank() { const s = core.emptyStore(); if (TEST) s.meta.newPerDay = 50; return s; }
+function blank() { return core.emptyStore(); }
 function load() {
   try { const s = JSON.parse(disk.get(KEY)); if (s?.cards && s.days) return { cards: s.cards, days: s.days, meta: core.cleanMeta(s.meta), dirty: s.dirty || {}, code: core.okCode(s.code) ? s.code : "" }; } catch {}
   return blank();
@@ -75,19 +75,11 @@ function toast(text) {
   $("toast").textContent = text; $("toast").hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000);
 }
-function span(ms) {
-  const m = Math.round(ms / 60e3);
-  if (m < 60) return m < 2 ? "a minute" : `${m} minutes`;
-  if (m < 36 * 60) return plural(Math.round(m / 60), "hour");
-  const d = Math.round(m / 1440);
-  if (d < 60) return plural(d, "day");
-  return d < 700 ? `${Math.round(d / 30)} months` : `${(d / 365).toFixed(1)} years`;
-}
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, test: viewLearn, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
-const playing = () => ["learn", "extra", "test"].includes(view), asked = new Set();
+const VIEWS = { today: viewToday, play: viewPlay, quiz: viewPlay, test: viewPlay, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
+const playing = () => ["play", "quiz", "test"].includes(view), recent = [];   // recent: the ids asked since the page opened
 // Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
 const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
 const part = () => { let p = ""; try { p = localStorage["ball-part"] || ""; } catch {} return halves().length > 1 && halves().some((x) => x.id === p) ? p : ""; };
@@ -103,12 +95,13 @@ function choosePart() {
 function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
   if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
-  const [v, a = ""] = location.hash.slice(1).split("/");
-  if (v !== "players") playersAt = 0; if (v !== "tactics" && v !== "extra") tacticsAt = 0;
+  let [v, a = ""] = location.hash.slice(1).split("/");
+  if (v === "learn" || v === "extra") v = a ? "quiz" : "play";   // what they were called before
+  if (v !== "players") playersAt = 0; if (v !== "tactics" && v !== "quiz") tacticsAt = 0;
   view = v === "library" ? "progress" : VIEWS[v] ? v : "today"; arg = a;
-  // Test me (view "test"): a is whom about. In extra time a is one topic or formation (set).
+  // "play" has no end. "quiz" is one formation's questions (a), or all of them. "test" is Test me: a is whom about.
   const test = view === "test" ? (["legend", "now", "kid"].includes(a) ? a : "all") : "";
-  session = !playing() ? null : session && session.view === view && session.about === a ? session : { view, extra: view !== "learn", test, seen: [], about: a, set: view === "extra" && a ? quizOf(a) : null, part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
+  session = !playing() ? null : session && session.view === view && session.about === a ? session : { view, test, seen: [], about: a, set: view === "quiz" ? quizOf(a) : null, part: part(), since: 99, cur: null, done: 0, good: 0, run: 0, again: [] };
   if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
   render(); scrollTo(0, arg ? 0 : view === "players" ? playersAt : view === "tactics" ? tacticsAt : 0);
@@ -125,29 +118,12 @@ addEventListener("keydown", () => { byKeys = true; }, true);
 addEventListener("pointerdown", () => { byKeys = false; }, true);
 
 // ---- Today ----
-const EXTRA = "Extra time is practice without end. It doesn't change when your questions come back.";
 function viewToday() {
-  const now = Date.now(), half = part(), q = core.today(store, now, half), all = half ? core.today(store, now) : q, day = store.days[core.dayKey(now)], started = Object.keys(store.cards).length > 0;
-  const hero = el("section", "pitch hero"), more = link("btn" + (q.later.length ? "" : " go"), "Keep playing", "#extra");
-  if (q.left) {
-    const old = q.learning.length + q.reviews.length;
-    hero.append(el("p", "eyebrow", day?.n ? "Still to play today" : "Today"), el("p", "count", String(q.left)),
-      el("p", "lede", [old && plural(old, "review"), q.fresh.length && plural(q.fresh.length, "new question")].filter(Boolean).join(" and ")),
-      link("btn go", day?.n ? "Carry on" : "Kick off", "#learn"));
-  } else if (q.later.length) {
-    hero.append(el("p", "eyebrow", "Today"), el("p", "count word", "Nearly there"),
-      el("p", "lede", `${plural(q.later.length, "question")} from today ${q.later.length === 1 ? "comes" : "come"} back in ${span(q.later[0][1] - now)}.`), link("btn go", "Finish them now", "#learn"), more);
-  } else {
-    hero.append(el("p", "eyebrow", "Today"), el("p", "count word", half && all.left ? "Half done" : "Full time"),
-      el("p", "lede", (half && all.left ? `${plural(all.left, "question")} left in ${parts.find((p) => p.id !== half).n}. ` : day?.n ? `${day.c} of ${day.n} right today. ` : "Nothing is due today. ") + EXTRA), more,
-      !half && cards.some((c) => !store.cards[c.id] && !store.meta.off.includes(c.d)) && button("btn", "Learn 5 more new ones", () => {
-        const k = core.dayKey(now), d = store.days[k] || { n: 0, c: 0, x: 0 };
-        const met = Object.values(store.cards).filter((r) => core.dayKey(r.f) === k).length;
-        // From where today stands, so five more really are five, even if the pace was lowered since.
-        store.days[k] = { ...d, x: Math.max(d.x || 0, met - store.meta.newPerDay) + 5, t: now }; store.dirty[`days/${k}`] = 1; save(); pushSoon();
-        if (core.today(store, now).left) location.hash = "#learn"; else toast("The rest open up tomorrow, once their partner questions have stuck.");
-      }) || "");
-  }
+  const now = Date.now(), day = store.days[core.dayKey(now)], started = Object.keys(store.cards).length > 0;
+  const hero = el("section", "pitch hero", el("p", "eyebrow", "Today"));
+  if (day?.n) hero.append(el("p", "count", String(day.c)), el("p", "lede", `right out of ${day.n}. Play on for as long as you like.`));
+  else hero.append(el("p", "count word", "Ready?"), el("p", "lede", "Play for as long as you like and stop when you want."));
+  hero.append(link("btn go play-on", "Play", "#play"));
   const out = [choosePart(), hero, week(now)];
   if (started) out.push(installHint());
   if (DB) out.push(el("p", "quiet sync", syncText()));
@@ -196,56 +172,43 @@ function installHint() {
 // ---- The session ----
 // The pitch holds the question; after the answer the same space holds what to remember. The answers and the
 // button under them keep their places, so nothing jumps.
-function viewLearn() {
+function viewPlay() {
   const now = Date.now();
   if (!session.cur) {
-    if (session.test && !players) { getPlayers(); return [extraBar(), el("p", "quiet", "Getting the players…")]; }
-    const card = session.test ? nextTest() : byId.get(session.extra ? nextExtra(now) : core.pick(store, now, session.ahead, session.last, session.part));
-    if (!card) return viewRest(now);
+    if (session.test && !players) { getPlayers(); return [playBar(), el("p", "quiet", "Getting the players…")]; }
+    const card = session.test ? nextTest() : byId.get(session.set ? nextInSet() : core.next(store, now, { part: session.part, recent, since: session.since }));
+    if (!card) return viewEnd();
     const id = card.id;
-    session.cur = { id, card, fresh: !session.test && !store.cards[id], how: card.how || core.format(store, card), phase: "ask", first: true };
+    recent.push(id); if (recent.length > 60) recent.shift();
+    session.cur = { id, card, fresh: session.view === "play" && !store.cards[id], how: card.how || core.format(store, card), phase: "ask", first: true };
     SETUP[session.cur.how]?.(session.cur, card);
   }
-  const cur = session.cur, q = session.extra ? null : core.today(store, now, session.part), done = cur.phase === "done", first = cur.first;
+  const cur = session.cur, done = cur.phase === "done", first = cur.first;
   cur.first = false;
-  return [q ? topBar(q.left + q.later.length) : extraBar(), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur, now), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
+  return [playBar(), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
 }
-// In extra time a miss comes round again a few questions later. Nothing here touches the store.
-function nextExtra(now) {
-  // The quiz about one formation, or all of them: each of its questions once, and the missed ones until they are right.
-  if (session.set) { const i = session.again.findIndex((x) => x.at <= session.done || !session.set.length); return i >= 0 ? session.again.splice(i, 1)[0].id : session.set.shift(); }
-  const i = session.again.findIndex((x) => x.at <= session.done), id = i >= 0 ? session.again.splice(i, 1)[0].id : core.practice(store, now, session.part, asked);
-  if (id) asked.add(id);
-  return id;
-}
+// The quiz about one formation, or all of them: each of its questions once, and the missed ones until they are right.
+function nextInSet() { const i = session.again.findIndex((x) => x.at <= session.done || !session.set.length); return i >= 0 ? session.again.splice(i, 1)[0].id : session.set.shift(); }
 // Test me: made on the spot from the profiles (quiz.js), with the misses coming round again in the same way. A face is
-// sometimes spelt or typed: for that it borrows the timed card about the same player.
+// sometimes spelt or typed. Naming a face is the same question as the card in Know the players, so it counts as that.
 function nextTest() {
   const i = session.repeat ? -1 : session.again.findIndex((x) => x.at <= session.done);
   session.repeat = i >= 0; if (i >= 0) return session.again.splice(i, 1)[0].card;   // never two old ones in a row
   const c = question(players.list, session.test, session.seen, (p) => !!pics[p.n]), full = c?.name && byId.get("who_" + c.who);
   if (full && store.meta.how !== "tap" && (store.meta.how === "type" || Math.random() < 0.3)) return { ...full, x: c.x, how: full.tl && Math.random() < 0.5 && store.meta.how !== "type" ? "tiles" : "type" };
-  return c;
+  return full ? { ...c, id: full.id } : c;
 }
-function extraBar() {
+function playBar() {
   const close = link("closex", icon(CROSS), session.test ? "#players" : session.set ? leaveQuiz() : "#today"); close.setAttribute("aria-label", "Stop playing");
-  return el("div", "bartop", close, el("b", "extra", session.test ? "Test me" : session.set ? quizName() : "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
-}
-function topBar(left) {
-  const close = link("closex", icon(CROSS), "#today"), fill = el("i"), all = session.done + left;
-  close.setAttribute("aria-label", "Stop for now");
-  fill.style.width = (all ? (session.done / all) * 100 : 100) + "%";
-  const n = el("span", "leftn", left ? String(left) : ""); n.setAttribute("aria-label", `${left} left`);
-  return el("div", "bartop", close, el("div", "meter", fill), n);
+  return el("div", "bartop", close, el("b", "extra", session.test ? "Test me" : session.set ? quizName() : session.run > 2 ? `${session.run} in a row` : ""), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
 }
 const ASK = { out: "Knock out the three wrong ones", tf: "True or false?", multi: "Pick every right one", order: "Tap them in order", match: "Tap two that go together", num: "Slide to your answer", tiles: "Spell it out" };
-function stage(cur, now) {
+function stage(cur) {
   const c = cur.card, done = cur.phase === "done", mid = el("div", "mid");
-  let head = el("p", "eyebrow", cur.fresh && !session.extra ? `New · ${deckOf(c).n}` : deckOf(c).n);
+  let head = el("p", "eyebrow", cur.fresh ? `New · ${deckOf(c).n}` : deckOf(c).n);
   if (done) {
-    const r = store.cards[cur.id], back = session.extra ? (cur.ok ? "" : "back soon") : r.s === 2 ? `next in ${span(r.d - now)}` : "back in 10 minutes";
     head = el("p", "eyebrow verdict " + (cur.ok ? "good" : cur.fresh ? "new" : "bad"), cur.ok ? icon(TICK) : el("i", "rc"),
-      cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", el("small", null, back));
+      cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", !cur.ok && el("small", null, "back soon") || "");
     head.setAttribute("role", "status");
   }
   // Before the answer, who or what the question names, but never the answer. After it, the answer.
@@ -420,12 +383,12 @@ function footAsk(cur) {
   return form;
 }
 function footDone(cur) {
-  const next = button("btn go", "Next", () => { session.last = cur.id; session.cur = null; render(); });
+  const next = button("btn go", "Next", () => { session.cur = null; render(); });
   next.dataset.focus = "";
-  if (session.extra) return el("div", "foot", next);
+  if (!cur.before) return el("div", "foot", next);
   // A right pick can be luck, and a typed miss can be a fair answer: one tap puts either straight.
   const fix = (label, ok) => el("div", "pair", button("btn", label, () => {
-    core.undo(store, cur.id, cur.before);
+    core.undo(store, cur.id, cur.before); tally(cur, ok, -1);
     Object.assign(cur, { ok, other: undefined, spelt: false, text: ok ? "" : cur.text, before: core.answer(store, cur.id, ok, cur.at) });
     // Stamped now: the first marking may already be in the database, and only a later one replaces it.
     store.cards[cur.id].t = store.days[core.dayKey(cur.at)].t = Date.now();
@@ -435,31 +398,27 @@ function footDone(cur) {
   if (!cur.ok && cur.how === "type" && cur.text) return el("div", "foot", fix("I was right", true));
   return el("div", "foot", next);
 }
-function mark(cur, ok, extra) {
-  const now = Date.now();
-  if (session.extra) {
-    Object.assign(cur, extra, { ok, phase: "done" }); session.done++;
-    if (ok) session.good++; else { session.again.push({ id: cur.id, card: cur.card, at: session.done + 5 }); navigator.vibrate?.(40); }
-    render(); return;
-  }
-  Object.assign(cur, extra, { ok, phase: "done", at: now, before: core.answer(store, cur.id, ok, now) });
-  session.done++;
-  if (!ok) navigator.vibrate?.(40);
-  save(); pushSoon(); render();
+// The score of this session, and what comes round again in a quiz. `step` is -1 when a marking is put right.
+function tally(cur, ok, step = 1) {
+  if (step > 0) session.done++;
+  if (ok) session.good++; else if (step < 0) session.good--;
+  session.run = ok ? (step < 0 ? cur.run : session.run) + 1 : 0;
+  session.again = session.again.filter((x) => x.id !== cur.id);
+  if (!ok && session.view !== "play") session.again.push({ id: cur.id, card: cur.card, at: session.done + 5 });
 }
-function viewRest(now) {
-  const half = session.part, q = core.today(store, now, half), rest = half ? core.today(store, now).left : 0, day = store.days[core.dayKey(now)];
-  const screen = (title, text, foot) => [topBar(q.later.length), el("div", "play ask", el("div", "pitch stage", el("div", "mid", el("h1", "bigword", title), el("p", "fact", text))), el("div", "foot", foot))];
-  if (session.set) { const all = session.done === session.good; return screen(all ? "All right" : "That's the lot", session.done ? `${session.good} of ${session.done} right. These come up in Today as well, spread out so that they stick.` : "There are no questions here.", el("div", "pair", link("btn", "Back", leaveQuiz()), button("btn go", "Go again", () => { session = null; route(); }))); }
-  if (session.extra) return screen("No questions", "Every topic is switched off in Settings.", link("btn go", "Back", "#today"));
-  if (q.later.length) {
-    const go = button("btn go", "Finish now", () => { session.ahead = true; render(); }); go.dataset.focus = "";
-    return screen("Half-time", `${plural(q.later.length, "question")} you met or missed ${q.later.length === 1 ? "comes" : "come"} back in ${span(q.later[0][1] - now)}. A short gap helps them stick, but you can do them now.`,
-      el("div", "pair", link("btn", "Later", "#today"), go));
-  }
-  const go = link("btn go", "Keep playing", "#extra"), n = core.streak(store, now); go.dataset.focus = "";
-  return screen(rest ? "Half done" : "Full time", (day?.n ? `${day.c} of ${day.n} right today. ${n > 1 ? `That is ${n} days in a row. ` : ""}` : "Nothing is due today. ") + (rest ? `${plural(rest, "question")} left in ${parts.find((p) => p.id !== half).n}. ` : "The next ones are ready tomorrow. ") + EXTRA,
-    el("div", "pair", link("btn", "Done", "#today"), go));
+// Every answer to a question that has a card counts, wherever it was asked. The rest of Test me has none.
+function mark(cur, ok, extra) {
+  const now = Date.now(), timed = byId.has(cur.id);
+  Object.assign(cur, extra, { ok, phase: "done", at: now, run: session.run, before: timed ? core.answer(store, cur.id, ok, now) : null });
+  session.since = cur.fresh ? 0 : session.since + 1; tally(cur, ok);
+  if (!ok) navigator.vibrate?.(40);
+  if (timed) { save(); pushSoon(); }
+  render();
+}
+function viewEnd() {
+  const screen = (title, text, foot) => [playBar(), el("div", "play ask", el("div", "pitch stage", el("div", "mid", el("h1", "bigword", title), el("p", "fact", text))), el("div", "foot", foot))];
+  if (session.set) return screen(session.done === session.good ? "All right" : "That's the lot", session.done ? `${session.good} of ${session.done} right. They come up in Play too.` : "There are no questions here.", el("div", "pair", link("btn", "Back", leaveQuiz()), button("btn go", "Go again", () => { session = null; route(); })));
+  return screen("No questions", "Every topic is switched off in Settings.", link("btn go", "Back", "#today"));
 }
 // On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
@@ -492,19 +451,10 @@ function viewProgress() {
   return [el("section", "tiles", tile(String(n), n === 1 ? "day in a row" : "days in a row"), tile(String(s.young + s.solid), `of ${s.total} known`), tile(s.recall == null ? "–" : Math.round(s.recall * 100) + "%", "you'd get right now")), input, out];
 }
 function standing(now) {
-  const s = core.summary(store, now), end = core.dayEnd(now), wk = Array(7).fill(0);
-  for (const [id, r] of Object.entries(store.cards)) {
-    if (!byId.has(id) || store.meta.off.includes(byId.get(id).d)) continue;
-    const i = Math.max(0, Math.ceil((r.d - end) / 86400e3)); if (i < 7) wk[i]++;
-  }
-  const top = Math.max(1, ...wk), KINDS = [["solid", "Solid: three weeks or more between reviews"], ["young", "Known"], ["learning", "Learning"], ["none", "Not met yet"]];
+  const s = core.summary(store, now), KINDS = [["solid", "Know it well"], ["young", "Know it"], ["learning", "Still learning"], ["none", "Not asked yet"]];
   const hard = Object.entries(store.cards).filter(([id, r]) => byId.has(id) && r.l >= 2).sort((a, b) => b[1].l - a[1].l).slice(0, 10);
   return [
     el("section", "stack", el("h2", null, "Everything"), bar(s, true), el("div", "key", KINDS.flatMap(([k, t]) => [el("i", "dot " + k), el("span", null, t), el("b", null, String(s[k]))]))),
-    el("section", "stack", el("h2", null, "Reviews coming up"), wk.map((v, i) => {
-      const f = el("i"); f.style.width = (v / top) * 100 + "%"; if (!v) f.style.visibility = "hidden";
-      return el("div", "dayrow", el("span", null, i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(core.daysFrom(now - 4 * 3600e3, i)).toLocaleDateString("en-GB", { weekday: "long" })), f, el("b", null, String(v)));
-    }), el("p", "quiet", "New questions come on top.")),
     hard.length && el("section", null, el("h2", null, "The ones that keep slipping"), el("div", "rows", hard.map(([id]) => rowOf(byId.get(id))))),
   ].filter(Boolean);
 }
@@ -513,7 +463,7 @@ function showCard(c) {
   const d = $("detail"), r = store.cards[c.id], close = button("btn", "Close", () => d.close());
   const show = c.face ? [c.face] : [core.named(c.a, c), core.named(c.q, c)].find((l) => l.length) || [];
   d.replaceChildren(el("div", "sheet", show.length > 0 && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.b && board(c.b[0], c.b[1], { lit: c.b[2] }), c.x && explain(c.x),
-    el("p", "quiet", !r ? "Not met yet." : r.s === 2 ? `Answered ${plural(r.r, "time")}. ${r.d <= Date.now() ? "Due now." : `Next in ${span(r.d - Date.now())}.`}` : "Learning now."), close));
+    el("p", "quiet", !r ? "Not asked yet." : `Answered ${plural(r.r, "time")}.`), close));
   d.showModal();
 }
 $("detail").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
@@ -552,8 +502,8 @@ function viewTactics() {
   const tile = (f) => { const a = link("tile-board", [board(f.id, "paper"), el("b", null, f.n), el("span", null, f.nick)], "#tactics/" + f.id); a.onclick = () => { tacticsAt = scrollY; }; return a; };
   return [
     el("section", "stack", el("h2", null, "Formations"), el("p", null, "Count from the back and leave out the keeper: a 4–3–3 is four defenders, three midfielders and three forwards. It is only the starting point, so on each board you can see where they go with the ball and without it."),
-      el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total} known`)), link("btn go", "Quiz me on all of them", "#extra/formations"),
-      el("p", "quiet", "The same questions come up in Today, a few at a time.")),
+      el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total} known`)), link("btn go", "Quiz me on all of them", "#quiz/formations"),
+      el("p", "quiet", "The same questions come up in Play, a few at a time.")),
     ...tactics.groups.map(([g, n]) => el("section", null, el("h2", null, n), el("div", "boards", tactics.list.filter((f) => f.g === g).map(tile)))),
   ];
 }
@@ -590,7 +540,7 @@ function formation(f) {
     el("section", "stack", el("h2", null, "How to beat it"), el("p", null, f.beat), el("h2", null, f.g === "old" ? "Today" : "Play it if"), el("p", null, f.fits)),
     el("section", "stack", el("h2", null, "Who used it"), el("ul", "teams", f.used.map(team))),
     el("section", "stack", el("h2", null, "Worth knowing"), el("p", null, f.more)),
-    link("btn go", `Quiz me: ${plural(n, "question")}`, "#extra/" + f.id),
+    link("btn go", `Quiz me: ${plural(n, "question")}`, "#quiz/" + f.id),
     link("btn", ["Next: ", next.n], "#tactics/" + next.id),
   ];
 }
@@ -622,7 +572,7 @@ function album() {
   const fill = () => {
     const q = core.norm(who).split(" ").filter(Boolean);
     tabs.hidden = quiz.hidden = !!q.length;
-    quiz.replaceChildren(el("h2", null, "How well do you know them?"), el("p", "quiet", "Faces, clubs, careers, clues and more, for as long as you like. It never changes what comes back in Today."),
+    quiz.replaceChildren(el("h2", null, "How well do you know them?"), el("p", "quiet", "Faces, clubs, careers, clues and more, for as long as you like."),
       el("div", "pair", link("btn", "Everyone", "#test"), link("btn go", players.groups.find((g) => g[0] === group)[1], "#test/" + group)));
     if (q.length) {
       const hits = players.list.filter((p) => { const t = core.norm([p.n, p.c, p.p, ...p.job.map((j) => j[1] + " " + j[2])].join(" ")); return q.every((w) => t.includes(w)); });
@@ -673,11 +623,6 @@ function film(p) {
 // ---- Settings ----
 let sure = false, copies = null;   // copies: the database's backups, once asked for
 function viewSettings() {
-  const pace = el("select"); pace.id = "pace";
-  for (const n of [...new Set([5, 10, 15, 20, 30, store.meta.newPerDay])].sort((a, b) => a - b)) { const o = el("option", null, `${n} a day`); o.value = n; o.selected = n === store.meta.newPerDay; pace.append(o); }
-  pace.onchange = () => { setMeta({ newPerDay: +pace.value }); render(); };
-  const lab = el("label", null, "New questions"); lab.htmlFor = "pace";
-  const left = cards.filter((c) => !store.cards[c.id] && !store.meta.off.includes(c.d)).length;
   const how = el("div", "seg");
   for (const [v, t] of [["mix", "Mix it up"], ["tap", "Never type"], ["type", "Always type"]]) { const b = button(store.meta.how === v ? "on" : "", t, () => { setMeta({ how: v }); render(); }); b.setAttribute("aria-pressed", store.meta.how === v); how.append(b); }
   const topic = (d) => {
@@ -695,19 +640,18 @@ function viewSettings() {
     catch { toast("That file isn't a Ball Knowledge backup."); }
   };
   return [
-    el("section", "stack", el("div", "field", lab, pace), el("p", "quiet", left ? `At this pace you will have met all the remaining ${left} in about ${plural(Math.ceil(left / store.meta.newPerDay), "day")}. Every new question adds reviews later, so raise it only if the days feel short.` : "You have met every question.")),
     el("section", "stack", el("h2", null, "How you answer"), how, el("p", "quiet", "Mix it up starts you with choices and moves to spelling and typing once you know something, which teaches more. Ordering, matching and the like come up in all three.")),
     ...parts.map((p) => el("section", null, el("h2", null, p.n), inPart(p).map(topic))),
     DB && syncBox(),
     el("section", "stack", el("h2", null, "Backups"), DB && el("p", "quiet", "The database keeps a copy from each of the last seven days you played."), DB && backupBox(),
       el("p", "quiet", DB ? "You can also keep a file of your own." : "Progress here is only on this device. You can keep a copy as a file."),
       el("div", "pair", button("btn", "Save a file", exportFile), button("btn", "Load a file", () => file.click())), file),
-    el("section", "stack", el("h2", null, TEST ? "You are in test mode" : "Test mode"), el("p", "quiet", "A separate, throwaway copy with 50 new questions a day, for trying things out."),
+    el("section", "stack", el("h2", null, TEST ? "You are in test mode" : "Test mode"), el("p", "quiet", "A separate, throwaway copy, for trying things out."),
       button("btn", TEST ? "Leave test mode" : "Open test mode", () => { location.href = location.pathname + (TEST ? "" : "?test"); })),
     el("section", "stack", el("h2", null, "Start again"), sure && DB && el("p", "quiet", "This erases your progress here and in the database, backups too, and gives this device a new sync link."), sure
       ? el("div", "pair", button("btn", "Keep it", () => { sure = false; render(); }), button("btn danger", "Erase it all", eraseAll))
       : button("btn", TEST ? "Erase test progress" : "Erase my progress", () => { sure = true; render(); })),
-    el("section", "stack", el("h2", null, "About"), el("p", "quiet", "Reviews are timed by FSRS-6, the same method Anki offers, aiming for 9 in 10 remembered. Results are up to date to 27 December 2026, and the laws are those of 2026/27."), creditsBox()),
+    el("section", "stack", el("h2", null, "About"), el("p", "quiet", "The app keeps track of what you are about to forget and asks it again in time, using a memory model called FSRS-6. Results are up to date to 27 December 2026, and the laws are those of 2026/27."), creditsBox()),
   ];
 }
 // Who took the photos: their licences ask for it.
@@ -743,7 +687,7 @@ function backupBox() {
     catch { copies = null; toast("Couldn't reach the database. Try again with a connection."); }
     if (view === "settings") render();
   });
-  return el("div", "stack", el("p", "quiet", "Pick a day. Every question goes back to how it stood that morning; ones you have met since stay."),
+  return el("div", "stack", el("p", "quiet", "Pick a day. Every question goes back to how it stood that morning; ones first asked since then stay."),
     copies.map(([n, t]) => button("btn", new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), async () => {
       try { core.restore(store, JSON.parse(await db(`backups/${n}/data`)), Date.now()); copies = null; save(); render(); sync(true); toast("Your progress is back to that day."); }
       catch { toast("Couldn't load that backup. Nothing was changed."); }
@@ -785,7 +729,7 @@ async function sync(now) {
     const took = core.merge(store, { cards: c || {}, days, meta });
     save(); await push();
     state.at = Date.now(); state.failed = false;
-    if (took && view !== "learn" && view !== "players" && view !== "tactics" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
+    if (took && !playing() && view !== "players" && view !== "tactics" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
   } catch { state.failed = code === store.code; }
   state.busy = false; paintSync();
   if (state.again) { state.again = false; sync(true); }

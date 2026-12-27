@@ -122,8 +122,6 @@ body.learning main { height: 100%; gap: 0; }
 .bartop { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; }
 .closex { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -14px; color: var(--muted); }
 .closex svg { width: 24px; height: 24px; stroke-width: 2.4; }
-.meter { flex: 1; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 12%, var(--paper)); overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: 5px; background: var(--ball); transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .leftn { min-width: 28px; text-align: right; font-weight: 600; font-size: 0.9375rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 16px 20px; text-align: center; }
@@ -330,10 +328,6 @@ main > .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
 .tile { background: var(--card); border-radius: var(--R); padding: 18px 8px 16px; text-align: center; }
 .tile b { display: block; font: 800 2rem/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tile span { display: block; margin-top: 6px; font-size: 0.8125rem; line-height: 1.25; color: var(--muted); }
-.dayrow { display: grid; grid-template-columns: 92px 1fr 30px; gap: 10px; align-items: center; font-size: 0.9375rem; }
-.dayrow i { display: block; height: 14px; border-radius: 5px; background: var(--ball); min-width: 2px; }
-.dayrow b { text-align: right; font-variant-numeric: tabular-nums; }
-.field { display: grid; grid-template-columns: 1fr 132px; gap: 12px; align-items: center; font-weight: 600; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; gap: 4px; border-radius: var(--r); background: var(--well); }
 .seg button { min-height: 46px; border: 0; border-radius: 11px; background: none; font-weight: 600; font-size: 0.9375rem; color: var(--muted); cursor: pointer; }
 .halves { grid-auto-flow: row; grid-template-columns: 0.6fr 1.15fr 1.6fr; } .halves button { font-size: 0.875rem; padding: 0 4px; }

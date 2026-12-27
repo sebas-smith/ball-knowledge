@@ -56,6 +56,7 @@ export function daysFrom(ms, n) { const d = new Date(ms); d.setDate(d.getDate() 
 // A card that hasn't been met has no record. A record:
 //   s state (1 learning, 2 review, 3 relearning)   d due (ms)   st stability (days)   df difficulty
 //   r times answered   l times forgotten   ls learning step   sd days scheduled   lr last answered (ms)
+//   a last asked (ms), if that was later than lr and moved nothing
 //   f first met (ms)   t last changed (ms): the newer record wins when two copies disagree
 //
 // FSRS-6 with its default weights: it aims for 90% of reviews to be remembered. A card that is new or was
@@ -63,7 +64,7 @@ export function daysFrom(ms, n) { const d = new Date(ms); d.setDate(d.getDate() 
 const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true, enable_short_term: true, learning_steps: ["10m"], relearning_steps: ["10m"] }));
 const toFsrs = (r) => ({ due: new Date(r.d), stability: r.st, difficulty: r.df, elapsed_days: 0, scheduled_days: r.sd, reps: r.r, lapses: r.l, learning_steps: r.ls, state: r.s, last_review: new Date(r.lr) });
 
-export const PACE = 10;
+const PACE = 10;   // newPerDay is from when there was a daily number: nothing reads it, but older copies of the page do
 export function emptyStore() {
   return { cards: {}, days: {}, meta: { newPerDay: PACE, off: [], how: "mix", t: 0 }, dirty: {}, code: "" };
 }
@@ -71,15 +72,22 @@ export function emptyStore() {
 // Mark one answer. Returns what to put back if it is undone.
 export function answer(store, id, good, now) {
   const k = dayKey(now), old = store.cards[id], before = { card: old, day: store.days[k], k };
-  const next = scheduler.next(old ? toFsrs(old) : createEmptyCard(new Date(now)), new Date(now), good ? Rating.Good : Rating.Again).card;
-  store.cards[id] = {
-    s: next.state, d: next.due.getTime(), st: next.stability, df: next.difficulty, r: next.reps, l: next.lapses,
-    ls: next.learning_steps, sd: next.scheduled_days, lr: now, f: old ? old.f : now, t: now,
-  };
+  // Right well ahead of time says little about how long it will last, so before half the wait is over (or on the same day)
+  // it moves nothing: many easy repeats must not add up to a long gap. After that FSRS counts it for what it is worth.
+  // A miss always counts.
+  if (good && old?.s === 2 && (dayKey(old.lr) === k || now - old.lr < (old.d - old.lr) / 2)) store.cards[id] = { ...old, r: old.r + 1, a: now, t: now };
+  else store.cards[id] = grade(old, good, now);
   const day = store.days[k] || { n: 0, c: 0, x: 0 };
   store.days[k] = { n: day.n + 1, c: day.c + (good ? 1 : 0), x: day.x || 0, t: now };
   Object.assign((store.dirty ||= {}), { [`cards/${id}`]: 1, [`days/${k}`]: 1 });
   return before;
+}
+function grade(old, good, now) {
+  const next = scheduler.next(old ? toFsrs(old) : createEmptyCard(new Date(now)), new Date(now), good ? Rating.Good : Rating.Again).card;
+  return {
+    s: next.state, d: Math.max(next.due.getTime(), good && old?.s === 2 ? old.d : 0), st: next.stability, df: next.difficulty, r: next.reps, l: next.lapses,
+    ls: next.learning_steps, sd: next.scheduled_days, lr: now, f: old ? old.f : now, t: now,
+  };
 }
 export function undo(store, id, before) {
   if (before.card) store.cards[id] = before.card; else delete store.cards[id];
@@ -141,81 +149,51 @@ export function named(text, card) {
   return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 2);
 }
 
-// Where today stands: what is waiting, and the card to show next.
-//   learning   forgotten or new today, and due back now
-//   reviews    due today
-//   fresh      not met yet, within today's allowance
-//   later      learning cards due back later today: [id, due]
-// Cards in one group (the winner and the loser of one final, a word and its meaning) never come up on the same
-// day, because one gives the other away. A deck that is switched off brings no new cards and no reviews.
-// Each half has its own share of the day's new cards, so one half can be finished without eating into the other's;
-// a half that has run out leaves its share to the other. `part` narrows the answer to one half: the same day, filtered.
-const partOf = new Map(decks.map((d) => [d.id, d.p])), groupsOf = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]);
-export function today(store, now, part) {
-  const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []);
-  // A question made from several others (put these four winners in order) belongs to all their groups.
-  const free = (c) => !groupsOf(c).some((g) => busy.has(g)), take = (c) => { for (const g of groupsOf(c)) busy.add(g); };
-  const learning = [], reviews = [], later = [], busy = new Set();
-  const met = Object.fromEntries(parts.map((p) => [p.id, 0]));
+// ---- What to ask next ----
+// Play never ends, and nothing is counted down: this picks each question by how memory works, and never says so.
+//   1  missed a while ago and due another try        2  due today: about to be forgotten, the shakiest first
+//   3  new, in the order of data.js, taking turns with earlier ones: the more new ones today, the fewer there are
+//      among the rest, and none while LOAD of them haven't stuck
+//   4  an earlier one ahead of its time, the shakiest first; it is not asked twice in ten minutes
+// When none of those is left the rules give way, in that order of harm: so there is an answer as long as a topic is on.
+// Cards in one group (the winner and the loser of one final, a word and its meaning) keep off each other's days, because
+// one gives the other away. A question made from several others (put these four winners in order) is in all their groups.
+//   part     one half only        recent   what this session has asked, oldest first        since   how many since a new one
+export const LOAD = 8;
+const REST = 10 * 60e3, partOf = new Map(decks.map((d) => [d.id, d.p])), groupsOf = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]);
+const asked = (r) => (r ? Math.max(r.lr, r.a || 0) : 0);
+const every = (n) => (n < 10 ? 1 : n < 25 ? 2 : n < 50 ? 3 : 4);   // earlier ones between two new ones, after n new ones today
+export function next(store, now, { part = "", recent = [], since = 99 } = {}) {
+  const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []), mine = cards.filter((c) => !off.has(c.d) && (!part || partOf.get(c.d) === part));
+  if (!mine.length) return null;
+  const last = recent.at(-1), just = new Set(recent.slice(-4)), lately = new Set(recent.slice(-30)), seen = new Map(), met = {};
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c) continue;
-    if (dayKey(r.f) === key) met[partOf.get(c.d)]++;
-    if (dayKey(r.lr) === key) take(c);
+    if (dayKey(asked(r)) === key) for (const g of groupsOf(c)) seen.set(g, seen.has(g) && seen.get(g) !== id ? "both" : id);
+    if (dayKey(r.f) === key) met[partOf.get(c.d)] = (met[partOf.get(c.d)] || 0) + 1;
   }
-  const due = [];
-  for (const [id, r] of Object.entries(store.cards)) {
-    const c = byId.get(id);
-    if (!c || off.has(c.d)) continue;
-    if (r.s === 2) { if (r.d < end && dayKey(r.lr) !== key && free(c)) due.push([id, r.d]); }
-    else if (r.d <= now) learning.push(id);
-    else if (r.d < end) later.push([id, r.d]);
-  }
-  for (const [id] of due.sort((a, b) => a[1] - b[1])) { const c = byId.get(id); if (free(c)) { take(c); reviews.push(id); } }
-  learning.sort((a, b) => store.cards[a].d - store.cards[b].d);
-  later.sort((a, b) => a[1] - b[1]);
-  const allowed = (store.meta.newPerDay || PACE) + (store.days[key]?.x || 0), fresh = new Set();
-  let room = allowed - Object.values(met).reduce((a, b) => a + b, 0);
-  const share = Object.fromEntries(parts.map((p, i) => [p.id, Math.floor((allowed + parts.length - 1 - i) / parts.length) - met[p.id]]));
-  for (const shared of [true, false]) for (const c of cards) {
-    if (room <= 0) break;
-    const p = partOf.get(c.d);
-    if (fresh.has(c.id) || (shared && share[p] <= 0) || store.cards[c.id] || off.has(c.d) || !free(c)) continue;
-    if (c.after && store.cards[c.after]?.s !== 2) continue;
-    take(c); fresh.add(c.id); share[p]--; room--;
-  }
-  const mine = (id) => !part || partOf.get(byId.get(id).d) === part, out = { learning: learning.filter(mine), reviews: reviews.filter(mine), fresh: [...fresh].filter(mine), later: later.filter((x) => mine(x[0])) };
-  return { ...out, left: out.learning.length + out.reviews.length + out.fresh.length };
-}
-
-// Extra time: a card for play without end once the day is done. It is practice: nothing is recorded, so nothing moves
-// in the schedule. For the same reason it keeps away from what is coming up (due by the end of tomorrow, or among the
-// next days' new cards, and their groups): seeing those now would make the real answer look better than it is.
-// It takes turns between cards already met, the shakiest first, and ones still to come. `seen` holds what has been asked.
-export function practice(store, now, part, seen) {
-  const off = new Set(store.meta.off || []), end = dayEnd(now) + 864e5, key = dayKey(now), near = new Set(), unmet = cards.filter((c) => !store.cards[c.id] && !off.has(c.d));
-  for (const [id, r] of Object.entries(store.cards)) if (byId.has(id) && (r.d < end || dayKey(r.lr) === key)) for (const g of groupsOf(byId.get(id))) near.add(g);
-  for (const c of unmet.slice(0, (store.meta.newPerDay || PACE) * 3)) for (const g of groupsOf(c)) near.add(g);
-  const mine = cards.filter((c) => !off.has(c.d) && (!part || partOf.get(c.d) === part));
-  if (!mine.length) return null;
-  let pool = mine.filter((c) => !seen.has(c.id) && !groupsOf(c).some((g) => near.has(g)));
-  if (!pool.length) pool = mine.filter((c) => !seen.has(c.id));
-  if (!pool.length) { const last = [...seen].at(-1); seen.clear(); pool = mine.filter((c) => c.id !== last); if (!pool.length) pool = mine; }
-  const known = pool.filter((c) => store.cards[c.id]).sort((a, b) => recall(store.cards[a.id], now) - recall(store.cards[b.id], now)).slice(0, 12), fresh = pool.filter((c) => !store.cards[c.id]).slice(0, 40);
-  const from = !fresh.length || (known.length && Math.random() < 0.5) ? known : fresh;
-  return from[Math.floor(Math.random() * from.length)].id;
-}
-
-// The next card: what was forgotten first, then today's reviews in no order, then new ones. `ahead` also takes
-// learning cards before their ten minutes are up, for when nothing else is left. Never the card just answered,
-// unless it is the only one.
-export function pick(store, now, ahead, last, part) {
-  const q = today(store, now, part), first = (list) => list.find((id) => id !== last) ?? list[0];
-  if (q.learning.length) return first(q.learning);
-  if (q.reviews.length) return q.reviews[Math.floor(Math.random() * q.reviews.length)];
-  if (q.fresh.length) return q.fresh[0];
-  if (ahead && q.later.length) return first(q.later.map((x) => x[0]));
-  return null;
+  const free = (c) => groupsOf(c).every((g) => !seen.has(g) || seen.get(g) === c.id), rec = (c) => store.cards[c.id];
+  const some = (list) => { const other = list.filter((c) => c.d !== byId.get(last)?.d), from = other.length ? other : list; return from[Math.floor(Math.random() * from.length)]?.id; };
+  const shaky = (list, n) => some(list.map((c) => [recall(rec(c), now), c]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]));
+  const loose = mine.filter((c) => rec(c) && rec(c).s !== 2).sort((a, b) => rec(a).d - rec(b).d), known = mine.filter((c) => rec(c)?.s === 2), today = (c) => dayKey(asked(rec(c))) === key;
+  const again = loose.find((c) => rec(c).d <= now && !just.has(c.id));
+  if (again) return again.id;
+  const due = known.filter((c) => rec(c).d < end && !today(c) && free(c));
+  if (due.length) return shaky(due, 8);
+  // The half with fewer new ones today goes first.
+  const count = (c) => met[partOf.get(c.d)] || 0, ready = mine.filter((c) => !rec(c) && free(c) && (!c.after || rec(byId.get(c.after))?.s === 2)), fresh = ready.reduce((a, c) => (!a || count(c) < count(a) ? c : a), null);
+  const room = fresh && loose.length < LOAD, n = part ? met[part] || 0 : Object.values(met).reduce((a, b) => a + b, 0);
+  if (room && since >= every(n)) return fresh.id;
+  const early = known.filter((c) => free(c) && !lately.has(c.id) && now - asked(rec(c)) >= REST), unseen = early.filter((c) => !today(c));
+  if (early.length) return shaky(unseen.length ? unseen : early, 12);
+  if (room) return fresh.id;
+  const wait = loose.find((c) => !just.has(c.id));
+  if (wait) return wait.id;
+  if (fresh) return fresh.id;
+  // Everything has been asked just now: whatever was asked longest ago.
+  const old = (list) => list.reduce((a, c) => (!a || asked(rec(c)) < asked(rec(a)) ? c : a), null)?.id;
+  return old(mine.filter((c) => c.id !== last)) ?? mine[0].id;
 }
 
 // The four answers offered: the right one and three wrong ones, in no order. Whole numbers go in order.

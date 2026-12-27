@@ -30,25 +30,12 @@ for (const c of cards) {
   s.cards[id] = rec(9, 3); assert.equal(core.format(s, c), "tiles"); s.cards[id] = rec(9, 4); assert.equal(core.format(s, c), "type");
   s.meta.how = "tap"; assert.ok(["pick", "out"].includes(core.format(s, c))); s.meta.how = "type"; assert.equal(core.format(core.emptyStore(), byId.get("ru_boot")), "tf");
 }
-// One half at a time: each has its own share, and finishing one leaves the other's alone
+// Play in one half stays there; with one topic on it is all there is; with none there is nothing
 {
-  const s = core.emptyStore(), [a, b] = core.parts.map((p) => p.id), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p;
-  assert.equal(core.today(s, T0, a).left, 5); assert.equal(core.today(s, T0, b).left, 5);
-  let n = 0; for (let id; (id = core.pick(s, T0 + n * 1000, true, null, a)); n++) { assert.equal(half(id), a); core.answer(s, id, true, T0 + n * 1000); if (n > 40) assert.fail("no end"); }
-  assert.equal(Object.keys(s.cards).length, 5); assert.equal(core.today(s, T0 + 60e3, b).fresh.length, 5); assert.equal(core.today(s, T0 + 60e3).fresh.length, 5);
-  // Odd numbers, more asked for, and a half that is switched off
-  s.meta.newPerDay = 5; const e = core.emptyStore(); e.meta.newPerDay = 5; assert.equal(core.today(e, T0, a).left, 3); assert.equal(core.today(e, T0).left, 5);
-  e.meta.off = core.decks.filter((d) => d.p === a).map((d) => d.id); assert.equal(core.today(e, T0, b).left, 5);
-}
-// Extra time: never ends, records nothing, stays in its half, and keeps off what is coming up
-{
-  const s = core.emptyStore(); let t = T0;
-  for (let d = 0; d < 20; d++, t += 864e5) for (let id, i = 0; (id = core.pick(s, t + i * 1000, true)); i++) core.answer(s, id, Math.random() < 0.85, t + i * 1000);
-  t -= 864e5 - 36e5; const before = JSON.stringify(s), seen = new Set(), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p, tomorrow = new Set([...core.today(s, t + 864e5).reviews, ...core.today(s, t + 864e5).fresh]), groups = (id) => [byId.get(id).g, ...(byId.get(id).gs || [])];
-  const near = new Set([...tomorrow].flatMap(groups)), got = [];
-  for (let i = 0; i < 300; i++) { const id = core.practice(s, t, "", seen); assert.ok(id && !seen.has(id)); seen.add(id); got.push(id); assert.ok(!groups(id).some((g) => near.has(g)), `${id} gives away tomorrow`); }
-  assert.ok(got.some((id) => s.cards[id]) && got.some((id) => !s.cards[id])); assert.equal(JSON.stringify(s), before);
-  const only = new Set(); for (let i = 0; i < 900; i++) { const id = core.practice(s, t, core.parts[0].id, only); assert.ok(id); assert.equal(half(id), core.parts[0].id); only.add(id); }
+  const s = core.emptyStore(), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p; let t = T0;
+  for (const p of core.parts) for (let i = 0; i < 150; i++, t += 15e3) { const id = core.next(s, t, { part: p.id }); assert.equal(half(id), p.id); core.answer(s, id, Math.random() < 0.8, t); }
+  s.meta.off = core.decks.map((d) => d.id).filter((d) => d !== "craft"); for (let i = 0; i < 200; i++, t += 15e3) { const id = core.next(s, t); assert.equal(byId.get(id).d, "craft"); core.answer(s, id, true, t); }
+  s.meta.off = core.decks.map((d) => d.id); assert.equal(core.next(s, t), null);
 }
 // Pictures: named people and teams are found, and never the wrong one
 assert.deepEqual(core.named("Who beat Manchester United and Real Madrid?", {}), ["Manchester United", "Real Madrid"]); assert.deepEqual(core.named("Cristiano Ronaldo", {}), ["Cristiano Ronaldo"]);
@@ -100,33 +87,50 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
 }
 // Undo puts everything back
 { const s = core.emptyStore(), before = JSON.stringify(s), u = core.answer(s, cards[0].id, true, T0); core.undo(s, cards[0].id, u); s.dirty = {}; assert.equal(JSON.stringify(s), before); }
-// The first day mixes topics; no two cards of a group; a second card waits for its first
+// Extra goes at a question: right again the same day moves nothing; right every day, long before it is due, adds up
+// to no more than being right on time, and never brings it earlier; a miss counts whenever it comes
 {
-  const q = core.today(core.emptyStore(), T0); assert.equal(q.left, 10);
-  assert.ok(new Set(q.fresh.map((id) => byId.get(id).d)).size >= 7, "a mixed first day");
-  assert.equal(q.fresh.filter((id) => core.parts[0].id === core.decks.find((d) => d.id === byId.get(id).d).p).length, 5, "half and half");
+  const id = cards[0].id, s = core.emptyStore(); let t = T0; core.answer(s, id, true, t);
+  while (s.cards[id].sd < 20) core.answer(s, id, true, t = s.cards[id].d);
+  const { d, st, lr } = s.cards[id]; for (let i = 0; i < 20; i++) core.answer(s, id, true, t += 20 * 60e3);
+  assert.deepEqual([s.cards[id].d, s.cards[id].st, s.cards[id].lr], [d, st, lr]);
+  const once = structuredClone(s); core.answer(once, id, true, d); let due = d;
+  for (t = lr + DAY; t < d; t += DAY) { core.answer(s, id, true, t); assert.ok(s.cards[id].d >= due); due = s.cards[id].d; }
+  assert.ok(s.cards[id].st <= once.cards[id].st, `daily ${s.cards[id].st}, once ${once.cards[id].st}`);
+  core.answer(s, id, false, t); assert.equal(s.cards[id].d, t + 600e3);
 }
-// Months of play, 85% right: nothing breaks, the limits hold, every card is met in the end
+// The first minutes: topics mixed, half and half, and what is missed comes back before long, but not at once
 {
-  const s = core.emptyStore(); let peak = 0, days = 0;
-  for (; days < 260; days++) {
-    let t = core.daysFrom(T0, days), last = null, n = 0; const groups = new Map(), of = (c) => [c.g, ...(c.gs || [])], first = new Set();
-    for (let id; (id = core.pick(s, t, true, last)); last = id) {
-      assert.ok(++n < 500, "a day ends");
-      const c = byId.get(id);
-      for (const g of of(c)) { const other = groups.get(g); assert.ok(!other || other === id, `${id} and ${other} on one day`); groups.set(g, id); }
-      if (!s.cards[id]) { first.add(id); if (c.after) assert.equal(s.cards[c.after].s, 2); }
-      core.answer(s, id, Math.random() < 0.85, t); t += 15e3;
+  const s = core.emptyStore(), got = []; let t = T0;
+  for (let i = 0; i < 10; i++, t += 15e3) { const id = core.next(s, t, { recent: got }); assert.ok(!s.cards[id]); got.push(id); core.answer(s, id, true, t); }
+  assert.ok(new Set(got.map((id) => byId.get(id).d)).size >= 7, "a mixed start"); assert.equal(got.filter((id) => core.parts[0].id === core.decks.find((d) => d.id === byId.get(id).d).p).length, 5, "half and half");
+  const all = core.emptyStore(), miss = []; for (let i = 0; i < 60; i++, t += 15e3) { const id = core.next(all, t, { recent: miss }); assert.ok(!miss.slice(-4).includes(id)); miss.push(id); core.answer(all, id, false, t); }
+  assert.equal(new Set(miss).size, core.LOAD, "no more new ones while so many haven't stuck");
+}
+// Months of play by someone who forgets as FSRS expects: a little every day, a lot every day, and once in a while
+for (const [who, perDay, gap, days] of [["20 a day", 20, 1, 120], ["150 a day", 150, 1, 60], ["400 a day", 400, 1, 15], ["40 every fifth day", 40, 5, 200]]) {
+  const s = core.emptyStore(), dueSeen = [0, 0], news = []; let t, since = 99, late = 0;
+  for (let day = 0; day < days; day += gap) {
+    t = core.daysFrom(T0, day); const recent = [], groups = new Map(); let fresh = 0;
+    for (let i = 0; i < perDay; i++, t += 15e3) {
+      const id = core.next(s, t, { recent, since }), c = byId.get(id), r = s.cards[id]; assert.ok(id && id !== recent.at(-1)); assert.ok(!recent.slice(-2).includes(id));
+      if (perDay < 400) for (const g of [c.g, ...(c.gs || [])]) { const o = groups.get(g); assert.ok(!o || o === id, `${id} and ${o} on one day`); groups.set(g, id); }
+      if (!r) { fresh++; since = 0; if (c.after) assert.equal(s.cards[c.after].s, 2); } else since++;
+      const good = Math.random() < (!r ? 0.5 : r.s !== 2 ? 0.8 : core.recall(r, t));
+      if (r?.s === 2 && r.d < core.dayEnd(t)) { dueSeen[0]++; if (good) dueSeen[1]++; }
+      core.answer(s, id, good, t); recent.push(id); if (recent.length > 60) recent.shift();
     }
-    assert.ok(first.size <= 10); peak = Math.max(peak, n);
-    if (Object.keys(s.cards).length === cards.length) break;
+    news.push(fresh); late = Object.values(s.cards).filter((r) => r.s === 2 && r.d < core.dayEnd(t) && r.lr < t - DAY).length;
   }
-  assert.equal(Object.keys(s.cards).length, cards.length, "all met");
-  assert.equal(core.streak(s, core.daysFrom(T0, days)), days + 1);
-  console.log(`At ten a day all ${cards.length} are met in ${days + 1} days; the busiest day had ${peak} answers.`);
+  const n = core.summary(s, t); console.log(`${who}, ${days} days: ${n.met} met, ${n.young + n.solid} known, ${Math.round(n.recall * 100)}% remembered, ${Math.round(100 * dueSeen[1] / dueSeen[0])}% right when due, new a day ${news[0]} at first and ${Math.max(...news)} at most, ${late} waiting at the end.`);
+  assert.ok(n.recall > 0.8, "it sticks"); if (gap === 1) assert.equal(core.streak(s, t), days);
 }
-// Topics off
-{ const s = core.emptyStore(); s.meta.off = core.decks.map((d) => d.id).filter((d) => d !== "worldcup"); assert.ok(core.today(s, T0).fresh.every((id) => byId.get(id).d === "worldcup")); }
+// A store from when there was a daily number goes on as it was
+{
+  const s = core.emptyStore(); for (let d = 0; d < 6; d++) for (const c of cards.slice(d * 10, d * 10 + 10)) core.answer(s, c.id, true, core.daysFrom(T0, d));
+  s.meta = core.cleanMeta({ newPerDay: 15, off: [], how: "mix", t: 5 }); const t = core.daysFrom(T0, 6), due = Object.keys(s.cards).filter((id) => s.cards[id].d < core.dayEnd(t)); assert.ok(due.length);
+  assert.ok(due.includes(core.next(s, t))); assert.equal(s.meta.newPerDay, 15);
+}
 // Backups
 {
   const a = core.emptyStore(), b = core.emptyStore(); core.answer(b, cards[0].id, true, T0);
