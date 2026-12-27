@@ -148,16 +148,19 @@ export function named(text, card) {
 //   later      learning cards due back later today: [id, due]
 // Cards in one group (the winner and the loser of one final, a word and its meaning) never come up on the same
 // day, because one gives the other away. A deck that is switched off brings no new cards and no reviews.
-export function today(store, now) {
+// Each half has its own share of the day's new cards, so one half can be finished without eating into the other's;
+// a half that has run out leaves its share to the other. `part` narrows the answer to one half: the same day, filtered.
+const partOf = new Map(decks.map((d) => [d.id, d.p])), groupsOf = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]);
+export function today(store, now, part) {
   const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []);
   // A question made from several others (put these four winners in order) belongs to all their groups.
-  const groups = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]), free = (c) => !groups(c).some((g) => busy.has(g)), take = (c) => { for (const g of groups(c)) busy.add(g); };
+  const free = (c) => !groupsOf(c).some((g) => busy.has(g)), take = (c) => { for (const g of groupsOf(c)) busy.add(g); };
   const learning = [], reviews = [], later = [], busy = new Set();
-  let met = 0;
+  const met = Object.fromEntries(parts.map((p) => [p.id, 0]));
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c) continue;
-    if (dayKey(r.f) === key) met++;
+    if (dayKey(r.f) === key) met[partOf.get(c.d)]++;
     if (dayKey(r.lr) === key) take(c);
   }
   const due = [];
@@ -171,21 +174,43 @@ export function today(store, now) {
   for (const [id] of due.sort((a, b) => a[1] - b[1])) { const c = byId.get(id); if (free(c)) { take(c); reviews.push(id); } }
   learning.sort((a, b) => store.cards[a].d - store.cards[b].d);
   later.sort((a, b) => a[1] - b[1]);
-  const room = (store.meta.newPerDay || PACE) + (store.days[key]?.x || 0) - met, fresh = [];
-  for (const c of cards) {
-    if (fresh.length >= room) break;
-    if (store.cards[c.id] || off.has(c.d) || !free(c)) continue;
+  const allowed = (store.meta.newPerDay || PACE) + (store.days[key]?.x || 0), fresh = new Set();
+  let room = allowed - Object.values(met).reduce((a, b) => a + b, 0);
+  const share = Object.fromEntries(parts.map((p, i) => [p.id, Math.floor((allowed + parts.length - 1 - i) / parts.length) - met[p.id]]));
+  for (const shared of [true, false]) for (const c of cards) {
+    if (room <= 0) break;
+    const p = partOf.get(c.d);
+    if (fresh.has(c.id) || (shared && share[p] <= 0) || store.cards[c.id] || off.has(c.d) || !free(c)) continue;
     if (c.after && store.cards[c.after]?.s !== 2) continue;
-    take(c); fresh.push(c.id);
+    take(c); fresh.add(c.id); share[p]--; room--;
   }
-  return { learning, reviews, fresh, later, left: learning.length + reviews.length + fresh.length };
+  const mine = (id) => !part || partOf.get(byId.get(id).d) === part, out = { learning: learning.filter(mine), reviews: reviews.filter(mine), fresh: [...fresh].filter(mine), later: later.filter((x) => mine(x[0])) };
+  return { ...out, left: out.learning.length + out.reviews.length + out.fresh.length };
+}
+
+// Extra time: a card for play without end once the day is done. It is practice: nothing is recorded, so nothing moves
+// in the schedule. For the same reason it keeps away from what is coming up (due by the end of tomorrow, or among the
+// next days' new cards, and their groups): seeing those now would make the real answer look better than it is.
+// It takes turns between cards already met, the shakiest first, and ones still to come. `seen` holds what has been asked.
+export function practice(store, now, part, seen) {
+  const off = new Set(store.meta.off || []), end = dayEnd(now) + 864e5, key = dayKey(now), near = new Set(), unmet = cards.filter((c) => !store.cards[c.id] && !off.has(c.d));
+  for (const [id, r] of Object.entries(store.cards)) if (byId.has(id) && (r.d < end || dayKey(r.lr) === key)) for (const g of groupsOf(byId.get(id))) near.add(g);
+  for (const c of unmet.slice(0, (store.meta.newPerDay || PACE) * 3)) for (const g of groupsOf(c)) near.add(g);
+  const mine = cards.filter((c) => !off.has(c.d) && (!part || partOf.get(c.d) === part));
+  if (!mine.length) return null;
+  let pool = mine.filter((c) => !seen.has(c.id) && !groupsOf(c).some((g) => near.has(g)));
+  if (!pool.length) pool = mine.filter((c) => !seen.has(c.id));
+  if (!pool.length) { const last = [...seen].at(-1); seen.clear(); pool = mine.filter((c) => c.id !== last); if (!pool.length) pool = mine; }
+  const known = pool.filter((c) => store.cards[c.id]).sort((a, b) => recall(store.cards[a.id], now) - recall(store.cards[b.id], now)).slice(0, 12), fresh = pool.filter((c) => !store.cards[c.id]).slice(0, 40);
+  const from = !fresh.length || (known.length && Math.random() < 0.5) ? known : fresh;
+  return from[Math.floor(Math.random() * from.length)].id;
 }
 
 // The next card: what was forgotten first, then today's reviews in no order, then new ones. `ahead` also takes
 // learning cards before their ten minutes are up, for when nothing else is left. Never the card just answered,
 // unless it is the only one.
-export function pick(store, now, ahead, last) {
-  const q = today(store, now), first = (list) => list.find((id) => id !== last) ?? list[0];
+export function pick(store, now, ahead, last, part) {
+  const q = today(store, now, part), first = (list) => list.find((id) => id !== last) ?? list[0];
   if (q.learning.length) return first(q.learning);
   if (q.reviews.length) return q.reviews[Math.floor(Math.random() * q.reviews.length)];
   if (q.fresh.length) return q.fresh[0];

@@ -1,7 +1,7 @@
 # Ball Knowledge
 
 A phone app for learning football, in two halves. **On the pitch** makes a player better: the finer points of the laws,
-tactics, set pieces, how to play the game, positions and roles. **Pub quiz** is the rest: World Cup and Ballon d'Or
+tactics, set pieces, how to play the game, positions and roles. **General Knowledge** is the rest: World Cup and Ballon d'Or
 winners, clubs, players, managers, moments and football words. Over a thousand questions, each asked again just before
 you would forget it. It is a website that installs to the home screen and works with no signal.
 
@@ -17,6 +17,9 @@ joined later.
   level from 1 to 3 and the whole of level 1 comes first. In the laws, level 1 is what is most worth knowing, not what
   is easiest: the basics come last. In year-by-year lists the newest come first.
 - **Many ways to answer** (below): two in every five new questions are not multiple choice, and older ones get spelt or typed.
+- **Today can be all of it or one half.** Each half has its own share of the day's new questions.
+- **Extra time**, once the day is done, goes on for ever. It records nothing, and keeps away from what is due by the end
+  of tomorrow or about to be new, so it can't upset the timing. A miss comes round again a few questions later.
 - **Two buttons correct the marking**: "Lucky guess" after a right pick, "I was right" after a typed miss.
 - **Questions that give each other away never share a day** (the winner and the loser of one final, a word and its
   meaning). They carry the same group, `g`; one made from several others lists all their groups in `gs`.
@@ -50,7 +53,7 @@ are the ones of the time; Czechoslovakia's is the Czech Republic's today.
 | `index.html`, `style.css`, `app.js` | The page |
 | `core.js`, `text.js` | The rules: reading an answer, what comes next and how it is asked, scheduling, backups |
 | `config.js` | The address of the progress database |
-| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (the pub quiz's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture) |
+| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture) |
 | `tools/build.mjs` | Turns them into `data/data.js`, and writes the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
 | `tools/pictures.mjs`, `tools/crop.py` | Fetch the pictures and cut them to size |

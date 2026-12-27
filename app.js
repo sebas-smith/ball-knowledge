@@ -82,19 +82,32 @@ function span(ms) {
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, library: viewLibrary, progress: viewProgress, settings: viewSettings };
+const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, library: viewLibrary, progress: viewProgress, settings: viewSettings };
+const playing = () => view === "learn" || view === "extra", asked = new Set();
+// Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
+const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
+const part = () => { let p = ""; try { p = localStorage["ball-part"] || ""; } catch {} return halves().length > 1 && halves().some((x) => x.id === p) ? p : ""; };
+function choosePart() {
+  if (halves().length < 2) return null;
+  const now = part(), row = el("div", "seg halves"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "What to play");
+  for (const [id, n] of [["", "All"], ...parts.map((p) => [p.id, p.n])]) {
+    const b = button(id === now ? "on" : "", n, () => { try { localStorage["ball-part"] = id; } catch {} render(); });
+    b.setAttribute("aria-pressed", String(id === now)); row.append(b);
+  }
+  return row;
+}
 function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
   if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
   const [v, a = ""] = location.hash.slice(1).split("/");
   view = VIEWS[v] ? v : "today"; arg = a;
-  session = view === "learn" ? session || { ahead: false, last: null, cur: null, done: 0 } : null;
-  if (reloadWhenIdle && view !== "learn") { location.reload(); return; }
+  session = !playing() ? null : session && session.extra === (view === "extra") ? session : { extra: view === "extra", part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
+  if (reloadWhenIdle && !playing()) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
   render(); scrollTo(0, 0);
 }
 function render() {
-  document.body.classList.toggle("learning", view === "learn");
+  document.body.classList.toggle("learning", playing());
   for (const a of $("nav").children) { const on = a.hash === "#" + view; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   $("main").replaceChildren(...VIEWS[view]().filter(Boolean));
   const f = $("main").querySelector("[data-focus]");
@@ -105,9 +118,10 @@ addEventListener("keydown", () => { byKeys = true; }, true);
 addEventListener("pointerdown", () => { byKeys = false; }, true);
 
 // ---- Today ----
+const EXTRA = "Extra time is practice without end. It doesn't change when your questions come back.";
 function viewToday() {
-  const now = Date.now(), q = core.today(store, now), day = store.days[core.dayKey(now)], started = Object.keys(store.cards).length > 0;
-  const hero = el("section", "pitch hero");
+  const now = Date.now(), half = part(), q = core.today(store, now, half), all = half ? core.today(store, now) : q, day = store.days[core.dayKey(now)], started = Object.keys(store.cards).length > 0;
+  const hero = el("section", "pitch hero"), more = link("btn" + (q.later.length ? "" : " go"), "Keep playing", "#extra");
   if (q.left) {
     const old = q.learning.length + q.reviews.length;
     hero.append(el("p", "eyebrow", day?.n ? "Still to play today" : "Today"), el("p", "count", String(q.left)),
@@ -115,22 +129,22 @@ function viewToday() {
       link("btn go", day?.n ? "Carry on" : "Kick off", "#learn"));
   } else if (q.later.length) {
     hero.append(el("p", "eyebrow", "Today"), el("p", "count word", "Nearly there"),
-      el("p", "lede", `${plural(q.later.length, "question")} from today ${q.later.length === 1 ? "comes" : "come"} back in ${span(q.later[0][1] - now)}.`), link("btn go", "Finish them now", "#learn"));
+      el("p", "lede", `${plural(q.later.length, "question")} from today ${q.later.length === 1 ? "comes" : "come"} back in ${span(q.later[0][1] - now)}.`), link("btn go", "Finish them now", "#learn"), more);
   } else {
-    hero.append(el("p", "eyebrow", "Today"), el("p", "count word", "Full time"),
-      el("p", "lede", day?.n ? `${day.c} of ${day.n} right today. The next ones are ready tomorrow.` : "Nothing is due today."),
-      cards.some((c) => !store.cards[c.id] && !store.meta.off.includes(c.d)) && button("btn", "Play 5 more new ones", () => {
+    hero.append(el("p", "eyebrow", "Today"), el("p", "count word", half && all.left ? "Half done" : "Full time"),
+      el("p", "lede", (half && all.left ? `${plural(all.left, "question")} left in ${parts.find((p) => p.id !== half).n}. ` : day?.n ? `${day.c} of ${day.n} right today. ` : "Nothing is due today. ") + EXTRA), more,
+      !half && cards.some((c) => !store.cards[c.id] && !store.meta.off.includes(c.d)) && button("btn", "Learn 5 more new ones", () => {
         const k = core.dayKey(now), d = store.days[k] || { n: 0, c: 0, x: 0 };
         const met = Object.values(store.cards).filter((r) => core.dayKey(r.f) === k).length;
         // From where today stands, so five more really are five, even if the pace was lowered since.
         store.days[k] = { ...d, x: Math.max(d.x || 0, met - store.meta.newPerDay) + 5, t: now }; store.dirty[`days/${k}`] = 1; save(); pushSoon();
         if (core.today(store, now).left) location.hash = "#learn"; else toast("The rest open up tomorrow, once their partner questions have stuck.");
-      }));
+      }) || "");
   }
-  const out = [hero, week(now)];
+  const out = [choosePart(), hero, week(now)];
   if (!started) out.push(el("section", "stack", el("h2", null, "How it works"),
     el("p", "quiet", "You get about ten new questions a day, plus the old ones you are about to forget. Get one right and it stays away longer each time. Miss one and it is back within minutes."),
-    el("p", "quiet", "Half of the new ones make you better on the pitch, half win you a pub quiz. Some you pick, some you put in order, match up or slide to. Once you know a fact, you spell it out.")));
+    el("p", "quiet", "Half of the new ones make you better on the pitch, half are general knowledge. Some you pick, some you put in order, match up or slide to. Once you know a fact, you spell it out. When the day is done you can keep playing for as long as you like.")));
   else out.push(installHint());
   out.push(...parts.map((p) => partBox(p, now, inPart(p).filter((d) => !store.meta.off.includes(d.id)))));
   if (DB) out.push(el("p", "quiet sync", syncText()));
@@ -182,15 +196,25 @@ function installHint() {
 function viewLearn() {
   const now = Date.now();
   if (!session.cur) {
-    const id = core.pick(store, now, session.ahead, session.last);
+    const id = session.extra ? nextExtra(now) : core.pick(store, now, session.ahead, session.last, session.part);
     if (!id) return viewRest(now);
     const card = byId.get(id);
     session.cur = { id, card, fresh: !store.cards[id], how: core.format(store, card), phase: "ask", first: true };
     SETUP[session.cur.how]?.(session.cur, card);
   }
-  const cur = session.cur, q = core.today(store, now), done = cur.phase === "done", first = cur.first;
+  const cur = session.cur, q = session.extra ? null : core.today(store, now, session.part), done = cur.phase === "done", first = cur.first;
   cur.first = false;
-  return [topBar(q.left + q.later.length), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur, now), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
+  return [q ? topBar(q.left + q.later.length) : extraBar(), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur, now), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
+}
+// In extra time a miss comes round again a few questions later. Nothing here touches the store.
+function nextExtra(now) {
+  const i = session.again.findIndex((x) => x.at <= session.done), id = i >= 0 ? session.again.splice(i, 1)[0].id : core.practice(store, now, session.part, asked);
+  if (id) asked.add(id);
+  return id;
+}
+function extraBar() {
+  const close = link("closex", icon(CROSS), "#today"); close.setAttribute("aria-label", "Stop playing");
+  return el("div", "bartop", close, el("b", "extra", "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
 }
 function topBar(left) {
   const close = link("closex", icon(CROSS), "#today"), fill = el("i"), all = session.done + left;
@@ -202,9 +226,9 @@ function topBar(left) {
 const ASK = { out: "Knock out the three wrong ones", tf: "True or false?", multi: "Pick every right one", order: "Tap them in order", match: "Tap two that go together", num: "Slide to your answer", tiles: "Spell it out" };
 function stage(cur, now) {
   const c = cur.card, done = cur.phase === "done", mid = el("div", "mid");
-  let head = el("p", "eyebrow", cur.fresh ? `New · ${deckOf(c).n}` : deckOf(c).n);
+  let head = el("p", "eyebrow", cur.fresh && !session.extra ? `New · ${deckOf(c).n}` : deckOf(c).n);
   if (done) {
-    const r = store.cards[cur.id], back = r.s === 2 ? `next in ${span(r.d - now)}` : "back in 10 minutes";
+    const r = store.cards[cur.id], back = session.extra ? (cur.ok ? "" : "back in a few questions") : r.s === 2 ? `next in ${span(r.d - now)}` : "back in 10 minutes";
     head = el("p", "eyebrow verdict " + (cur.ok ? "good" : cur.fresh ? "new" : "bad"), cur.ok ? icon(TICK) : el("i", "rc"),
       cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", el("small", null, back));
     head.setAttribute("role", "status");
@@ -369,6 +393,7 @@ function footAsk(cur) {
 function footDone(cur) {
   const next = button("btn go", "Next", () => { session.last = cur.id; session.cur = null; render(); });
   next.dataset.focus = "";
+  if (session.extra) return el("div", "foot", next);
   // A right pick can be luck, and a typed miss can be a fair answer: one tap puts either straight.
   const fix = (label, ok) => el("div", "pair", button("btn", label, () => {
     core.undo(store, cur.id, cur.before);
@@ -383,21 +408,28 @@ function footDone(cur) {
 }
 function mark(cur, ok, extra) {
   const now = Date.now();
+  if (session.extra) {
+    Object.assign(cur, extra, { ok, phase: "done" }); session.done++;
+    if (ok) session.good++; else { session.again.push({ id: cur.id, at: session.done + 5 }); navigator.vibrate?.(40); }
+    render(); return;
+  }
   Object.assign(cur, extra, { ok, phase: "done", at: now, before: core.answer(store, cur.id, ok, now) });
   session.done++;
   if (!ok) navigator.vibrate?.(40);
   save(); pushSoon(); render();
 }
 function viewRest(now) {
-  const q = core.today(store, now), day = store.days[core.dayKey(now)];
+  const half = session.part, q = core.today(store, now, half), rest = half ? core.today(store, now).left : 0, day = store.days[core.dayKey(now)];
   const screen = (title, text, foot) => [topBar(q.later.length), el("div", "play ask", el("div", "pitch stage", el("div", "mid", el("h1", "bigword", title), el("p", "fact", text))), el("div", "foot", foot))];
+  if (session.extra) return screen("No questions", "Every topic is switched off in Settings.", link("btn go", "Back", "#today"));
   if (q.later.length) {
     const go = button("btn go", "Finish now", () => { session.ahead = true; render(); }); go.dataset.focus = "";
     return screen("Half-time", `${plural(q.later.length, "question")} you met or missed ${q.later.length === 1 ? "comes" : "come"} back in ${span(q.later[0][1] - now)}. A short gap helps them stick, but you can do them now.`,
       el("div", "pair", link("btn", "Later", "#today"), go));
   }
-  const go = link("btn go", "Done", "#today"), n = core.streak(store, now); go.dataset.focus = "";
-  return screen("Full time", day?.n ? `${day.c} of ${day.n} right today. ${n > 1 ? `That is ${n} days in a row. ` : ""}The next ones are ready tomorrow.` : "Nothing is due today.", go);
+  const go = link("btn go", "Keep playing", "#extra"), n = core.streak(store, now); go.dataset.focus = "";
+  return screen(rest ? "Half done" : "Full time", (day?.n ? `${day.c} of ${day.n} right today. ${n > 1 ? `That is ${n} days in a row. ` : ""}` : "Nothing is due today. ") + (rest ? `${plural(rest, "question")} left in ${parts.find((p) => p.id !== half).n}. ` : "The next ones are ready tomorrow. ") + EXTRA,
+    el("div", "pair", link("btn", "Done", "#today"), go));
 }
 // On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
@@ -628,7 +660,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => sync(true));
 // Another tab changed the progress: take it, so this one doesn't write over it.
-addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (view !== "learn") render(); } });
+addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (!playing()) render(); } });
 route();
 sync(true);
 
@@ -639,5 +671,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.ready.then((r) => r.active.postMessage("pictures"));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }, () => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (view === "learn") reloadWhenIdle = true; else location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (playing()) reloadWhenIdle = true; else location.reload(); });
 }
