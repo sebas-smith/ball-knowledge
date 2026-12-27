@@ -247,6 +247,14 @@ export const newCode = () => { let s = ""; while (s.length < 32) for (const b of
 export const okCode = (s) => /^[a-z2-9]{32}$/.test(s);
 export const readCode = (text) => /(?:^|=)([a-z2-9]{32})$/.exec(text.trim())?.[1] || null;
 
+// Where the lasting copy of the first version's progress is: under a code of its own, worked out from the sync code, so
+// whoever has the sync link can find it and nobody else. No weekday backup reaches it. It is a sync code like any other.
+export const SAVED = "first-version-2026-12-27";
+export async function savedCode(code) {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SAVED}:${code}`)));
+  return [...b].map((x) => LETTERS[x % 31]).join("");
+}
+
 // ---- Counting ----
 // none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.
 export const standing = (r) => (!r ? "none" : r.s !== 2 ? "learning" : r.sd >= 21 ? "solid" : "young");

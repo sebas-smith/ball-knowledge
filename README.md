@@ -155,6 +155,12 @@ codes can't be listed. Settings copies the sync link and takes one from another 
 answers given offline on two devices join up. (A day's answer count is one record, so if both answer offline on one
 day the later device's count is shown.) Settings can also go back to one of the seven daily backups, or save a file.
 
+**The first version, saved.** The whole app before it was started again is the state of this repository at commit
+`891cd4ce6108cd43ba65e1974d43c6e249acdf90` (questions, pictures and all): `git checkout 891cd4c` brings it back. The
+progress made in it is copied once, whole, to a sync code of its own (`core.savedCode`, worked out from the user's own
+code), where no weekday backup writes over it. Opening that code as a sync link in the first version brings it back.
+"Erase my progress" erases it too.
+
 The database's rules:
 
 ```json
