@@ -432,13 +432,14 @@ export const kid = [
 ];
 
 // The videos: channel, length, then what to know about it. Looked at on asOf from a computer in the UK: each one played and is of the player.
-//   link  its owner lets it play only on YouTube        uk  it plays only in the UK and Ireland       fan  no official one was found
+//   link  its owner lets it play only on YouTube (tried from the live site: YouTube's own "embeddable" can't be trusted)
+//   uk  it plays only in the UK and Ireland       fan  no official one was found
 export const videos = `
 Crdat6VM2HA|3:55|Barbosa Fútbol Videos|fan
 8-YBByPKRrA|3:31|Juventus
-dJwsP2c0AHE|10:01|LALIGA
+dJwsP2c0AHE|10:01|LALIGA|link
 ZxX3MyApITQ|5:06|Manchester United|link
-YbXq8ntNkxw|6:14|FIFA
+YbXq8ntNkxw|6:14|FIFA|link
 HIu5W1h05Q8|2:38|Serie A
 JI4sYqkUAwg|4:22|Serie A
 lPJZu4GJLpk|5:14|Giova Sports|fan
@@ -446,19 +447,19 @@ lPJZu4GJLpk|5:14|Giova Sports|fan
 4nIMaOamFeI|4:19|Real Madrid
 Th3QotHgv2Y|7:07|FC Bayern
 c84tuMHtuWM|3:44|DM Comps|fan
-j1wWN_7KuNg|3:54|LALIGA
+j1wWN_7KuNg|3:54|LALIGA|link
 kFcGD-4bUK4|19:59|Real Madrid
-VyHlj8aD3kE|2:14|FIFA
-hmlBSh0KdAQ|7:03|LALIGA
-JXsATcfVeSk|4:53|LALIGA
-aD0uh6OwIjU|20:02|LALIGA
+VyHlj8aD3kE|2:14|FIFA|link
+hmlBSh0KdAQ|7:03|LALIGA|link
+JXsATcfVeSk|4:53|LALIGA|link
+aD0uh6OwIjU|20:02|LALIGA|link
 R1dwKuyA-lk|4:40|Juventus
 zBSbqFx9l5o|4:01|FC Bayern
 lSnnmFI9cRM|3:12|Juventus
-ZV1kSfshqFY|2:51|FIFA
+ZV1kSfshqFY|2:51|FIFA|link
 PZOQs_C6IhA|6:21|AC Milan
 ILQ2lpZfrso|5:26|AC Milan
-T1O2vagV_cs|6:13|FIFA
+T1O2vagV_cs|6:13|FIFA|link
 XaobZYorigo|8:08|Liverpool FC
 cSYGVnhEkR4|3:44|Chelsea Football Club
 8hV5a7sM4wg|9:44|Manchester United
@@ -469,20 +470,20 @@ KdvLSCahvM0|9:05|Manchester United
 bvqWoCaOOyw|3:10|Real Madrid
 I0BDsr6Ax6Q|3:11|AC Milan
 XgPJ8g05qOw|5:00|The Emirates FA Cup
-y7bMkaYANsw|3:47|FIFA
-XegYZ8y3xMY|1:45|FIFA
+y7bMkaYANsw|3:47|FIFA|link
+XegYZ8y3xMY|1:45|FIFA|link
 25rv6hZK-1A|3:39|AFC Ajax
 b8-Vem_3BhI|5:39|Real Madrid
-sNu61VEPdfU|6:12|FIFA
-5yySFaJe1yg|6:14|FIFA
-sPiTbopt7MU|6:13|FIFA
+sNu61VEPdfU|6:12|FIFA|link
+5yySFaJe1yg|6:14|FIFA|link
+sPiTbopt7MU|6:13|FIFA|link
 OYfuS9k9UtI|3:39|TNT Sports Football
 JJKwzAlPpv8|2:46|Bundesliga
 w2sNIIBS1ds|2:47|AC Milan
-BnAOL7z0GY8|3:50|FIFA
+BnAOL7z0GY8|3:50|FIFA|link
 8GZ8jdYrnr0|7:54|FC Barcelona
-dTMi8w1OAjw|2:01|FIFA
-hi_YftP91rA|4:20|FIFA
+dTMi8w1OAjw|2:01|FIFA|link
+hi_YftP91rA|4:20|FIFA|link
 m8VlkaLYu5A|2:11|AC Milan
 TAXrXQe0vjk|10:30|Premier League
 2AJ9fCeLpcw|7:02|Premier League|link
@@ -490,7 +491,7 @@ LER1wPvAhG8|5:37|Premier League|link
 RmN8oMJ8Y5A|2:51|Sky Sports Premier League|uk
 bq_2sFtKvK8|4:29|Manchester United|link
 ZWYGRehfmR4|7:57|Chelsea Football Club
-B5TH58M2VpM|14:24|LALIGA
+B5TH58M2VpM|14:24|LALIGA|link
 AP-EGXifnuw|8:45|AS Roma
 VU5gQPqrDn0|10:33|AC Milan
 s-XPDRTptJk|6:33|Man City
@@ -498,33 +499,33 @@ xK9a-9ilVjU|3:14|Real Madrid
 59xL61PmPPs|5:36|Celtic FC
 QDMKVlNl5Rg|6:34|Real Madrid
 NqitrL-L0Fg|5:12|James Mitchell|fan
-253r6FlLedk|7:50|FIFA
-PMZy53PHbY0|16:27|LALIGA
-xYGK6lxqAqI|4:11|LALIGA
+253r6FlLedk|7:50|FIFA|link
+PMZy53PHbY0|16:27|LALIGA|link
+xYGK6lxqAqI|4:11|LALIGA|link
 6VC5VHn5EQM|11:14|Real Madrid
 EppU7FwAyEc|8:03|Man City
 OafcIPFrjfU|9:02|Premier League
 Hs-XWclIz7c|5:57|Bundesliga
 Ql-2UXVhTqc|13:02|Paris Saint-Germain
 bDJLHelVbSQ|9:12|Man City
-_oLjRoXtLAY|13:53|LALIGA
+_oLjRoXtLAY|13:53|LALIGA|link
 VSsrd2QaxCY|5:37|Real Madrid
 BLuUYzETmWM|2:41|Premier League
 Tw1fCcNaKhc|9:56|Man City
-giOsv8Ul9Ds|8:27|LALIGA
+giOsv8Ul9Ds|8:27|LALIGA|link
 TthnLjCrMTg|4:51|Bundesliga
-MPn3a0Y6gyQ|13:03|UEFA
+MPn3a0Y6gyQ|13:03|UEFA|link
 shkGWuni26w|7:06|Premier League
-Jb2jOQGrfBA|11:03|LALIGA
+Jb2jOQGrfBA|11:03|LALIGA|link
 K0yKOYGRQnM|10:46|Arsenal
 tJaOKt3ue84|11:06|Premier League
 51UvxTjGNZg|6:34|FC Barcelona
 vdLeviw01-Q|6:11|Bayer 04 Leverkusen
 dNIaXpSF1MY|8:24|Man City
 0OsqXdOt4XM|5:14|Premier League
-gufUnze6R8E|8:20|UEFA
+gufUnze6R8E|8:20|UEFA|link
 oFAuszgbX6Q|6:18|Paris Saint-Germain
-ID0SyREHFtY|14:53|LALIGA
+ID0SyREHFtY|14:53|LALIGA|link
 0DP8A85MELw|12:09|Liverpool FC
 OvskGVImXj0|5:31|Real Madrid
 u7oQ16eIfzo|8:25|Premier League
@@ -532,7 +533,7 @@ BHl9b4b-Rf0|6:27|Real Madrid
 2bJN3k2E54A|43:12|Paris Saint-Germain
 151lYEDuLI4|2:47|Bundesliga
 KxX-R8HzgTk|10:20|Serie A
-xAB67xgII9g|13:08|LALIGA
+xAB67xgII9g|13:08|LALIGA|link
 9aqPnTmsS1g|5:08|Premier League
 Y0hu8fKX1LI|8:11|Premier League
 8gFTy6OYCG4|10:03|Premier League
@@ -545,15 +546,15 @@ DAfD0D5f_s0|8:42|FC Bayern
 Ah-xo0eopcU|8:33|LUTYHD|fan
 Hy2-BjRE2bw|4:42|FC Bayern
 EK5y3hIx18A|23:57|Paris Saint-Germain
-pzSKKqeDOm4|1:53|UEFA
+pzSKKqeDOm4|1:53|UEFA|link
 QUGUxLC4KXk|3:11|FC Barcelona
 cQQsgMpy2cA|13:59|FC Barcelona
-GYR7Mw67mUM|8:26|LALIGA
+GYR7Mw67mUM|8:26|LALIGA|link
 bevqvt7gqvQ|8:29|SVMM|fan
 RcDj8qe-t9U|9:56|Olympique Lyonnais|link
 vzwZYkh9wuw|8:14|Nino12x|fan
 gTBXNdMvfG0|8:28|LUTYHD|fan
-Dver9ChEE5o|9:42|LALIGA
+Dver9ChEE5o|9:42|LALIGA|link
 PAY9gCvK8Gw|4:03|Juventus
 iYY-Tgbnnx8|33:17|Paris Saint-Germain
 gYOCe_ClLEI|29:56|Paris Saint-Germain
@@ -564,7 +565,7 @@ e9SrZA5Y8eE|14:11|Manchester United
 R0J4xH7QUmg|1:50|Arsenal|link
 jFqzC9gX3Ok|6:16|Arsenal
 EbRtHkEPz8c|2:11|Liverpool FC|link
-2IUxkk_AyIk|8:35|LUTYHD|fan
+2IUxkk_AyIk|8:35|LUTYHD|fan link
 P3S82RxLWK8|4:20|Bundesliga
 85NAQC0cajw|3:36|LIGA MX COMPS|fan
 gqOLjyQzAZE|11:21|Major League Soccer

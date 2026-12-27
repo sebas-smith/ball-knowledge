@@ -531,16 +531,16 @@ function profile(p) {
 }
 // Nothing is asked of YouTube but the still picture until the button is pressed. Some owners allow playing only on YouTube.
 function film(p) {
-  const [id, length, by, how] = p.v, url = "https://www.youtube.com/watch?v=" + id, box = el("div", "film"), still = el("img");
+  const [id, length, by, how = ""] = p.v, away = how.includes("link"), url = "https://www.youtube.com/watch?v=" + id, box = el("div", "film"), still = el("img");
   Object.assign(still, { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: "", decoding: "async", loading: "lazy" }); still.onerror = () => still.remove();
   const out = (a) => { a.target = "_blank"; a.rel = "noopener"; return a; };
-  const on = el("span", "playbtn", icon(PLAY)), start = how === "link" ? out(link("still", [still, on], url)) : button("still", [still, on], () => {
+  const on = el("span", "playbtn", icon(PLAY)), start = away ? out(link("still", [still, on], url)) : button("still", [still, on], () => {
     const f = el("iframe"); Object.assign(f, { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, title: `Highlights of ${p.n}`, allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
     box.replaceChildren(f);
   });
-  start.setAttribute("aria-label", `Play highlights of ${p.n}${how === "link" ? " on YouTube" : ""}`); box.append(start);
+  start.setAttribute("aria-label", `Play highlights of ${p.n}${away ? " on YouTube" : ""}`); box.append(start);
   return el("section", "stack", el("div", "between", el("h2", null, "Watch"), el("span", null, length)), box,
-    el("p", "quiet", `From ${by} on YouTube.`, how === "fan" ? " Made by a fan: we found no official one." : how === "uk" ? " It plays only in the UK and Ireland." : how === "link" ? " It opens there, because its owner doesn't let it play here." : "", " ", how !== "link" && out(link("", "Open in YouTube", url))));
+    el("p", "quiet", `From ${by} on YouTube.`, how.includes("fan") && " Made by a fan: we found no official one.", how.includes("uk") && " It plays only in the UK and Ireland.", away ? " It opens there, because its owner doesn't let it play here." : " ", !away && out(link("", "Open in YouTube", url))));
 }
 
 // ---- Progress ----
