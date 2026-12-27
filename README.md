@@ -54,7 +54,8 @@ lines say how a row is written, and the build checks dates, years, positions, fl
 
 - **Facts** were read from Wikipedia on 27 December 2026. Dates, heights, clubs with their years, and games and goals for
   the country were then compared with it again by script for all 134; big 2026 changes were also checked in the news. The
-  one or two lines on why to know someone are partly from memory.
+  facts in the one or two lines on why to know someone were checked the same day against Wikipedia, UEFA or news reports;
+  the judgements in them ("one of the great passers") are ours.
 - **Strengths are our own words.** Nobody publishes official ratings, so there are no numbers, and the page says so.
 - **Videos** are YouTube links, each opened once to see that it plays and is of that player, then
   tried inside the live page: LALIGA, FIFA and UEFA refuse that although YouTube's own data says they allow it. Nothing is
