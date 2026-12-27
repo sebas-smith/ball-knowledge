@@ -133,6 +133,8 @@ body.learning main { height: 100%; gap: 0; }
 .ques.long { font-size: clamp(1.1875rem, 5.2vw, 1.5rem); line-height: 1.25; }
 .bigword { font: 800 clamp(1.875rem, 9.5vw, 2.75rem)/1.05 var(--display); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
 .said { color: var(--chalk-dim); }
+.stage.below::after { content: ""; flex: none; position: sticky; bottom: -17px; height: 56px; margin-top: -56px; background: linear-gradient(transparent, var(--pitch) 85%); pointer-events: none; }
+.fact.long { text-align: left; } .fact.more, html.low .fact.more { font-size: 0.9375rem; opacity: 0.8; } .fact.long + .more { text-align: left; width: 100%; }
 .fact { max-width: 40ch; font-size: 1.0625rem; line-height: 1.45; text-wrap: pretty; }
 .done .ques { font-size: 1.125rem; line-height: 1.25; color: var(--chalk-dim); font-weight: 600; letter-spacing: -0.01em; }
 .done .bigword.word { font-size: 1.625rem; }
@@ -241,7 +243,7 @@ html.short .stage .pics:not(.who) { display: none; }
 html.short .stage { padding: 8px 16px; } html.short .stage .eyebrow { min-height: 22px; } html.short .bartop { height: 44px; } html.short .play { gap: 8px; }
 html.short .ques { font-size: 1.25rem; }
 /* On a small phone, long answers leave no room for what to remember: once answered, only the ones that matter stay. */
-html.low .done :is(.opt.longer, .opt.with, .who-is .opt):not(.right, .wrong, .missed) { display: none; }
+html.low .done .opt:not(.right, .wrong, .missed) { display: none; }
 html.low .many .opt { min-height: 42px; padding-block: 4px; } html.low .half { min-height: 48px; }
 html.low { --ctl: 50px; } html.low .opt { min-height: 48px; } html.low .stage { padding: 10px 16px; } html.low .fact { font-size: 1rem; } html.low .play { gap: 10px; }
 
