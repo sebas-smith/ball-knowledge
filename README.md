@@ -56,7 +56,8 @@ lines say how a row is written, and the build checks dates, years, positions, fl
   the country were then compared with it again by script for all 134; big 2026 changes were also checked in the news. The
   one or two lines on why to know someone are partly from memory.
 - **Strengths are our own words.** Nobody publishes official ratings, so there are no numbers, and the page says so.
-- **Videos** are YouTube links, each opened once to see that it plays, may be embedded and is of that player. Nothing is
+- **Videos** are YouTube links, each opened once to see that it plays and is of that player, then
+  tried inside the live page: LALIGA, FIFA and UEFA refuse that although YouTube's own data says they allow it. Nothing is
   asked of YouTube but the still until play is pressed. In the list at the end of the file, `link` means its owner allows
   it only on YouTube, `uk` that it plays only in the UK and Ireland, `fan` that no official one was found.
 - **No photo that is free to use**: Michel Platini, Lennart Karl, Geovany Quenda. The page draws a shirt.
