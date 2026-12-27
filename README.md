@@ -28,6 +28,7 @@ joined later.
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page |
 | `core.js`, `text.js` | The rules: reading an answer, what comes next, scheduling, backups |
+| `config.js` | The address of the progress database |
 | `tools/content/*.mjs` | **The questions.** `tables` (year by year), `terms` (words), `facts` (single questions) |
 | `tools/build.mjs` | Turns them into `data/data.js`, and writes the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
@@ -55,9 +56,35 @@ These go out of date and need looking at each summer and autumn: the tables, and
 Kopa and Yashin winners, and the Camp Nou question. The 2025 Africa Cup of Nations is left out on purpose: Senegal
 won the final, the title was then awarded to Morocco, and Senegal appealed.
 
-## Progress
+## Progress, syncing and backups
 
-Kept in the browser (`localStorage`, key `ball-v1`), on one device. Settings saves and loads a copy. There is no
-syncing between devices yet; flags does it with a Firebase database whose rules only accept flag cards.
+Kept in the browser (`localStorage`, key `ball-v1`) and in a Firebase Realtime Database of its own (`config.js`), read
+and written straight from the page the same way as flags. Nothing is shared with the flags database.
+
+```
+/v1/<sync code>/cards/<card id>        one card's schedule
+/v1/<sync code>/days/<YYYY-MM-DD>      answers that day
+/v1/<sync code>/meta                   settings
+/v1/<sync code>/backups/<0 to 6>       what the database held at that weekday's first sync: { t, data }
+```
+
+The code is 32 random letters and digits, and it is the key: anyone with it can read and change that progress, and
+codes can't be listed. Settings copies the sync link and takes one from another device. The newer record wins, so
+answers given offline on two devices join up. (A day's answer count is one record, so if both answer offline on one
+day the later device's count is shown.) Settings can also go back to one of the seven daily backups, or save a file.
+
+The database's rules:
+
+```json
+{"rules":{"v1":{"$code":{
+  ".read": "$code.length === 32",
+  ".write": "$code.length === 32",
+  "cards": {"$id": {".validate": "$id.matches(/^[a-z0-9_-]+$/) && $id.length <= 60 && newData.hasChildren(['t','s','d'])"}},
+  "days": {"$day": {".validate": "$day.matches(/^[0-9-]+$/) && $day.length === 10 && newData.hasChildren(['t','n'])"}},
+  "meta": {".validate": "newData.hasChildren(['t'])"},
+  "backups": {"$n": {".validate": "$n.matches(/^[0-6]$/) && newData.hasChildren(['t','data']) && newData.child('data').isString() && newData.child('data').val().length < 1000000"}},
+  "$other": {".validate": false}
+}}}}
+```
 
 Scheduler: ts-fsrs 5.4.2, MIT. Fonts: Bricolage Grotesque and Instrument Sans, SIL Open Font License.
