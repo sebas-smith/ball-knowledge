@@ -1,729 +1,480 @@
-// The page: Today, the session, Progress, Tactics, Players and Settings. The rules live in core.js.
+// The page. Three tabs: Train (the daily session and match situations), Learn (to read and look things up) and You.
+// The rules live in core.js, the boards in boards.js, the first version's progress in old.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
-import { question } from "./quiz.js";
+import { sceneBoard, playScene, shapeBoard, moveShape, pickOut, shapeOf } from "./boards.js";
+import { readOld, settled, settle, saveOld } from "./old.js";
 import tactics from "./data/tactics.js";
-const { cards, decks, parts, pics, byId } = core;
+const { decks, pics, byId } = core;
 
 // ---- Progress, kept on this device and in the database (see "The database" below) ----
-// Test mode (?test on the address, or Settings) is a second, throwaway copy.
+// ?test on the address is a second, throwaway copy that is never sent anywhere.
 const TEST = new URLSearchParams(location.search).has("test");
-const DB = TEST ? "" : REAL_DB;
-const KEY = TEST ? "ball-test" : "ball-v1", HINT = "ball-install-hint";
+const DB = TEST ? "" : REAL_DB, KEY = TEST ? "ball-test-2" : "ball-v2";
 const disk = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
-  drop(k) { try { localStorage.removeItem(k); } catch {} },
 };
+const old = TEST ? null : readOld(disk);
 let store = load(), warned = false;
-function blank() { return core.emptyStore(); }
 function load() {
   try { const s = JSON.parse(disk.get(KEY)); if (s?.cards && s.days) return { cards: s.cards, days: s.days, meta: core.cleanMeta(s.meta), dirty: s.dirty || {}, code: core.okCode(s.code) ? s.code : "" }; } catch {}
-  return blank();
+  // The first time: the same sync code as the first version, and its days, so the streak goes on.
+  const s = core.emptyStore();
+  if (old) { s.code = old.code; takeDays(s, old.days); }
+  return s;
 }
+function takeDays(s, days) { for (const [k, d] of Object.entries(days || {})) if (d?.n && Number.isFinite(d.t) && !s.days[k]) { s.days[k] = d; s.dirty[`days/${k}`] = 1; } }
 function save() {
   if (disk.set(KEY, JSON.stringify(store)) || warned) return;
   warned = true;
   toast("This browser won't let the site save, so progress will be lost when you close it.");
 }
-function setMeta(change) { store.meta = { ...store.meta, ...change, t: Date.now() }; store.dirty.meta = 1; save(); pushSoon(); }
 
 // ---- Small helpers ----
-const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id), main = $("main"), app = $("app");
 // A formation is never split over two lines: a joiner after each dash.
 const whole = (t) => t.replace(/\d(?:–\d){2,}/g, (f) => f.replaceAll("–", "–\u2060"));
 function el(tag, cls, ...kids) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  for (const k of kids.flat(2)) if (k != null && k !== false && k !== "") e.append(typeof k === "string" ? whole(k) : k);
+  for (const k of kids.flat(3)) if (k != null && k !== false && k !== "") e.append(typeof k === "string" ? whole(k) : k);
   return e;
 }
 function button(cls, text, press) { const b = el("button", cls, text); b.type = "button"; b.onclick = press; return b; }
-function link(cls, text, href) { const a = el("a", cls, text); a.href = href; return a; }
-function icon(path) { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return t.content.firstChild; }
-const TICK = "M5 12.5l4.5 4.5L19 7.5", CROSS = "M6 6l12 12M18 6L6 18", LEFT = "M15 5l-7 7 7 7";
+function link(cls, kids, href) { const a = el("a", cls, kids); a.href = href; return a; }
+const away = (a) => { a.target = "_blank"; a.rel = "noopener"; return a; };
+const draw = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; };
+const icon = (path, cls = "") => draw(`<svg viewBox="0 0 24 24" aria-hidden="true" class="ico ${cls}"><path d="${path}"/></svg>`);
+const TICK = "M5 12.5l4.5 4.5L19 7.5", LEFT = "M14.5 5l-7 7 7 7", RIGHT = "M9.5 5l7 7-7 7", SHIRT = "M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z";
+const logo = () => draw('<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#0b5236" d="M0 0h40v40H0z"/><path fill="#0e5d3e" d="M0 0h8v40H0zM16 0h8v40h-8zM32 0h8v40h-8z"/><g fill="none" stroke="#f4f9f4" stroke-width="1.7"><path d="M0 20h40"/><circle cx="20" cy="20" r="10.7"/></g><circle cx="20" cy="20" r="2.1" fill="#f4f9f4"/></svg>');
+const halfway = () => draw('<svg class="lines" viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#f4f9f4" stroke-opacity="0.28" stroke-width="0.6"><path d="M-60 75h220"/><circle cx="50" cy="75" r="27"/><circle cx="50" cy="75" r="0.9" fill="#f4f9f4" fill-opacity="0.4"/></svg>');
+const brand = () => el("div", "brand", logo(), el("span", null, "Ball Knowledge"));
+const back = (to, name) => link("back", [icon(LEFT), name], "#" + to);
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const deckOf = (c) => decks.find((d) => d.id === c.d);
-const inPart = (p) => decks.filter((d) => d.p === p.id);
-
-// ---- Pictures: a photo, a flag, a crest, or a shield in the club's colours where the crest isn't free to use ----
-let shields = 0;
-function picture(name, size = "") {
-  const p = pics[name], box = el("span", `pic ${p.k} ${size}`);
-  if (p.f) {
-    const i = el("img"); i.alt = ""; i.decoding = "async"; i.src = p.f;
-    i.onerror = () => box.replaceChildren(el("em", null, "No picture without a connection"));
-    box.append(i); return box;
-  }
-  const [pattern, a, b, ink] = p.c, id = "sh" + shields++, words = name.split(/[ -]/), t = document.createElement("template");
-  const text = (words.length > 1 ? words.map((w) => w[0]).join("") : name.slice(0, 3)).toUpperCase().slice(0, 3);
-  const bars = (vertical) => [0, 2, 4].map((n) => (vertical ? `<path d="M${n * 8} 0h8v48h-8z"/>` : `<path d="M0 ${n * 9.6}h40v9.6H0z"/>`)).join("");
-  const over = { stripes: bars(true), hoops: bars(false), halves: '<path d="M0 0h20v48H0z"/>', band: '<path d="M0 14h40v18H0z"/>', pale: '<path d="M12 0h16v48H12z"/>', sash: '<path d="M0 0h13l27 34v14h-5L0 6z"/>', sleeves: '<path d="M0 0h8v48H0zM32 0h8v48h-8z"/>', plain: "" }[pattern];
-  const [under, on] = ["stripes", "hoops", "halves"].includes(pattern) ? [b, a] : [a, b], busy = !["plain", "sleeves", "pale"].includes(pattern);
-  t.innerHTML = `<svg viewBox="0 0 40 48" aria-hidden="true"><clipPath id="${id}"><path d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></clipPath><g clip-path="url(#${id})" stroke="none"><path fill="${under}" d="M0 0h40v48H0z"/><g fill="${on}">${over}</g>${busy ? `<path fill="${ink === "#ffffff" ? "#10231a" : "#ffffff"}" d="M0 15h40v15H0z"/>` : ""}<text x="20" y="27" fill="${ink}"${pattern === "sleeves" || pattern === "pale" ? ' class="slim"' : ""}>${text}</text></g><path class="rim" d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></svg>`;
-  box.append(t.content.firstChild);
-  return box;
-}
-// The names an answer is made of, if every part of it has a picture ("Celtic and Rangers" has two).
-function pictured(text, card) {
-  if (pics[text] && !card.np?.includes(text)) return [text];
-  const names = core.named(text, card);
-  return names.length === 2 && text === names.join(" and ") ? names : [];
+const photo = (name, cls = "", alt = "") => { if (!pics[name]?.f) return el("span", "noface " + cls, icon(SHIRT)); const i = el("img", cls); i.alt = alt; i.decoding = "async"; i.loading = "lazy"; i.src = pics[name].f; return i; };
+const page = (...kids) => [el("div", "page", ...kids)];
+const lazy = {};   // what Learn needs and Train doesn't: fetched when first opened
+function need(name) {
+  if (lazy[name]) return lazy[name];
+  import(`./data/${name}.js`).then((m) => { lazy[name] = m.default; if (!session) render(); }, () => toast("That couldn't be loaded. Try again with a connection."));
+  return null;
 }
 let toastTimer;
-function toast(text) {
-  $("toast").textContent = text; $("toast").hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000);
-}
+function toast(text) { $("toast").textContent = text; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000); }
 
-// ---- Which view ----
-let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, play: viewPlay, quiz: viewPlay, test: viewPlay, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
-const playing = () => ["play", "quiz", "test"].includes(view), recent = [];   // recent: the ids asked since the page opened
-// Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
-const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
-const part = () => { let p = ""; try { p = localStorage["ball-part"] || ""; } catch {} return halves().length > 1 && halves().some((x) => x.id === p) ? p : ""; };
-function choosePart() {
-  if (halves().length < 2) return null;
-  const now = part(), row = el("div", "seg halves"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "What to play");
-  for (const [id, n] of [["", "All"], ...parts.map((p) => [p.id, p.n])]) {
-    const b = button(id === now ? "on" : "", n, () => { try { localStorage["ball-part"] = id; } catch {} render(); });
-    b.setAttribute("aria-pressed", String(id === now)); row.append(b);
-  }
-  return row;
-}
+// ---- Which screen ----
+const VIEWS = { train: viewTrain, play: viewPlay, situations: viewPlay, learn: viewLearn, players: viewPlayers, player: viewPlayer, tactics: viewTactics, shape: viewShape, moves: viewMoves, laws: viewLaws, words: viewWords, winners: viewWinners, you: viewYou, settings: viewSettings };
+const TAB = { train: "train", you: "you", settings: "you" }, places = new Map();   // places: how far down each page was
+let view = "train", arg = "", session = null, reloadWhenIdle = false, here = "";
 function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
-  if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
-  let [v, a = ""] = location.hash.slice(1).split("/");
-  if (v === "learn" || v === "extra") v = a ? "quiz" : "play";   // what they were called before
-  if (v !== "players") playersAt = 0; if (v !== "tactics" && v !== "quiz") tacticsAt = 0;
-  view = v === "library" ? "progress" : VIEWS[v] ? v : "today"; arg = a;
-  // "play" has no end. "quiz" is one formation's questions (a), or all of them. "test" is Test me: a is whom about.
-  const test = view === "test" ? (["legend", "now", "kid"].includes(a) ? a : "all") : "";
-  session = !playing() ? null : session && session.view === view && session.about === a ? session : { view, test, seen: [], about: a, set: view === "quiz" ? quizOf(a) : null, part: part(), since: 99, cur: null, done: 0, good: 0, run: 0, again: [] };
-  if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
-  if ($("detail").open) $("detail").close();
-  render(); scrollTo(0, arg ? 0 : view === "players" ? playersAt : view === "tactics" ? tacticsAt : 0);
+  if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#train"); if (code) useCode(code); }
+  places.set(here, main.scrollTop); here = location.hash;
+  const [v, a = ""] = location.hash.slice(1).split("/");
+  view = VIEWS[v] ? v : "train"; arg = decodeURIComponent(a);
+  const playing = view === "play" || view === "situations";
+  if (!playing) session = null; else if (session?.view !== view) session = { view, scene: view === "situations", n: 0, asked: 0, right: 0, missed: new Set(), again: [], since: 99, cur: null, over: false };
+  if (reloadWhenIdle && !playing) { location.reload(); return; }
+  render(); main.scrollTop = playing ? 0 : places.get(here) || 0;
 }
 function render() {
-  document.body.classList.toggle("learning", playing());
-  for (const a of $("nav").children) { const on = a.hash === "#" + view; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-  $("main").replaceChildren(...VIEWS[view]().filter(Boolean));
-  const f = $("main").querySelector("[data-focus]");
-  if (f && (f.tagName === "INPUT" || byKeys)) f.focus({ preventScroll: true });
-}
-let byKeys = false;
-addEventListener("keydown", () => { byKeys = true; }, true);
-addEventListener("pointerdown", () => { byKeys = false; }, true);
-
-// ---- Today ----
-function viewToday() {
-  const now = Date.now(), day = store.days[core.dayKey(now)], started = Object.keys(store.cards).length > 0;
-  const hero = el("section", "pitch hero", el("p", "eyebrow", "Today"));
-  if (day?.n) hero.append(el("p", "count", String(day.c)), el("p", "lede", `right out of ${day.n}. Play on for as long as you like.`));
-  else hero.append(el("p", "count word", "Ready?"), el("p", "lede", "Play for as long as you like and stop when you want."));
-  hero.append(link("btn go play-on", "Play", "#play"));
-  const out = [choosePart(), hero, week(now)];
-  if (started) out.push(installHint());
-  if (DB) out.push(el("p", "quiet sync", syncText()));
-  if (TEST) out.push(el("p", "quiet", "Test mode: nothing here counts. Leave it in Settings."));
-  return out;
-}
-function week(now) {
-  const n = core.streak(store, now), row = el("div", "week"), today = new Date(now - 4 * 3600e3), monday = -((today.getDay() + 6) % 7);
-  for (let i = 0; i < 7; i++) {
-    const t = core.daysFrom(now, monday + i), did = !!store.days[core.dayKey(t)]?.n;
-    const name = new Date(t - 4 * 3600e3).toLocaleDateString("en-GB", { weekday: "long" });
-    const d = el("div", (did ? "did " : "") + (monday + i === 0 ? "now" : ""), el("i", null, did && icon(TICK)), name.slice(0, 2));
-    d.setAttribute("role", "img"); d.setAttribute("aria-label", `${name}: ${did ? "played" : "not played"}`);
-    row.append(d);
-  }
-  return el("section", "stack", el("div", "between", el("h2", null, "This week"), el("span", null, n ? `${plural(n, "day")} in a row` : "Start a streak today")), row);
-}
-function bar(s, big) {
-  const b = el("div", "bar" + (big ? " big" : ""));
-  for (const k of ["solid", "young", "learning", ...(big ? ["none"] : [])]) if (s[k]) { const i = el("i", k); i.style.flex = `0 1 ${(s[k] / s.total) * 100}%`; b.append(i); }
-  return b;
-}
-function partBox(p, now, list = inPart(p)) {
-  if (!list.length) return null;
-  const s = core.summary(store, now, list.map((d) => d.id));
-  return el("section", "part " + p.id, el("div", "parthead", el("h2", null, p.n), el("p", null, p.about), el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total}`))), el("div", "decks", list.map((d) => deckRow(d, now))));
-}
-function deckRow(d, now) {
-  const s = core.summary(store, now, [d.id]);
-  return link("deck", [el("b", null, d.n), el("span", null, `${s.young + s.solid} of ${s.total} known`), bar(s)], "#progress/" + d.id);
+  if (starting) { app.classList.add("playing"); main.replaceChildren(...viewStart()); return; }
+  app.classList.toggle("playing", !!session);
+  const tab = TAB[view] || "learn";
+  for (const a of $("nav").children) if (a.hash === "#" + tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  main.replaceChildren(...VIEWS[view]().flat().filter(Boolean));
 }
 
+// ---- The first time after the first version: its progress is saved before anything new is asked ----
+let starting = old && Object.keys(old.cards).length && !disk.get(KEY) ? { step: "saving" } : null;
+function viewStart() {
+  const n = starting.cards || Object.keys(old.cards).length, days = core.streak(store, Date.now()), begin = (text) => button("go", text, () => { save(); starting = null; route(); sync(true); });
+  const say = {
+    saving: ["Saving your old progress", "The new version starts fresh, so everything you did in the first one is being saved first."],
+    saved: ["A fresh start", `Your old progress is saved: ${plural(n, "question")}.${days ? ` Your streak of ${plural(days, "day")} carries on.` : ""} The questions are new, and harder.`],
+    failed: ["No connection", "Your old progress couldn't be copied to the database yet. It is still safe on this device, and nothing will delete it. The copy will be made as soon as there is a connection."],
+  }[starting.step];
+  return [el("div", "end grass", halfway(), el("h1", null, say[0]), el("p", null, say[1])),
+    el("div", "foot", starting.step === "saved" ? begin("Start") : starting.step === "failed" ? [button("go", "Try again", firstSave), Object.assign(begin("Start anyway"), { className: "plain" })] : Object.assign(button("go", "Saving"), { disabled: true }))];
+}
+async function firstSave() {
+  starting = { step: "saving" }; render();
+  try { starting = { step: "saved", cards: await carryOver() }; } catch { starting = { step: "failed" }; }
+  render();
+}
+
+// ---- Train ----
+function viewTrain() {
+  const go = link("go", "Play", "#play");
+  return [el("div", "whole grass", halfway(), brand(), el("div", null, el("h1", null, "Daily session"), el("p", null, "A mix of everything, for as long as you like.")), el("div", null, go)),
+    link("second", [el("span", "pic", sceneBoard("short-corner", "slice")), el("span", null, el("b", null, "Match situations"), el("span", null, "Decide on the board, then watch it play out")), icon(RIGHT)], "#situations")];
+}
 // Putting it on the home screen: the browser's own prompt where there is one, or how to do it on an iPhone.
 let installer = null;
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installer = e; if (view === "today") render(); });
-addEventListener("appinstalled", () => { installer = null; disk.set(HINT, "1"); if (view === "today") render(); });
-function installHint() {
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installer = e; if (view === "you") render(); });
+addEventListener("appinstalled", () => { installer = null; if (view === "you") render(); });
+function installBox() {
   const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-  if (inApp || disk.get(HINT) || !(installer || ios)) return null;
-  const no = button("btn", "Not now", () => { disk.set(HINT, "1"); render(); });
-  return el("section", "stack", el("h2", null, "Put it on your home screen"),
-    el("p", "quiet", installer ? "It opens like an app and works with no signal." : "In Safari, tap Share, then Add to Home Screen. It opens like an app and works with no signal. The app starts with its own progress: to carry on from here, copy your sync link in Settings first and paste it into the app's Settings."),
-    installer ? el("div", "pair", no, button("btn go", "Install", async () => { const p = installer; installer = null; await p.prompt(); render(); })) : no);
+  if (inApp || !(installer || ios)) return null;
+  return el("div", "part", el("h2", null, "Put it on your home screen"), el("p", "soft", installer ? "It opens like an app and works with no signal." : "In Safari, tap Share, then Add to Home Screen. The app starts with its own progress: copy your sync link below first, and paste it into the app's settings."),
+    installer && button("line", "Install", async () => { const p = installer; installer = null; await p.prompt(); render(); }));
 }
 
-// ---- The session ----
-// The pitch holds the question; after the answer the same space holds what to remember. The answers and the
-// button under them keep their places, so nothing jumps.
+// ---- Playing ----
+// Neither way ends. In the daily session every fifth question is a match situation. One that was missed is back four
+// questions later, and after that it comes round when the memory timing in core.js says so. Nothing on screen says so.
+const recent = { true: [], false: [] };   // what has been asked since the page opened: situations, and the rest
+function nextCard() {
+  const s = session, now = Date.now(), due = s.again.findIndex((m) => m.at <= s.n);
+  if (due >= 0) return byId.get(s.again.splice(due, 1)[0].id);
+  const scene = s.scene || s.n % 5 === 2, list = recent[scene], waiting = new Set(s.again.map((m) => m.id));
+  let id = core.next(store, now, { scene, recent: list, since: s.since });
+  if (waiting.has(id)) id = core.next(store, now, { scene, recent: [...list, ...waiting], since: 99 });
+  return byId.get(id);
+}
 function viewPlay() {
-  const now = Date.now();
+  if (session.over) return viewEnd();
   if (!session.cur) {
-    if (session.test && !players) { getPlayers(); return [playBar(), el("p", "quiet", "Getting the players…")]; }
-    const card = session.test ? nextTest() : byId.get(session.set ? nextInSet() : core.next(store, now, { part: session.part, recent, since: session.since }));
-    if (!card) return viewEnd();
-    const id = card.id;
-    recent.push(id); if (recent.length > 60) recent.shift();
-    session.cur = { id, card, fresh: session.view === "play" && !store.cards[id], how: card.how || core.format(store, card), phase: "ask", first: true };
-    SETUP[session.cur.how]?.(session.cur, card);
+    const card = nextCard(), list = recent[!!card.s], how = core.format(store, card);
+    list.push(card.id); if (list.length > 60) list.shift();
+    session.cur = { card, how, fresh: !store.cards[card.id] }; SETUP[how](session.cur, card);
   }
-  const cur = session.cur, done = cur.phase === "done", first = cur.first;
-  cur.first = false;
-  return [playBar(), el("div", `play ${cur.phase} by-${cur.how}${first ? " arrive" : ""}`, stage(cur), BODY[cur.how]?.(cur), done ? footDone(cur) : FOOT[cur.how]?.(cur) || footAsk(cur))];
+  const { cur } = session, c = cur.card, q = el("h1", "q" + (c.q.length > 60 ? " long" : ""), c.path ? "Whose career is this?" : c.q);
+  const bar = el("div", "bar", button("fin", "Finish", () => { if (session.n) { session.over = true; render(); } else location.hash = "train"; }), el("span", null, el("b", null, String(session.n)), " answered"));
+  const top = c.s ? [el("div", "board", sceneBoard(c.s)), q] : c.b ? [el("div", "board", shapeBoard(shapeOf(c.b[0]), c.b[1], { label: "A team on a board" })), q] : c.face ? [photo(c.face, "face", "The player in question"), q]
+    : [el("div", "alone grass", halfway(), q, c.path && el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, n)))))];
+  return [bar, el("div", "ask", top), BODY[cur.how](cur)];
 }
-// The quiz about one formation, or all of them: each of its questions once, and the missed ones until they are right.
-function nextInSet() { const i = session.again.findIndex((x) => x.at <= session.done || !session.set.length); return i >= 0 ? session.again.splice(i, 1)[0].id : session.set.shift(); }
-// Test me: made on the spot from the profiles (quiz.js), with the misses coming round again in the same way. A face is
-// sometimes spelt or typed. Naming a face is the same question as the card in Know the players, so it counts as that.
-function nextTest() {
-  const i = session.repeat ? -1 : session.again.findIndex((x) => x.at <= session.done);
-  session.repeat = i >= 0; if (i >= 0) return session.again.splice(i, 1)[0].card;   // never two old ones in a row
-  const c = question(players.list, session.test, session.seen, (p) => !!pics[p.n]), full = c?.name && byId.get("who_" + c.who);
-  if (full && store.meta.how !== "tap" && (store.meta.how === "type" || Math.random() < 0.3)) return { ...full, x: c.x, how: full.tl && Math.random() < 0.5 && store.meta.how !== "type" ? "tiles" : "type" };
-  return full ? { ...c, id: full.id } : c;
-}
-function playBar() {
-  const close = link("closex", icon(CROSS), session.test ? "#players" : session.set ? leaveQuiz() : "#today"); close.setAttribute("aria-label", "Stop playing");
-  return el("div", "bartop", close, el("b", "extra", session.test ? "Test me" : session.set ? quizName() : session.run > 2 ? `${session.run} in a row` : ""), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
-}
-const ASK = { out: "Knock out the three wrong ones", tf: "True or false?", multi: "Pick every right one", order: "Tap them in order", match: "Tap two that go together", num: "Slide to your answer", tiles: "Spell it out" };
-function stage(cur) {
-  const c = cur.card, done = cur.phase === "done", mid = el("div", "mid");
-  let head = el("p", "eyebrow", cur.fresh ? `New · ${deckOf(c).n}` : deckOf(c).n);
-  if (done) {
-    head = el("p", "eyebrow verdict " + (cur.ok ? "good" : cur.fresh ? "new" : "bad"), cur.ok ? icon(TICK) : el("i", "rc"),
-      cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", !cur.ok && el("small", null, "back soon") || "");
-    head.setAttribute("role", "status");
-  }
-  // Before the answer, who or what the question names, but never the answer. After it, the answer.
-  const asked = c.face ? [c.face] : c.path ? [] : core.named(c.q, c).filter((n) => !core.named(c.a, c).includes(n)), answer = done && !["multi", "order", "match"].includes(c.k) ? core.named(c.a, c) : [], show = c.face ? asked : answer.length ? answer : asked;
-  if (c.b) mid.append(board(c.b[0], c.b[1], { lit: c.b[2] }));
-  else if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : "") + (c.close && !done ? " close" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
-  if (c.big) mid.append(el("p", "ques", c.q.replace(/: .*/, "?")), el("h1", "bigword" + (done ? " word" : ""), c.big));
-  else if (c.path) mid.append(el("h1", "ques", c.q.replace(/: .*/, "?")), !done && el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, n)))) || "");
-  else if (c.clues) mid.append(el("h1", "ques", c.q), !done && el("ol", "clues", c.clues.slice(0, cur.shown).map((t) => el("li", null, t))) || "");
-  else mid.append(el("h1", "ques" + (c.q.length > 75 ? " long" : ""), c.q));
-  if (!done && ASK[cur.how]) mid.append(el("p", "howto", ASK[cur.how]));
-  if (done && ["type", "tiles", "num", "tf"].includes(cur.how)) {
-    if (cur.how !== "tf") mid.append(el("p", "bigword", c.a));
-    const said = cur.how === "num" && !cur.ok && cur.text ? cur.text : !cur.ok && (cur.other || cur.text);
-    if (said) mid.append(el("p", "said", `You said ${said}`));
-    if (cur.ok && cur.spelt) mid.append(el("p", "said", "Close enough: check the spelling"));
-    if (cur.how === "num" && cur.ok && cur.value !== c.v) mid.append(el("p", "said", `Close enough: you said ${cur.text}`));
-  }
-  if (done && c.x) mid.append(...explain(c.x));
-  const box = el("div", "pitch stage", head, mid), below = () => box.classList.toggle("below", box.scrollHeight - box.clientHeight - box.scrollTop > 4);
-  if (done) { box.onscroll = below; requestAnimationFrame(below); }   // a long explanation on a small phone: fade its foot to show there is more
-  return box;
-}
-
-// What it means comes first. After a line break comes the extra: where the word is from, or who is known for it.
-const explain = (x) => { const [why, more] = x.split("\n"); return [el("p", "fact" + (why.length > 110 ? " long" : ""), why), more && el("p", "fact more", more)].filter(Boolean); };
-
-// ---- The ways to answer ----
-// SETUP deals a question out once; BODY draws what is pressed, before and after; FOOT is for the ones that need a
-// Check button. While a question is being answered only its body is redrawn (redo), so nothing else moves.
+// SETUP deals a question out once; BODY draws what is pressed. While it is being answered only its body is redrawn.
 const SETUP = {
   pick(cur, c) { cur.opts = core.choices(c); },
-  out(cur, c) { cur.opts = core.choices(c); cur.gone = []; },
-  clues(cur, c) { cur.opts = core.choices(c); cur.shown = 1; },
   tf(cur) { cur.opts = ["True", "False"]; },
   multi(cur, c) { cur.opts = core.shuffle([...c.r, ...c.w]); cur.chosen = []; },
   order(cur, c) { do cur.opts = core.shuffle(c.r); while (core.right.order(c, cur.opts)); cur.placed = []; },
-  match(cur, c) { cur.left = c.m.map((p) => p[0]); cur.opts = core.shuffle(c.m.map((p) => p[1])); cur.pairs = {}; cur.held = null; },
+  match(cur, c) { cur.left = core.shuffle(c.m.map((p) => p[0])); cur.opts = core.shuffle(c.m.map((p) => p[1])); cur.found = []; cur.slips = 0; },
   num(cur, c) { cur.value = core.start(c); },
   tiles(cur, c) { cur.bank = core.letters(c); cur.used = []; },
+  type() {},
 };
-const BODY = { pick: options, out: options, tf: options, clues: options, multi: multiBody, order: orderBody, match: matchBody, num: numBody, tiles: tilesBody };
-const FOOT = { multi: footCheck, order: footCheck, match: footCheck, num: footCheck, clues: footClues };
+const BODY = { pick: options, tf: options, multi: multiBody, order: orderBody, match: matchBody, num: numBody, tiles: tilesBody, type: typeBody };
 function redo(cur) {
-  const old = $("main").querySelector(".body"), at = [...old.querySelectorAll("button")].indexOf(document.activeElement), next = BODY[cur.how](cur), foot = $("main").querySelector(".foot");
-  old.replaceWith(next); if (FOOT[cur.how]) foot.replaceWith(FOOT[cur.how](cur));
-  if (at >= 0) next.querySelectorAll("button")[at]?.focus({ preventScroll: true });
+  const was = main.querySelector(".opts"), at = [...was.querySelectorAll("button")].indexOf(document.activeElement), now = BODY[cur.how](cur);
+  was.replaceWith(now); if (at >= 0) now.querySelectorAll("button")[at]?.focus({ preventScroll: true });
 }
-function verdict(b, kind, text) { b.disabled = true; if (!kind) return; b.classList.add(kind); b.append(icon(kind === "wrong" ? CROSS : TICK)); b.setAttribute("aria-label", `${text}: ${{ right: "right", wrong: "wrong", missed: "right, but not picked" }[kind]}`); }
-
+const skip = (cur) => button("plain", "Show me", () => mark(cur, false));
+const check = (ready, press) => Object.assign(button("go", "Check", press), { disabled: !ready });
 function options(cur) {
-  const c = cur.card, done = cur.phase === "done", long = cur.opts.some((o) => o.length > 34);
-  // Pictures beside the answers when all have one. Not for a face to name, nor for nicknames: colours give those away.
-  const show = (!c.face || c.show) && !c.clues && !/^(cl|na)_(?!\d)/.test(c.id) && cur.how !== "tf" ? cur.opts.map((o) => pictured(o, c)) : [], all = show.length > 0 && show.every((x) => x.length > 0), faces = all && show.every((x) => x.length === 1 && pics[x[0]].k === "face");
-  return el("div", `opts body${c.b && cur.how !== "tf" ? cur.opts.every((o) => o.length < 16) ? " short" : " beside" : ""}${faces ? " faces" : ""}${c.face || c.clues ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
-    const right = o === c.a, b = button("opt" + (long ? " longer" : "") + (all ? " with" : ""), [all && el("span", "pics", show[i].map((n) => picture(n))), el("span", null, o)], () => {
-      if (cur.how !== "out") return mark(cur, right, { chose: o });
-      if (right) return mark(cur, false, { chose: null });
-      cur.gone.push(o);
-      if (cur.gone.length === cur.opts.length - 1) mark(cur, true, {}); else redo(cur);
-    });
-    if (cur.gone?.includes(o)) { b.classList.add("gone"); b.disabled = true; }
-    if (done) verdict(b, right ? "right" : o === cur.chose && "wrong", o);
-    return b;
-  }));
+  const c = cur.card, two = cur.how === "tf" || cur.opts.every((o) => o.length < 15);
+  const box = el("div", "opts" + (two ? " two" : ""), cur.opts.map((o) => button("", o, (e) => {
+    const ok = o === c.a;
+    [...box.children].forEach((b, i) => { b.disabled = true; if (cur.opts[i] === c.a) b.classList.add("ok"); });
+    if (!ok) e.currentTarget.classList.add("no");
+    mark(cur, ok);
+  })));
+  return box;
 }
 function multiBody(cur) {
-  const done = cur.phase === "done", c = cur.card;
-  return el("div", "opts body many", cur.opts.map((o) => {
-    const on = cur.chosen.includes(o), b = button("opt longer pickable" + (on ? " on" : ""), [el("i", "tickbox", on && !done && icon(TICK)), el("span", null, o)], () => { cur.chosen = on ? cur.chosen.filter((x) => x !== o) : [...cur.chosen, o]; redo(cur); });
-    b.setAttribute("aria-pressed", on);
-    if (done) verdict(b, c.r.includes(o) ? (on ? "right" : "missed") : on && "wrong", o);
-    return b;
-  }));
+  const { r } = cur.card;
+  return el("div", "opts", el("p", "how", "Pick every right one"), cur.opts.map((o) => {
+    const on = cur.chosen.includes(o), b = button("tickable" + (on ? " sel" : ""), [el("i", null, on && icon(TICK)), el("span", null, o)], () => { cur.chosen = on ? cur.chosen.filter((x) => x !== o) : [...cur.chosen, o]; redo(cur); });
+    b.setAttribute("aria-pressed", on); return b;
+  }), check(cur.chosen.length, () => mark(cur, core.right.multi({ r }, cur.chosen))));
 }
 function orderBody(cur) {
-  const done = cur.phase === "done", c = cur.card;
-  return el("div", "opts body many", (done ? c.r : cur.opts).map((o, i) => {
-    const at = cur.placed.indexOf(o), n = done ? i + 1 : at + 1 || "", b = button("opt longer pickable" + (at >= 0 ? " on" : ""), [el("i", "tickbox num", String(n)), pics[o] && !c.np?.includes(o) && picture(o), el("span", null, o)], () => {
+  const c = cur.card;
+  return el("div", "opts", el("p", "how", "Tap them in order"), cur.opts.map((o) => {
+    const at = cur.placed.indexOf(o), b = button("tickable" + (at >= 0 ? " sel" : ""), [el("i", null, at >= 0 ? String(at + 1) : ""), el("span", null, o)], () => {
       cur.placed = at >= 0 ? cur.placed.filter((x) => x !== o) : [...cur.placed, o];
-      // The last one can only go in one place.
-      if (at < 0 && cur.placed.length === c.r.length - 1) cur.placed.push(cur.opts.find((x) => !cur.placed.includes(x)));
+      if (at < 0 && cur.placed.length === c.r.length - 1) cur.placed.push(cur.opts.find((x) => !cur.placed.includes(x)));   // the last can only go in one place
       redo(cur);
     });
-    b.setAttribute("aria-label", at >= 0 ? `${o}, number ${at + 1}` : o);
-    if (done) verdict(b, at === i ? "right" : at >= 0 ? "wrong" : "missed", `${i + 1}, ${o}`);
-    return b;
-  }));
+    b.setAttribute("aria-label", at >= 0 ? `${o}, number ${at + 1}` : o); return b;
+  }), check(cur.placed.length === c.r.length, () => mark(cur, core.right.order(c, cur.placed))));
 }
+// Two that go together stay marked as soon as they are found. One slip and the question counts as missed.
 function matchBody(cur) {
-  const done = cur.phase === "done", c = cur.card, owner = (r) => cur.left.find((l) => cur.pairs[l] === r);
-  const tint = (l) => (l == null ? "" : " p" + cur.left.indexOf(l));
-  const cell = (side, text, l) => {
-    const held = cur.held && cur.held[0] === side && cur.held[1] === text, b = button(`opt longer half${done ? "" : tint(l)}${held ? " held" : ""}`, el("span", null, text), () => {
-      if (l != null) { delete cur.pairs[l]; cur.held = null; }                      // joined already: take it apart
-      else if (!cur.held || cur.held[0] === side) cur.held = held ? null : [side, text];
-      else { const [a, z] = side === "r" ? [cur.held[1], text] : [text, cur.held[1]]; cur.pairs[a] = z; cur.held = null; }
-      const freeL = cur.left.filter((x) => !cur.pairs[x]);
-      if (freeL.length === 1) cur.pairs[freeL[0]] = cur.opts.find((r) => !owner(r));
-      redo(cur);
-    });
-    b.setAttribute("aria-label", l != null ? `${text}, joined to ${side === "l" ? cur.pairs[l] : l}` : text); b.setAttribute("aria-pressed", !!held);
-    return b;
-  };
-  return el("div", "body pairs", cur.left.map((l, i) => {
-    if (!done) return [cell("l", l, cur.pairs[l] ? l : null), cell("r", cur.opts[i], owner(cur.opts[i]))];
-    const r = c.m.find((p) => p[0] === l)[1], a = cell("l", l), z = cell("r", r), got = cur.pairs[l] === r;
-    a.disabled = true; a.classList.add(got ? "right" : cur.pairs[l] ? "wrong" : "missed"); verdict(z, got ? "right" : cur.pairs[l] ? "wrong" : "missed", `${l}, ${r}`);
-    return [a, z];
-  }));
+  const c = cur.card, held = [null, null], box = el("div", "opts two");
+  const cell = (side, text) => button("", text, (e) => {
+    const b = e.currentTarget; held[side]?.classList.remove("sel"); b.classList.add("sel"); held[side] = b;
+    if (!held[0] || !held[1]) return;
+    const pair = [...held], ok = c.m.some(([l, r]) => l === pair[0].textContent.replaceAll("\u2060", "") && r === pair[1].textContent.replaceAll("\u2060", "")); held[0] = held[1] = null;
+    for (const x of pair) { x.classList.remove("sel"); x.classList.add(ok ? "ok" : "no"); if (ok) x.disabled = true; else setTimeout(() => x.classList.remove("no"), 500); }
+    if (ok) cur.found.push(1); else cur.slips++;
+    if (cur.found.length === c.m.length) mark(cur, !cur.slips);
+  });
+  box.append(...cur.left.flatMap((l, i) => [cell(0, l), cell(1, cur.opts[i])])); return box;
 }
 function numBody(cur) {
-  const { lo, hi, st, u } = cur.card.n, done = cur.phase === "done", part = (v) => ((v - lo) / (hi - lo)) * 100;
-  const out = el("output", "readout"), range = el("input"), paint = () => { out.replaceChildren(el("b", null, String(cur.value)), u ? el("span", null, u) : ""); range.style.setProperty("--at", part(cur.value) + "%"); };
-  Object.assign(range, { type: "range", min: lo, max: hi, step: st, value: cur.value, disabled: done }); range.setAttribute("aria-label", "Your answer");
+  const { lo, hi, st, u } = cur.card.n, out = el("output", "readout"), range = el("input"), paint = () => { out.replaceChildren(String(cur.value), u ? el("small", null, " " + u) : ""); range.style.setProperty("--at", ((cur.value - lo) / (hi - lo)) * 100 + "%"); };
+  Object.assign(range, { type: "range", min: lo, max: hi, step: st, value: cur.value }); range.setAttribute("aria-label", "Your answer");
   range.oninput = () => { cur.value = +range.value; paint(); };
-  const nudge = (d, text, name) => { const b = button("btn step", text, () => { cur.value = Math.min(hi, Math.max(lo, cur.value + d)); range.value = cur.value; paint(); }); b.disabled = done; b.setAttribute("aria-label", name); return b; };
+  const nudge = (d, sign, name) => { const b = button("step", sign, () => { cur.value = Math.min(hi, Math.max(lo, cur.value + d)); range.value = cur.value; paint(); }); b.setAttribute("aria-label", name); return b; };
   paint();
-  const track = el("div", "track", range);
-  if (done) { const pin = el("i", "pin"); pin.style.setProperty("--p", part(cur.card.v) / 100); track.append(pin); }
-  return el("div", "body slide" + (done ? cur.ok ? " good" : " bad" : ""), !done && el("div", "between", nudge(-st, "–", "Less"), out, nudge(st, "+", "More")), track, el("div", "between ends", el("span", null, String(lo)), el("span", null, String(hi))));
+  return el("div", "opts", el("div", "dial", nudge(-st, "–", "Less"), out, nudge(st, "+", "More")), range, check(true, () => { cur.said = `${cur.value}${u ? " " + u : ""}`; mark(cur, core.right.num(cur.card, cur.value)); }));
 }
 function tilesBody(cur) {
-  const c = cur.card, done = cur.phase === "done", words = c.tl.split(" "), size = words.join("").length, slots = el("div", "slots");
-  const now = cur.used.map((i) => cur.bank[i]), target = words.join("");
-  let k = 0;
-  for (const w of words) slots.append(el("div", "word", [...w].map(() => {
-    const i = k++, b = button("slot" + (i === now.length && !done ? " next" : ""), done ? target[i] : now[i] || "", () => { cur.used.splice(i, 1); redo(cur); });
-    b.disabled = done || i >= now.length; b.setAttribute("aria-label", now[i] ? `Take back ${now[i]}` : "Empty");
-    if (done) b.classList.add(now[i] === target[i] ? "right" : "wrong");
-    return b;
-  })));
+  const c = cur.card, words = c.tl.split(" "), size = words.join("").length, now = cur.used.map((i) => cur.bank[i]); let k = 0;
+  const slots = el("div", "slots", words.map((w) => el("div", null, [...w].map(() => { const i = k++, b = button(i === now.length ? "here" : "", now[i] || "", () => { cur.used.splice(i, 1); redo(cur); }); b.disabled = i >= now.length; b.setAttribute("aria-label", now[i] ? `Take back ${now[i]}` : "Empty"); return b; }))));
   slots.style.setProperty("--n", Math.max(...words.map((w) => w.length)));
-  return el("div", "body spell", slots, !done && el("div", "bank", cur.bank.map((l, i) => {
-    const b = button("tilekey", l, () => {
-      cur.used.push(i);
-      if (cur.used.length < size) return redo(cur);
-      const text = cur.used.map((j) => cur.bank[j]).join("");
-      mark(cur, core.right.tiles(c, text), { text: text.toUpperCase() });
+  return el("div", "opts spell", slots, el("div", "bank", cur.bank.map((l, i) => {
+    const b = button("", l, () => {
+      cur.used.push(i); if (cur.used.length < size) return redo(cur);
+      const text = cur.used.map((j) => cur.bank[j]).join(""), ok = core.right.tiles(c, text); redo(cur); cur.said = text.toUpperCase(); mark(cur, ok);
     });
     b.disabled = cur.used.includes(i); return b;
-  })));
+  })), skip(cur));
 }
-function footCheck(cur) {
-  const c = cur.card, ready = { multi: () => cur.chosen.length > 0, order: () => cur.placed.length === c.r.length, match: () => Object.keys(cur.pairs).length === c.m.length, num: () => true }[cur.how]();
-  const check = button("btn go", "Check", () => {
-    const given = { multi: cur.chosen, order: cur.placed, match: cur.pairs, num: cur.value }[cur.how];
-    mark(cur, core.right[cur.how](c, given), cur.how === "num" ? { text: `${cur.value}${c.n.u ? " " + c.n.u : ""}` } : {});
-  });
-  check.disabled = !ready;
-  return el("div", "foot", el("div", "pair", button("btn", "Don't know", () => mark(cur, false, {})), check));
-}
-// Who am I: one clue to start with, and the next for the asking.
-function footClues(cur) {
-  const more = button("btn", "Another clue", () => { cur.shown++; render(); const s = $("main").querySelector(".stage"); s.scrollTop = s.scrollHeight; }); more.disabled = cur.shown >= cur.card.clues.length;
-  return el("div", "foot", el("div", "pair", button("btn", "Don't know", () => mark(cur, false, {})), more));
-}
-function footAsk(cur) {
-  if (cur.how !== "type") return el("div", "foot", button("btn", "Don't know", () => mark(cur, false, {})));
-  const form = el("form", "foot"), input = el("input"), hint = el("p", "hint", cur.hint || "");
-  Object.assign(input, { type: "text", id: "answer", autocomplete: "off", spellcheck: false, enterKeyHint: "done", placeholder: "Type your answer", value: cur.text || "" });
-  input.setAttribute("autocorrect", "off"); input.setAttribute("aria-label", "Your answer"); input.dataset.focus = ""; hint.setAttribute("aria-live", "polite");
-  if (/^\d+$/.test(cur.card.a)) input.inputMode = "numeric";
+function typeBody(cur) {
+  const form = el("form", "opts"), input = el("input"), hint = el("p", "how", "Type your answer"); hint.setAttribute("aria-live", "polite");
+  Object.assign(input, { type: "text", autocomplete: "off", spellcheck: false, enterKeyHint: "done" }); input.setAttribute("autocorrect", "off"); input.setAttribute("aria-label", "Your answer");
   form.onsubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault(); if (session?.cur !== cur || cur.done) return;
     const v = core.judge(input.value, cur.card);
-    if (v.ask) { hint.textContent = cur.hint = v.ask; cur.text = input.value; input.focus(); return; }
-    mark(cur, v.ok, { text: input.value.trim(), other: v.other, spelt: v.spelt });
+    if (v.ask) { hint.textContent = v.ask; input.focus(); return; }
+    input.blur(); cur.said = v.other || input.value.trim(); cur.spelt = v.spelt; mark(cur, v.ok);
   };
-  const check = el("button", "btn go", "Check");
-  form.append(hint, input, el("div", "pair", button("btn", "Don't know", () => mark(cur, false, { text: "" })), check));
-  return form;
+  form.append(hint, input, el("button", "go", "Check"), skip(cur)); return form;
 }
-function footDone(cur) {
-  const next = button("btn go", "Next", () => { session.cur = null; render(); });
-  next.dataset.focus = "";
-  if (!cur.before) return el("div", "foot", next);
-  // A right pick can be luck, and a typed miss can be a fair answer: one tap puts either straight.
-  const fix = (label, ok) => el("div", "pair", button("btn", label, () => {
-    core.undo(store, cur.id, cur.before); tally(cur, ok, -1);
-    Object.assign(cur, { ok, other: undefined, spelt: false, text: ok ? "" : cur.text, before: core.answer(store, cur.id, ok, cur.at) });
-    // Stamped now: the first marking may already be in the database, and only a later one replaces it.
-    store.cards[cur.id].t = store.days[core.dayKey(cur.at)].t = Date.now();
-    save(); pushSoon(); render();
-  }), next);
-  if (cur.ok && ["pick", "out", "tf"].includes(cur.how)) return el("div", "foot", fix("Lucky guess", false));
-  if (!cur.ok && cur.how === "type" && cur.text) return el("div", "foot", fix("I was right", true));
-  return el("div", "foot", next);
+// Marks an answer, then shows what to remember: over the answers, so the question and the board keep their places.
+function mark(cur, ok) {
+  if (cur.done) return;
+  const s = session, c = cur.card, now = Date.now(); cur.done = true;
+  cur.before = core.answer(store, c.id, ok, now); cur.at = now; save(); pushSoon();
+  s.n++; s.since = cur.fresh ? 0 : s.since + 1;
+  if (!s.missed.has(c.id)) { s.asked++; if (ok) s.right++; }
+  if (!ok) { cur.first = !s.missed.has(c.id); s.missed.add(c.id); s.again.push({ id: c.id, at: s.n + 4 }); navigator.vibrate?.(40); }
+  main.querySelector(".bar b").textContent = s.n;
+  for (const b of main.querySelectorAll(".opts button, .opts input")) b.disabled = true;
+  if (c.s) playScene(main.querySelector(".board svg"), c.s);
+  setTimeout(() => { if (session === s && s.cur === cur) tell(cur, ok); }, c.s ? 1100 : ["pick", "tf", "match"].includes(cur.how) ? 450 : 100);
 }
-// The score of this session, and what comes round again in a quiz. `step` is -1 when a marking is put right.
-function tally(cur, ok, step = 1) {
-  if (step > 0) session.done++;
-  if (ok) session.good++; else if (step < 0) session.good--;
-  session.run = ok ? (step < 0 ? cur.run : session.run) + 1 : 0;
-  session.again = session.again.filter((x) => x.id !== cur.id);
-  if (!ok && session.view !== "play") session.again.push({ id: cur.id, card: cur.card, at: session.done + 5 });
-}
-// Every answer to a question that has a card counts, wherever it was asked. The rest of Test me has none.
-function mark(cur, ok, extra) {
-  const now = Date.now(), timed = byId.has(cur.id);
-  Object.assign(cur, extra, { ok, phase: "done", at: now, run: session.run, before: timed ? core.answer(store, cur.id, ok, now) : null });
-  session.since = cur.fresh ? 0 : session.since + 1; tally(cur, ok);
-  if (!ok) navigator.vibrate?.(40);
-  if (timed) { save(); pushSoon(); }
-  render();
+function tell(cur, ok) {
+  const c = cur.card, [why, more] = (c.x || "").split("\n"), known = pics[c.a]?.k === "face" && !c.face;
+  const answer = c.k === "order" ? el("ol", "a", c.r.map((x) => el("li", null, x))) : c.k === "multi" ? el("ul", "a", c.r.map((x) => el("li", null, x))) : c.k === "match" ? !ok && el("dl", "a", c.m.map(([l, r]) => el("div", null, el("dt", null, l), el("dd", null, r)))) : el("p", "a", c.a);
+  const next = button("go", "Continue", () => { session.cur = null; render(); main.scrollTop = 0; });
+  const box = el("div", "told" + (ok ? "" : " miss"), el("div", "why", el("div", null, el("h2", null, ok ? "Correct" : "Not quite"), answer, cur.said && !ok && el("p", "said", `You said ${cur.said}.`), cur.spelt && el("p", "said", "Right, but check the spelling.")), known && photo(c.a), el("div", "x", why && el("p", null, why), more && el("small", null, more))),
+    c.s && button("again", "Watch it again", () => playScene(main.querySelector(".board svg"), c.s)),
+    !ok && cur.how === "type" && cur.said && button("again", "I was right", () => {
+      core.undo(store, c.id, cur.before); core.answer(store, c.id, true, cur.at);
+      // Stamped now: the first marking may already be in the database, and only a later one replaces it.
+      store.cards[c.id].t = store.days[core.dayKey(cur.at)].t = Date.now(); save(); pushSoon();
+      session.again = session.again.filter((m) => m.id !== c.id); if (cur.first) { session.right++; session.missed.delete(c.id); } session.cur = null; render();
+    }), next);
+  box.setAttribute("role", "status");
+  // The sheet covers whole things only: all the answers, or everything under the board.
+  const board = main.querySelector(".board"), opts = main.querySelector(".opts");
+  if (board) box.style.top = board.getBoundingClientRect().bottom - app.getBoundingClientRect().top + "px"; else box.style.minHeight = opts.offsetHeight + "px";
+  main.append(box);
+  if (box.scrollHeight > box.clientHeight + 1) { box.style.top = "auto"; box.style.maxHeight = "100%"; }
+  next.focus({ preventScroll: true });
 }
 function viewEnd() {
-  const screen = (title, text, foot) => [playBar(), el("div", "play ask", el("div", "pitch stage", el("div", "mid", el("h1", "bigword", title), el("p", "fact", text))), el("div", "foot", foot))];
-  if (session.set) return screen(session.done === session.good ? "All right" : "That's the lot", session.done ? `${session.good} of ${session.done} right. They come up in Play too.` : "There are no questions here.", el("div", "pair", link("btn", "Back", leaveQuiz()), button("btn go", "Go again", () => { session = null; route(); })));
-  return screen("No questions", "Every topic is switched off in Settings.", link("btn go", "Back", "#today"));
+  const s = session, n = core.streak(store, Date.now());
+  return [el("div", "end grass", halfway(), el("h1", null, "Good session"), el("p", null, `${plural(s.asked, "question")}, ${s.right} right first time.`), el("p", null, n > 1 ? `That makes ${n} days in a row.` : "Day one of a new streak.")),
+    el("div", "foot", link("go", "Done", "#train"), button("plain", "Keep going", () => { s.over = false; s.cur = null; render(); }))];
 }
 // On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
-  const cur = session?.cur;
-  if (!cur || cur.phase !== "ask" || !cur.opts || e.ctrlKey || e.metaKey || e.altKey) return;
-  const b = $("main").querySelectorAll(".body .opt")[+e.key - 1];
-  if (b) { e.preventDefault(); b.click(); }
+  if (!session?.cur || session.cur.done || !session.cur.opts || e.ctrlKey || e.metaKey || e.altKey) return;
+  const b = main.querySelectorAll(".opts button")[+e.key - 1]; if (b) { e.preventDefault(); b.click(); }
 });
 
-// ---- Progress: how it is going, and every question by topic ----
-let find = "";
-const rowOf = (c) => { const b = button("rowb", [el("span", null, c.face && c.face !== c.a ? `${c.q} (${c.face})` : c.q), el("b", null, c.a), el("i", "dot " + core.standing(store.cards[c.id]))], () => showCard(c)); return b; };
-function viewProgress() {
-  const now = Date.now(), deck = decks.find((d) => d.id === arg);
-  if (deck) {
-    const list = cards.filter((c) => c.d === deck.id && !/^t_.*_w$/.test(c.id)).sort((a, b) => kind(a).localeCompare(kind(b)) || (yearOf(b) - yearOf(a)));
-    return [link("back", [icon(LEFT), "All topics"], "#progress"), el("h2", null, deck.n), el("section", null, bar(core.summary(store, now, [deck.id]), true)), el("section", null, el("div", "rows", list.map(rowOf)))];
-  }
-  const input = el("input"), out = el("div", "found"), rest = standing(now);
-  Object.assign(input, { type: "search", placeholder: "Search every question", value: find, autocomplete: "off" }); input.setAttribute("aria-label", "Search every question");
+// ---- Learn ----
+const shelf = (rows) => el("div", "shelf", rows.map(([href, pic, name, about]) => link("", [el("div", "pic", pic), el("div", null, el("h2", null, name), about && el("p", null, about))], href)));
+const rows = (list) => el("div", "rows", list.map(([q, a, x]) => { const [why, more] = (x || "").split("\n"); return el("details", "", el("summary", null, q), el("div", null, el("p", "a", a), why && el("p", null, why), more && el("p", null, more))); }));
+const part = (name, ...kids) => el("div", "part", el("h2", null, name), ...kids);
+const points = (list) => el("ul", null, list.map((t) => el("li", null, t)));
+const CARDS = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><rect x="42" y="22" width="38" height="54" rx="4" fill="#d8392c" transform="rotate(14 61 49)"/><rect x="27" y="28" width="38" height="54" rx="4" fill="#ffd23f" transform="rotate(-8 46 55)"/></svg>';
+const MOVE = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><g fill="none" stroke="#f4f9f4" stroke-width="3"><circle cx="24" cy="78" r="8"/><circle cx="52" cy="28" r="8"/><circle cx="82" cy="62" r="8" fill="#ff7a3d"/><path d="M28 71l20-36M59 33l17 22" stroke-dasharray="6 5"/></g></svg>';
+const CUP = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><g fill="none" stroke="#f4f9f4" stroke-width="3.500"><path d="M36 26h32v18c0 12-7 19-16 19s-16-7-16-19zM36 32H24c0 12 5 18 14 19M68 32h12c0 12-5 18-14 19M52 63v12M38 80h28"/></g><circle cx="52" cy="42" r="5" fill="#ff7a3d"/></svg>';
+function viewLearn() {
+  return [brand(), page(el("h1", null, "Learn"), shelf([
+    ["#players", photo("Lionel Messi"), "Players", "Legends, current greats and wonderkids: what makes each one special"],
+    ["#tactics", shapeBoard(shapeOf("433"), "paper", { r: 6, view: "-3 8 106 106" }), "Tactics", "Formations on a board, pressing, set pieces and what to do on the ball"],
+    ["#laws", draw(CARDS), "Laws", "The grey areas most players get wrong"],
+    ["#words", draw(MOVE), "Football words", "From rest defence to remontada, in plain English"],
+    ["#winners", draw(CUP), "Winners", "Every World Cup, European Cup, Ballon d'Or and more"]]))];
+}
+const waiting = (to, name) => page(back(to, name), el("p", "soft", "One moment…"));
+let group = "now", who = "";
+const search = (label, value, input) => { const i = el("input"); Object.assign(i, { type: "search", placeholder: label, value, autocomplete: "off" }); i.setAttribute("aria-label", label); i.oninput = () => input(i.value); return i; };
+const tabs = (list, now, press, label) => { const t = el("div", "tabs", list.map(([k, n]) => { const b = button("", n, () => { for (const x of t.children) x.setAttribute("aria-pressed", x === b); press(k); }); b.setAttribute("aria-pressed", k === now); return b; })); t.setAttribute("role", "group"); t.setAttribute("aria-label", label); return t; };
+function viewPlayers() {
+  const P = need("players"); if (!P) return waiting("learn", "Learn");
+  const out = el("div", "found"), person = (p) => link("person", [photo(p.n), el("div", null, el("b", null, p.n), el("span", null, `${p.p}, ${p.c}`))], "#player/" + p.id), which = tabs(P.groups.map(([g, n]) => [g, n]).sort((a, b) => (b[0] === "now") - (a[0] === "now")), group, (g) => { group = g; fill(); }, "Which players");
   const fill = () => {
-    const q = core.norm(find).split(" ").filter(Boolean);
-    if (!q.length) { out.replaceChildren(...parts.map((p) => partBox(p, now)), ...rest); return; }
-    const hits = cards.filter((c) => !/^t_.*_w$/.test(c.id)).filter((c) => { const t = core.norm(`${c.q} ${c.a} ${c.x || ""}`); return q.every((w) => t.includes(w)); });
-    out.replaceChildren(hits.length ? el("section", null, el("div", "rows", hits.slice(0, 60).map(rowOf))) : el("p", "quiet", "Nothing matches that."));
+    const q = core.norm(who).split(" ").filter(Boolean); which.hidden = q.length > 0;
+    const hits = q.length ? P.list.filter((p) => { const t = core.norm([p.n, p.c, p.p, ...p.job.map((j) => j[1] + " " + j[2])].join(" ")); return q.every((w) => t.includes(w)); }) : null;
+    out.replaceChildren(...(hits ? [hits.length ? el("div", "rows", hits.map(person)) : el("p", "soft", "Nobody here matches that.")] : Object.entries(P.pos).map(([k, n]) => [n, P.list.filter((p) => p.g === group && p.pos === k)]).filter(([, l]) => l.length).map(([n, l]) => part(n, el("div", "rows", l.map(person))))));
   };
-  input.oninput = () => { find = input.value; fill(); };
   fill();
-  const s = core.summary(store, now), n = core.streak(store, now), tile = (b, t) => el("div", "tile", el("b", null, b), el("span", null, t));
-  return [el("section", "tiles", tile(String(n), n === 1 ? "day in a row" : "days in a row"), tile(String(s.young + s.solid), `of ${s.total} known`), tile(s.recall == null ? "–" : Math.round(s.recall * 100) + "%", "you'd get right now")), input, out];
+  return page(back("learn", "Learn"), el("h1", null, "Players"), search("Name, club or country", who, (v) => { who = v; fill(); }), which, out);
 }
-function standing(now) {
-  const s = core.summary(store, now), KINDS = [["solid", "Know it well"], ["young", "Know it"], ["learning", "Still learning"], ["none", "Not asked yet"]];
-  const hard = Object.entries(store.cards).filter(([id, r]) => byId.has(id) && r.l >= 2).sort((a, b) => b[1].l - a[1].l).slice(0, 10);
-  return [
-    el("section", "stack", el("h2", null, "Everything"), bar(s, true), el("div", "key", KINDS.flatMap(([k, t]) => [el("i", "dot " + k), el("span", null, t), el("b", null, String(s[k]))]))),
-    hard.length && el("section", null, el("h2", null, "The ones that keep slipping"), el("div", "rows", hard.map(([id]) => rowOf(byId.get(id))))),
-  ].filter(Boolean);
-}
-const kind = (c) => (/_\d{4}/.test(c.id) ? c.id.replace(/\d{4}/, "") : "zz"), yearOf = (c) => +(/_(\d{4})/.exec(c.id)?.[1] || 0);
-function showCard(c) {
-  const d = $("detail"), r = store.cards[c.id], close = button("btn", "Close", () => d.close());
-  const show = c.face ? [c.face] : [core.named(c.a, c), core.named(c.q, c)].find((l) => l.length) || [];
-  d.replaceChildren(el("div", "sheet", show.length > 0 && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.b && board(c.b[0], c.b[1], { lit: c.b[2] }), c.x && explain(c.x),
-    el("p", "quiet", !r ? "Not asked yet." : `Answered ${plural(r.r, "time")}.`), close));
-  d.showModal();
-}
-$("detail").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-
-// ---- Tactics: the formations ----
-// A board is drawn from the places in data/tactics.js. Ours are counters and the other team are crosses, as on a real one.
-//   lit    the players to pick out      names    write each one's position on the counter
-//   vs     another formation, facing ours: with the ball if we are without it, and the other way round
-const shapeOf = (id) => tactics.list.find((f) => f.id === id), DEEP = 1.12;
-const place = ([x, y]) => `translate(${x}px, ${(y * DEEP).toFixed(1)}px)`, facing = ([x, y]) => [100 - x, 100 - y], other = { paper: "paper", on: "off", off: "on" };
-const PHASES = [["paper", "On paper"], ["on", "With the ball"], ["off", "Without it"]];
-function board(id, phase, { lit = [], vs = "", names = false } = {}) {
-  const f = shapeOf(id), t = document.createElement("template"), h = 100 * DEEP;
-  t.innerHTML = `<svg class="board" viewBox="-1 -1 102 ${h + 2}" role="img"><rect class="grass" width="100" height="${h}" rx="3"/><g class="chalk"><path d="M4 4h92v${h - 8}H4zM4 ${h / 2}h92M27 4v13h46V4M39 4v5h22V4M27 ${h - 4}v-13h46v13M39 ${h - 4}v-5h22v5"/><circle cx="50" cy="${h / 2}" r="11"/></g><g class="them"></g><g class="us"></g></svg>`;
-  const svg = t.content.firstChild, ours = f[phase];
-  // One of theirs standing where one of ours does is moved just far enough to be seen.
-  const clear = ([x, y]) => { for (const [a, b] of ours) { const d = Math.hypot(x - a, y - b) || 0.1; if (d < 8) { x = a + ((x - a || 0.1) / d) * 8; y = b + ((y - b) / d) * 8; } } return [Math.min(94, Math.max(6, x)), y]; };
-  svg.querySelector(".them").innerHTML = vs ? shapeOf(vs)[other[phase]].map((p) => `<g style="transform:${place(clear(facing(p)))}"><path d="M-2.6-2.6l5.2 5.2M2.6-2.6l-5.2 5.2"/></g>`).join("") : "";
-  svg.querySelector(".us").innerHTML = f[phase].map((p, i) => `<g class="${i ? "" : "gk"}${lit.includes(i) ? " lit" : ""}" style="transform:${place(p)}"><circle r="${names ? 5 : 4.7}"/>${names ? `<text y="1.35">${f.who[i]}</text>` : ""}</g>`).join("");
-  svg.setAttribute("aria-label", (names ? `${f.n}, ${PHASES.find((p) => p[0] === phase)[1].toLowerCase()}` : "A team on a tactics board") + `, keeper at the bottom. From the back: ${lines(f[phase])}.` + (lit.length ? ` Picked out: ${lit.map((i) => f.who[i]).join(", ")}.` : ""));
-  return svg;
-}
-// How many stand in each line, for anyone who can't see the board: players within a short step of each other are one line.
-function lines(spots) {
-  const ys = spots.slice(1).map((p) => p[1]).sort((a, b) => b - a), out = [];
-  let from = Infinity; for (const y of ys) { if (from - y > 9) { out.push(0); from = y; } out[out.length - 1]++; }
-  return out.join(", ");
-}
-let tacticsAt = 0, look = { id: "", phase: "paper", job: -1, vs: "" };
-const quizOf = (a) => core.shuffle(cards.filter((c) => (a === "formations" ? c.d === "formations" : (c.g === "f_" + a && !c.id.startsWith("fo_id-")) || shapeOf(a)?.also.includes(c.id))).map((c) => c.id));
-const quizName = () => shapeOf(session.about)?.n || "Formations", leaveQuiz = () => "#tactics" + (shapeOf(session.about) ? "/" + session.about : "");
-function viewTactics() {
-  const f = shapeOf(arg);
-  if (f) return formation(f);
-  const s = core.summary(store, Date.now(), ["formations"]);
-  const tile = (f) => { const a = link("tile-board", [board(f.id, "paper"), el("b", null, f.n), el("span", null, f.nick)], "#tactics/" + f.id); a.onclick = () => { tacticsAt = scrollY; }; return a; };
-  return [
-    el("section", "stack", el("h2", null, "Formations"), el("p", null, "Count from the back and leave out the keeper: a 4–3–3 is four defenders, three midfielders and three forwards. It is only the starting point, so on each board you can see where they go with the ball and without it."),
-      el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total} known`)), link("btn go", "Quiz me on all of them", "#quiz/formations"),
-      el("p", "quiet", "The same questions come up in Play, a few at a time.")),
-    ...tactics.groups.map(([g, n]) => el("section", null, el("h2", null, n), el("div", "boards", tactics.list.filter((f) => f.g === g).map(tile)))),
-  ];
-}
-function formation(f) {
-  if (look.id !== f.id) look = { id: f.id, phase: "paper", job: -1, vs: "" };
-  const holder = el("div", "holder"), say = el("p", "lede shape"), seg = el("div", "seg"), jobs = el("div", "jobs"), vs = el("select"), lit = () => f.jobs[look.job]?.[1] || [];
-  // The counters slide to their new places, so the board is kept and only its players are told where to stand.
-  const move = () => {
-    const now = board(f.id, look.phase, { lit: lit(), vs: look.vs, names: true }), was = holder.firstChild;
-    if (!was) holder.append(now);
-    else {
-      for (const k of [".us", ".them"]) { const a = was.querySelector(k), b = now.querySelector(k); if (a.children.length !== b.children.length) a.replaceWith(b); else [...b.children].forEach((g, i) => { a.children[i].setAttribute("class", g.getAttribute("class") || ""); a.children[i].style.transform = g.style.transform; }); }
-      was.setAttribute("aria-label", now.getAttribute("aria-label"));
-    }
-    const i = PHASES.findIndex((p) => p[0] === look.phase);
-    say.textContent = i ? `${i === 1 ? "With the ball" : "Without the ball"}, usually ${/^[18]/.test(f.becomes[i - 1]) ? "an" : "a"} ${f.becomes[i - 1]}.` : f.nick + ".";
-    [...seg.children].forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-pressed", String(j === i)); });
-    [...jobs.children].forEach((b, j) => { b.classList.toggle("on", j === look.job); b.setAttribute("aria-pressed", String(j === look.job)); });
-  };
-  for (const [k, n] of PHASES) seg.append(button("", n, () => { look.phase = k; move(); }));
-  seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "When");
-  f.jobs.forEach(([who, , what], j) => jobs.append(button("job", [el("b", null, who), el("span", null, what)], () => { look.job = look.job === j ? -1 : j; move(); })));
-  vs.id = "against"; for (const x of [{ id: "", n: "Nobody" }, ...tactics.list.filter((x) => x.g !== "old" || x.id === look.vs)]) { const o = el("option", null, x.n); o.value = x.id; o.selected = x.id === look.vs; vs.append(o); }
-  vs.onchange = () => { look.vs = vs.value; move(); };
-  const lab = el("label", null, "Play against"); lab.htmlFor = "against"; move();
-  const list = (h, items, cls) => el("section", "stack", el("h2", null, h), el("ul", "points " + cls, items.map((t) => el("li", null, icon(cls === "plus" ? TICK : CROSS), el("span", null, t))))), next = tactics.list[(tactics.list.indexOf(f) + 1) % tactics.list.length], n = quizOf(f.id).length;
-  const team = ([t, boss, when, note]) => el("li", null, el("span", "pics", pics[t] ? picture(t) : ""), el("div", null, el("b", null, t), el("small", null, `${boss}, ${when[0].toLowerCase() + when.slice(1)}`), el("p", null, note)), pics[boss]?.f && el("span", "pics", picture(boss)));
-  return [
-    link("back", [icon(LEFT), "All formations"], "#tactics"),
-    el("section", "pitch hero tactic", el("h1", "bigword", f.n), say, holder, seg),
-    el("section", "stack", el("p", "why", f.about), el("div", "field", lab, vs), el("p", "quiet", "The other team are the crosses. These are the usual places: every coach bends them.")),
-    el("section", "stack", el("h2", null, "Who does what"), el("p", "quiet", "Tap one to find them on the board."), jobs),
-    list("Strengths", f.good, "plus"), list("Weaknesses", f.bad, "minus"),
-    el("section", "stack", el("h2", null, "How to beat it"), el("p", null, f.beat), el("h2", null, f.g === "old" ? "Today" : "Play it if"), el("p", null, f.fits)),
-    el("section", "stack", el("h2", null, "Who used it"), el("ul", "teams", f.used.map(team))),
-    el("section", "stack", el("h2", null, "Worth knowing"), el("p", null, f.more)),
-    link("btn go", `Quiz me: ${plural(n, "question")}`, "#quiz/" + f.id),
-    link("btn", ["Next: ", next.n], "#tactics/" + next.id),
-  ];
-}
-
-// ---- Players: who to know about ----
-// Nothing here is marked or saved. A video plays in the page, so nothing may redraw the page behind it (see sync).
-let players, playersAt = 0, group = "legend", who = "";
-const SHIRT = "M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.5l2.5 1L21 7l-5.5-3a3.5 3.5 0 0 1-7 0z", PLAY = "M8 5.5v13l11-6.5z";
-const face = (p) => (pics[p.n] ? picture(p.n) : el("span", "pic face none", icon(SHIRT)));
-const flagOf = (c) => { const i = el("img", "flaglet"); i.src = pics[c].f; i.alt = ""; return i; };
 const longDate = (t) => new Date(t + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 function age(from, to = core.dayKey(Date.now())) { const [a, b] = [from, to].map((t) => t.split("-").map(Number)); return b[0] - a[0] - (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2]) ? 1 : 0); }
 function feet(m) { const inches = Math.round(m / 0.0254); return `${Math.floor(inches / 12)} ft ${inches % 12}`; }
-function getPlayers() { import("./data/players.js").then((m) => { players = m.default; if (["players", "test"].includes(view)) render(); }, () => toast("The players couldn't be loaded. Try again with a connection.")); }
-function viewPlayers() {
-  if (!players) {
-    getPlayers();
-    return [el("p", "quiet", "Getting the players…")];
-  }
-  const p = players.list.find((x) => x.id === arg);
-  return p ? profile(p) : album();
+const facts = (list) => el("dl", "facts", list.filter(Boolean).map(([k, v, note]) => el("div", null, el("dt", null, k), el("dd", null, v, note && el("small", null, note)))));
+function viewPlayer() {
+  const P = need("players"); if (!P) return waiting("players", "Players");
+  const p = P.list.find((x) => x.id === arg); if (!p) return viewPlayers();
+  const years = (y) => (y.endsWith("–") ? y + "now" : y.startsWith("–") ? "to " + y.slice(1) : y), upper = (t) => t && t[0].toUpperCase() + t.slice(1);
+  return [pics[p.n]?.f && photo(p.n, "portrait", p.n), page(back("players", "Players"),
+    el("div", null, el("h1", null, p.n), el("p", "soft", `${p.p}, ${p.c}`)), el("p", null, p.why), p.see && film(p, p.see, true),
+    part("What to copy", points(p.good)), film(p, p.v),
+    part("Career", facts([...p.job.map(([y, c, note]) => [years(y), c, upper(note)]), ...p.caps.map(([t, a, b, n, goals]) => [`${a}–${b || "now"}`.replace(/^(\d+)–\1$/, "$1"), t, `${plural(n, "game")}, ${plural(goals, "goal")}`])])),
+    p.won.length > 0 && part("Won", points(p.won)),
+    part("About", facts([p.d ? ["Lived", `${longDate(p.b)} to ${longDate(p.d)}, aged ${age(p.b, p.d)}`] : ["Born", `${longDate(p.b)}, aged ${age(p.b)}`], ["Height", `${p.h.toFixed(2)} m (${feet(p.h)})`], p.now && ["Today", p.now]]), el("p", "soft", `Correct on ${longDate(P.asOf)}. What to copy is our own summary.`)))];
 }
-function album() {
-  const input = el("input"), out = el("div", "found"), tabs = el("div", "seg which"), quiz = el("section", "stack testme");
-  Object.assign(input, { type: "search", placeholder: "Name, club or country", value: who, autocomplete: "off" }); input.setAttribute("aria-label", "Search players by name, club or country");
-  tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which players");
-  const sticker = (p) => { const a = link("sticker", [face(p), el("span", null, flagOf(p.c), "\u00a0", p.n)], "#players/" + p.id); a.onclick = () => { playersAt = scrollY; }; return a; };
-  const page = (name, list) => el("section", null, el("div", "between", el("h2", null, name), el("span", null, String(list.length))), el("div", "album", list.map(sticker)));
-  const fill = () => {
-    const q = core.norm(who).split(" ").filter(Boolean);
-    tabs.hidden = quiz.hidden = !!q.length;
-    quiz.replaceChildren(el("h2", null, "How well do you know them?"), el("p", "quiet", "Faces, clubs, careers, clues and more, for as long as you like."),
-      el("div", "pair", link("btn", "Everyone", "#test"), link("btn go", players.groups.find((g) => g[0] === group)[1], "#test/" + group)));
-    if (q.length) {
-      const hits = players.list.filter((p) => { const t = core.norm([p.n, p.c, p.p, ...p.job.map((j) => j[1] + " " + j[2])].join(" ")); return q.every((w) => t.includes(w)); });
-      out.replaceChildren(hits.length ? page("Found", hits) : el("p", "quiet", "Nobody here matches that."));
-      return;
-    }
-    tabs.replaceChildren(...players.groups.map(([g, n]) => { const b = button(g === group ? "on" : "", n, () => { group = g; fill(); }); b.setAttribute("aria-pressed", String(g === group)); return b; }));
-    out.replaceChildren(...Object.entries(players.pos).map(([k, n]) => [n, players.list.filter((p) => p.g === group && p.pos === k)]).filter(([, l]) => l.length).map(([n, l]) => page(n, l)));
-  };
-  input.oninput = () => { who = input.value; fill(); };
-  fill();
-  return [input, tabs, quiz, out];
-}
-function profile(p) {
-  const fact = (k, v) => v && el("div", null, el("dt", null, k), el("dd", null, v));
-  const club = p.job.filter(([y]) => y.endsWith("–")).map((j) => j[1]).at(-1), today = players.asOf.slice(0, 4), years = (y) => (y.endsWith("–") ? y + "now" : y.startsWith("–") ? "to " + y.slice(1) : y);
-  const same = players.list.filter((x) => x.g === p.g), next = same[(same.indexOf(p) + 1) % same.length];
-  return [
-    link("back", [icon(LEFT), "All players"], "#players"),
-    el("section", "pitch hero player", face(p), el("h1", "bigword", p.n), el("p", "from", flagOf(p.c), "\u00a0 ", p.c), el("p", "lede", p.p)),
-    p.see && film(p, p.see, true),
-    el("section", "stack", el("p", "why", p.why), el("dl", "facts",
-      p.d ? fact("Lived", `${longDate(p.b)} to ${longDate(p.d)}, aged ${age(p.b, p.d)}`) : fact("Born", `${longDate(p.b)}, aged ${age(p.b)}`),
-      fact("Height", `${p.h.toFixed(2)} m (${feet(p.h)})`), fact("Club", club), fact("Today", p.now))),
-    el("section", "stack", el("h2", null, "Best at"), el("ul", "strengths", p.good.map((t) => el("li", null, t))), el("p", "quiet", "Our summary. There are no official ratings.")),
-    film(p, p.v),
-    el("section", "stack", el("h2", null, "Career"), el("ol", "career", p.job.map(([y, c, note]) => el("li", y.endsWith("–") ? "open" : "", el("span", null, years(y)), el("div", null, el("b", null, c), note && el("small", null, note[0].toUpperCase() + note.slice(1)))))),
-      el("h3", null, "For their country"),
-      p.caps.length ? el("ol", "career", p.caps.map(([t, a, b, n, goals]) => el("li", b ? "" : "open", el("span", null, `${a}–${b || "now"}`.replace(/^(\d+)–\1$/, "$1")), el("div", null, el("b", null, t), el("small", null, `${plural(n, "game")}, ${plural(goals, "goal")}`))))) : el("p", "quiet", `Youth teams only so far, for ${p.c}.`)),
-    p.won.length > 0 && el("section", "stack", el("h2", null, "Won"), el("ul", "won", p.won.map((t) => el("li", null, t)))),
-    el("p", "quiet", `Correct on ${longDate(players.asOf)}. Transfers, games and trophies since then aren't here.`),
-    link("btn", ["Next: ", next.n], "#players/" + next.id),
-  ];
-}
-// Nothing is asked of YouTube but the still picture until the button is pressed. Some owners allow playing only on YouTube.
+// Nothing is asked of YouTube but the still picture until it is pressed. Some owners allow playing only on YouTube.
 // `meet`: an interview, for the few who have no photo that is free to use.
 function film(p, v, meet) {
-  const [id, length, by, how = ""] = v, what = meet ? "an interview with" : "highlights of", away = how.includes("link"), url = "https://www.youtube.com/watch?v=" + id, box = el("div", meet ? "film meet" : "film"), still = el("img");
+  const [id, length, by, how = ""] = v, what = meet ? "an interview with" : "highlights of", out = how.includes("link"), url = "https://www.youtube.com/watch?v=" + id, box = el("div", "film"), still = el("img");
   Object.assign(still, { src: `https://i.ytimg.com/vi/${id}/${/still\d/.test(how) ? "hq" + how.match(/still(\d)/)[1] : "hqdefault"}.jpg`, alt: "", decoding: "async", loading: "lazy" }); still.onerror = () => still.remove();
-  const out = (a) => { a.target = "_blank"; a.rel = "noopener"; return a; };
-  const on = el("span", "playbtn", icon(PLAY)), start = away ? out(link("still", [still, on], url)) : button("still", [still, on], () => {
+  const on = el("span", "playbtn", icon("M8 5.5v13l11-6.500z")), start = out ? away(link("still", [still, on], url)) : button("still", [still, on], () => {
     const f = el("iframe"); Object.assign(f, { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, title: `${what[0].toUpperCase() + what.slice(1)} ${p.n}`, allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
     box.replaceChildren(f);
   });
-  start.setAttribute("aria-label", `Play ${what} ${p.n}${away ? " on YouTube" : ""}`); box.append(start);
-  return el("section", "stack", el("div", "between", el("h2", null, meet ? "What they look like" : "Watch"), el("span", null, length)), box,
-    el("p", "quiet", meet && "There is no photo we are allowed to use, so here is an interview. ", `From ${by} on YouTube.`, how.includes("fan") && " Made by a fan: we found no official one.", how.includes("uk") && " It plays only in the UK and Ireland.", away ? " It opens there, because its owner doesn't let it play here." : " ", !away && out(link("", "Open in YouTube", url))));
+  start.setAttribute("aria-label", `Play ${what} ${p.n}${out ? " on YouTube" : ""}`); box.append(start);
+  return part(meet ? "What they look like" : "Watch", box, el("p", "soft", `${length}, from ${by} on YouTube.`, how.includes("fan") && " Made by a fan: we found no official one.", how.includes("uk") && " It plays only in the UK and Ireland.", out ? " It opens there." : " ", !out && away(link("", "Open in YouTube", url))));
+}
+function viewTactics() {
+  return page(back("learn", "Learn"), el("h1", null, "Tactics"), el("div", "rows", [["Team tactics", "Pressing, building up and defending together"], ["Set pieces", "Corners, free kicks, throw-ins and penalties"], ["On the ball and off it", "Attacking, defending and what to look for"]].map(([n, about], i) => link("go-to", [el("div", null, el("b", null, n), el("span", null, about)), icon(RIGHT)], "#moves/" + i))),
+    tactics.groups.map(([g, n]) => part(n, shelf(tactics.list.filter((f) => f.g === g).map((f) => ["#shape/" + f.id, shapeBoard(f, "paper", { r: 6, view: "-27 -1 154 156" }), f.n, f.nick])))));
+}
+const PHASES = [["paper", "On paper"], ["on", "With the ball"], ["off", "Without it"]];
+function viewShape() {
+  const f = shapeOf(arg); if (!f) return viewTactics();
+  const board = shapeBoard(f, "paper", { names: true, r: 5 }), say = el("p", "soft", f.nick), an = (n) => (/^[18]/.test(n) ? "an" : "a");
+  const phase = tabs(PHASES, "paper", (k) => { moveShape(board, f, k); const i = PHASES.findIndex((p) => p[0] === k); say.textContent = i ? `Usually ${an(f.becomes[i - 1])} ${f.becomes[i - 1]}` : f.nick; }, "Show the team");
+  const jobs = el("div", "rows", f.jobs.map(([n, lit, what]) => { const d = el("details", "", el("summary", null, n), el("div", null, el("p", null, what))); d.name = "job"; d.ontoggle = () => { if (d.open) pickOut(board, lit); else if (![...jobs.children].some((x) => x.open)) pickOut(board, []); }; return d; }));
+  return page(back("tactics", "Tactics"), el("div", null, el("h1", null, f.n), say), phase, el("div", "full", board), el("p", null, f.about), part("Who does what", jobs), part("Good for", points(f.good)), part("Watch out for", points(f.bad)),
+    part("How to beat it", el("p", null, f.beat)), part(f.g === "old" ? "Today" : "Play it if", el("p", null, f.fits)), part("Who used it", el("div", "rows", f.used.map(([t, boss, when, note]) => el("div", "used", el("b", null, t), el("span", null, `${boss}, ${when[0].toLowerCase() + when.slice(1)}`), el("p", null, note))))), part("Worth knowing", el("p", null, f.more)));
+}
+function viewMoves() { const L = need("learn"), m = L?.moves[+arg]; return m ? page(back("tactics", "Tactics"), el("h1", null, m[0]), rows(m[1])) : L ? viewTactics() : waiting("tactics", "Tactics"); }
+function viewLaws() {
+  const L = need("learn"); if (!L) return waiting("learn", "Learn");
+  return page(back("learn", "Learn"), el("div", null, el("h1", null, "Laws"), el("p", "soft", "The 2026/27 laws. Tap one for the answer.")), L.laws.map(([n, list]) => part(n, rows(list))));
+}
+let word = "";
+function viewWords() {
+  const L = need("learn"); if (!L) return waiting("learn", "Learn");
+  const out = el("div", "found"), fill = () => { const q = core.norm(word), got = L.words.map(([n, l]) => [n, q ? l.filter((r) => core.norm(r.join(" ")).includes(q)) : l]).filter((x) => x[1].length); out.replaceChildren(...(got.length ? got.map(([n, l]) => part(n, rows(l))) : [el("p", "soft", "No word like that here.")])); };
+  fill();
+  return page(back("learn", "Learn"), el("h1", null, "Football words"), search("Search the words", word, (v) => { word = v; fill(); }), out);
+}
+function viewWinners() {
+  const L = need("learn"); if (!L) return waiting("learn", "Learn");
+  const t = arg && L.winners[+arg];
+  if (t) return page(back("winners", "Winners"), el("h1", null, t[0]), facts(t[1].map(([y, w, note]) => [String(y), w, note])));
+  return page(back("learn", "Learn"), el("h1", null, "Winners"), el("div", "rows", L.winners.map(([n, l], i) => link("go-to", [el("div", null, el("b", null, n), el("span", null, `${l.at(-1)[0]} to ${l[0][0]}`)), icon(RIGHT)], "#winners/" + i))));
 }
 
-// ---- Settings ----
+// ---- You ----
+function week(now) {
+  const today = new Date(now - 4 * 3600e3), at = (today.getDay() + 6) % 7;
+  return el("div", "week", [...Array(7).keys()].map((i) => {
+    const t = core.daysFrom(now, i - at), did = !!store.days[core.dayKey(t)]?.n, name = new Date(t - 4 * 3600e3).toLocaleDateString("en-GB", { weekday: "long" });
+    const d = el("div", (did ? "did " : "") + (i === at ? "now" : ""), el("i", null, did && icon(TICK, "tick")), name.slice(0, 2)); d.setAttribute("role", "img"); d.setAttribute("aria-label", `${name}: ${did ? "played" : "not played"}`); return d;
+  }));
+}
+function viewYou() {
+  const now = Date.now(), n = core.streak(store, now);
+  return [brand(), el("div", "streak grass", el("h1", null, String(n), el("span", null, n === 1 ? "day in a row" : "days in a row")), week(now)), page(
+    part("What you know", el("div", "known", decks.map((d) => { const s = core.summary(store, now, [d.id]), k = s.young + s.solid, i = el("i"); i.style.setProperty("--p", (100 * k) / s.total + "%"); return el("div", null, el("span", null, d.n), el("b", null, `${k} of ${s.total}`), i); }))),
+    el("div", "rows", link("go-to", [el("div", null, el("b", null, "Settings"), el("span", null, "Your other devices, backups and how you answer")), icon(RIGHT)], "#settings")))];
+}
 let sure = false, copies = null;   // copies: the database's backups, once asked for
 function viewSettings() {
-  const how = el("div", "seg");
-  for (const [v, t] of [["mix", "Mix it up"], ["tap", "Never type"], ["type", "Always type"]]) { const b = button(store.meta.how === v ? "on" : "", t, () => { setMeta({ how: v }); render(); }); b.setAttribute("aria-pressed", store.meta.how === v); how.append(b); }
-  const topic = (d) => {
-    const i = el("input"); i.type = "checkbox"; i.checked = !store.meta.off.includes(d.id);
-    i.onchange = () => {
-      const off = i.checked ? store.meta.off.filter((x) => x !== d.id) : [...store.meta.off, d.id];
-      if (off.length === decks.length) { i.checked = true; toast("Keep at least one topic on."); return; }
-      setMeta({ off });
-    };
-    return el("label", "switch", d.n, i);
-  };
   const file = el("input"); Object.assign(file, { type: "file", accept: "application/json,.json", hidden: true });
   file.onchange = async () => {
     try { const n = core.merge(store, JSON.parse(await file.files[0].text())); save(); render(); sync(true); toast(n ? `Brought in ${plural(n, "newer record")}.` : "Nothing in that file was newer."); }
     catch { toast("That file isn't a Ball Knowledge backup."); }
   };
-  return [
-    el("section", "stack", el("h2", null, "How you answer"), how, el("p", "quiet", "Mix it up starts you with choices and moves to spelling and typing once you know something, which teaches more. Ordering, matching and the like come up in all three.")),
-    ...parts.map((p) => el("section", null, el("h2", null, p.n), inPart(p).map(topic))),
-    DB && syncBox(),
-    el("section", "stack", el("h2", null, "Backups"), DB && el("p", "quiet", "The database keeps a copy from each of the last seven days you played."), DB && backupBox(),
-      el("p", "quiet", DB ? "You can also keep a file of your own." : "Progress here is only on this device. You can keep a copy as a file."),
-      el("div", "pair", button("btn", "Save a file", exportFile), button("btn", "Load a file", () => file.click())), file),
-    el("section", "stack", el("h2", null, TEST ? "You are in test mode" : "Test mode"), el("p", "quiet", "A separate, throwaway copy, for trying things out."),
-      button("btn", TEST ? "Leave test mode" : "Open test mode", () => { location.href = location.pathname + (TEST ? "" : "?test"); })),
-    el("section", "stack", el("h2", null, "Start again"), sure && DB && el("p", "quiet", "This erases your progress here and in the database, backups too, and gives this device a new sync link."), sure
-      ? el("div", "pair", button("btn", "Keep it", () => { sure = false; render(); }), button("btn danger", "Erase it all", eraseAll))
-      : button("btn", TEST ? "Erase test progress" : "Erase my progress", () => { sure = true; render(); })),
-    el("section", "stack", el("h2", null, "About"), el("p", "quiet", "The app keeps track of what you are about to forget and asks it again in time, using a memory model called FSRS-6. Results are up to date to 27 December 2026, and the laws are those of 2026/27."), creditsBox()),
-  ];
+  return page(back("you", "You"), el("h1", null, "Settings"),
+    part("How you answer", tabs([["mix", "Spell and type some"], ["tap", "Always choose"]], store.meta.how, (how) => { store.meta = { ...store.meta, how, t: Date.now() }; store.dirty.meta = 1; save(); pushSoon(); }, "How you answer"), el("p", "soft", "Once you know a name, writing it yourself makes it stick better than picking it.")),
+    installBox(), DB && syncBox(),
+    part("Backups", DB && el("p", "soft", "There is a copy from each of the last seven days you played."), DB && backupBox(), el("div", "pair", button("line", "Save a file", exportFile), button("line", "Load a file", () => file.click())), file),
+    (old || disk.get("ball-saved")) && DB && part("The first version", el("p", "soft", settled(disk, store.code) ? "Your progress from the first version is saved separately. Nothing here changes it." : "Your progress from the first version is on this device. It will be copied to the database when there is a connection.")),
+    part("Start again", sure ? [el("p", "soft", "This erases your progress in this version, here and in the database, and gives this device a new sync link."), el("div", "pair", button("line", "Keep it", () => { sure = false; render(); }), button("line danger", "Erase it", eraseAll))] : button("line", "Erase my progress", () => { sure = true; render(); })),
+    part("About", el("p", "soft", "Results are correct to 27 December 2026, and the laws are those of 2026/27."), creditsBox()));
 }
 // Who took the photos: their licences ask for it.
 function creditsBox() {
-  const d = el("details", "credits", el("summary", null, "Picture credits"));
+  const d = el("details", "", el("summary", null, "Picture credits"));
   d.ontoggle = async () => {
     if (!d.open || d.children.length > 1) return;
     const { default: list } = await import("./data/credits.js");
-    d.append(el("p", "quiet", "From Wikimedia Commons, cropped and made smaller. Shields in club colours are our own drawing, used where a crest isn't free to use."), el("ul", null, list.map((c) => { const a = link(null, c.n, c.page); a.target = "_blank"; a.rel = "noopener"; return el("li", null, a, `: ${c.by}, ${c.licence}`); })));
+    d.append(el("div", "credits", el("p", null, "From Wikimedia Commons, cropped and made smaller."), el("ul", null, list.map((c) => el("li", null, away(link("", c.n, c.page)), `: ${c.by}, ${c.licence}`)))));
   };
-  return d;
+  return el("div", "rows", d);
 }
 function exportFile() {
   const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cards: store.cards, days: store.days, meta: store.meta, saved: new Date().toISOString() })], { type: "application/json" }));
   a.download = `ball-knowledge-${core.dayKey(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-
 function syncBox() {
-  const paste = el("input"), form = el("form", "stack", paste, el("button", "btn", "Use this link"));
-  Object.assign(paste, { type: "text", id: "code", placeholder: "Paste a sync link", autocomplete: "off", spellcheck: false }); paste.setAttribute("aria-label", "Sync link from your other device"); paste.setAttribute("autocapitalize", "off");
+  const paste = el("input"), form = el("form", "part", paste, el("button", "line", "Use this link"));
+  Object.assign(paste, { type: "text", placeholder: "Paste a sync link", autocomplete: "off", spellcheck: false }); paste.setAttribute("aria-label", "Sync link from your other device"); paste.setAttribute("autocapitalize", "off");
   form.onsubmit = (e) => { e.preventDefault(); const code = core.readCode(paste.value); if (code) { useCode(code); render(); } else toast("That isn't a whole sync link. Copy it again from the other device."); };
-  return el("section", "stack", el("h2", null, "Phone and computer"), el("p", "quiet sync", syncText()),
-    el("p", "quiet", "Your progress is saved in a database under your sync link. Use the link on another device to share it. Keep a copy somewhere private: it is also how you get everything back on a new phone."),
-    button("btn", "Copy my sync link", async () => {
+  return part("Your other devices", el("p", "soft sync", syncText()), el("p", "soft", "Your sync link carries your progress to another phone or computer. Keep it private: whoever has it can change your progress."),
+    button("line", "Copy my sync link", async () => {
       const url = location.origin + location.pathname + "#sync=" + store.code;
       try { await navigator.clipboard.writeText(url); toast("Sync link copied."); } catch { paste.value = url; paste.select(); toast("Couldn't copy by itself: the link is in the box below."); }
     }), form);
 }
 function backupBox() {
-  if (!copies) return button("btn", "Go back to an earlier day", async (e) => {
+  if (!copies) return button("line", "Go back to an earlier day", async (e) => {
     e.currentTarget.disabled = true;
     try { copies = (await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => [n, await db(`backups/${n}/t`)]))).filter((x) => x[1]).sort((a, b) => b[1] - a[1]); if (!copies.length) { copies = null; toast("No backups yet. The first is made the day after you start."); } }
     catch { copies = null; toast("Couldn't reach the database. Try again with a connection."); }
     if (view === "settings") render();
   });
-  return el("div", "stack", el("p", "quiet", "Pick a day. Every question goes back to how it stood that morning; ones first asked since then stay."),
-    copies.map(([n, t]) => button("btn", new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), async () => {
+  return [el("p", "soft", "Pick a day. Every question goes back to how it stood that morning. Ones first asked since then stay."),
+    copies.map(([n, t]) => button("line", new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), async () => {
       try { core.restore(store, JSON.parse(await db(`backups/${n}/data`)), Date.now()); copies = null; save(); render(); sync(true); toast("Your progress is back to that day."); }
       catch { toast("Couldn't load that backup. Nothing was changed."); }
-    })), button("btn", "Cancel", () => { copies = null; render(); }));
+    })), button("plain", "Cancel", () => { copies = null; render(); })];
 }
+// Only this version's progress: the first version's stays where it is.
 async function eraseAll() {
-  const old = store.code;
-  clearTimeout(pushTimer);
-  if (DB) try { await db("", { method: "DELETE" }, await core.savedCode(old)); await db("", { method: "DELETE" }, old); } catch { toast("Couldn't reach the database, so nothing was erased. Try again with a connection."); return; }
-  store = { ...blank(), code: DB ? core.newCode() : "" }; sure = false; copies = null; save(); render(); toast("Progress erased.");
+  const was = store.code; clearTimeout(pushTimer);
+  if (DB) try { await db("", { method: "DELETE" }, was); } catch { toast("Couldn't reach the database, so nothing was erased. Try again with a connection."); return; }
+  store = { ...core.emptyStore(), code: DB ? core.newCode() : "" }; if (DB) settle(disk, store.code);
+  sure = false; copies = null; save(); render(); toast("Progress erased.");
 }
 
 // ---- The database ----
-// Progress lives at <DB>/v1/<sync code>/{cards, days, meta}, as in flags. The database lets anyone who has a code
-// read and write under it and lists no codes, so the code is the key. Each record carries when it last changed and
-// the newer one wins (core.merge), so answers given offline on two devices join up.
-// The day's first sync also puts what the database held into backups/<weekday>, so there are seven days to go back to.
-const state = { at: 0, failed: false, busy: false, again: false };
-async function db(path, options = {}, code = store.code) {
-  const r = await fetch(`${DB}/v1/${code}${path && "/" + path}.json`, { cache: "no-store", ...options });
+// Progress lives at <DB>/v1/<place>/{cards, days, meta}, as in flags, where the place is worked out from the sync code
+// (core.homeOf). The database lets anyone who has a place's code read and write under it and lists none, so the code is
+// the key. Each record carries when it last changed and the newer one wins (core.merge), so answers given offline on two
+// devices join up. The day's first sync also puts what the database held into backups/<weekday>.
+const state = { at: 0, failed: false, busy: false, again: false }, homes = new Map();
+async function at(place, path, options = {}) {
+  const r = await fetch(`${DB}/v1/${place}${path && "/" + path}.json`, { cache: "no-store", ...options });
   if (!r.ok) throw new Error(`database: ${r.status}`);
   return r.json();
 }
+async function db(path, options, code = store.code) { if (!homes.has(code)) homes.set(code, await core.homeOf(code)); return at(homes.get(code), path, options); }
 function syncText() {
   if (state.failed || !navigator.onLine) return "Not synced: your answers are saved on this device and will go up when there is a connection.";
   return state.at ? `Saved to the database at ${new Date(state.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : "Syncing…";
 }
 function paintSync() { for (const e of document.querySelectorAll(".sync")) e.textContent = syncText(); }
+// The first version's progress, once for each sync code: copied to a safe place, and its days taken over.
+async function carryOver() {
+  const { code } = store; if (settled(disk, code)) return 0;
+  const got = await saveOld(disk, code, at);
+  if (code === store.code) { takeDays(store, got.days); if (!starting) save(); }
+  return got.cards;
+}
 async function sync(now) {
-  if (!DB || (!now && Date.now() - state.at < 20e3)) return;
+  if (!DB || starting || (!now && Date.now() - state.at < 20e3)) return;
   if (state.busy) { state.again ||= now; return; }
   state.busy = true;
-  const code = store.code;
+  const { code } = store, played = Object.keys(store.days).length;
   try {
+    await carryOver();
     const [c, days, meta] = await Promise.all(["cards", "days", "meta"].map((k) => db(k, {}, code)));
     if (code !== store.code) throw new Error("the code changed");
     if (c) await backUp({ cards: c, days, meta }, code).catch(() => {});
@@ -731,27 +482,10 @@ async function sync(now) {
     const took = core.merge(store, { cards: c || {}, days, meta });
     save(); await push();
     state.at = Date.now(); state.failed = false;
-    keep(code).catch(() => {});   // tried again at the next sync
-    if (took && !playing() && view !== "players" && view !== "tactics" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
+    if ((took || Object.keys(store.days).length > played) && (view === "you" || view === "train") && !session) render();
   } catch { state.failed = code === store.code; }
   state.busy = false; paintSync();
   if (state.again) { state.again = false; sync(true); }
-}
-// Once: a whole copy of the progress as the first version left it, read back and compared before it counts as made.
-let keeping = false;
-async function keep(code) {
-  if (keeping || disk.get("ball-saved") === code || !Object.keys(store.cards).length) return;
-  keeping = true;
-  try {
-    const to = await core.savedCode(code), copy = { cards: store.cards, days: store.days, meta: store.meta }, count = (x) => Object.keys(x || {}).length;
-    if (!(await db("meta/t", {}, to) !== null && count(await db("cards", {}, to)))) {
-      const sent = JSON.parse(JSON.stringify(copy));
-      await db("", { method: "PUT", body: JSON.stringify(sent) }, to);
-      const back = await db("", {}, to), same = (k) => count(back[k]) === count(sent[k]) && Object.keys(sent[k]).every((id) => Object.keys(sent[k][id]).every((f) => back[k][id]?.[f] === sent[k][id][f]));
-      if (!same("cards") || !same("days")) { await db("", { method: "DELETE" }, to); throw new Error("the copy is not the same"); }
-    }
-    disk.set("ball-saved", code);
-  } finally { keeping = false; }
 }
 async function backUp(copy, code) {
   const t = Date.now(), n = new Date(t - 4 * 3600e3).getDay(), last = await db(`backups/${n}/t`, {}, code);
@@ -759,8 +493,8 @@ async function backUp(copy, code) {
 }
 async function push(leaving) {
   const paths = Object.keys(store.dirty).filter((p) => core.at(store, p));
-  if (!DB || !paths.length) return;
-  const code = store.code, sent = Object.fromEntries(paths.map((p) => [p, core.at(store, p).t])), body = JSON.stringify(Object.fromEntries(paths.map((p) => [p, core.at(store, p)])));
+  if (!DB || starting || !paths.length) return;
+  const { code } = store, sent = Object.fromEntries(paths.map((p) => [p, core.at(store, p).t])), body = JSON.stringify(Object.fromEntries(paths.map((p) => [p, core.at(store, p)])));
   await db("", { method: "PATCH", body, keepalive: !!leaving && body.length < 60000 }, code);
   if (code !== store.code) return;
   for (const p of paths) if (core.at(store, p)?.t === sent[p]) delete store.dirty[p];
@@ -778,33 +512,28 @@ function useCode(code) {
   store.code = code; copies = null; state.at = 0; save(); sync(true);
   toast("This device now shares progress with the other one.");
 }
-if (DB && !store.code) { store.code = core.newCode(); save(); }
 
 // ---- Fitting the screen ----
-// On an iPhone the keyboard covers the page without resizing it, so the session is pinned to the part that can be seen.
-const root = document.documentElement;
+// On an iPhone the keyboard covers the page without resizing it, so the app is pinned to the part that can be seen.
 function fit() {
-  const v = window.visualViewport;
-  if (v && v.scale > 1.01) return;
-  const h = v ? v.height : innerHeight;
-  root.style.setProperty("--vvh", h + "px"); root.style.setProperty("--vvt", (v ? v.offsetTop : 0) + "px");
-  root.classList.toggle("short", h < 480); root.classList.toggle("low", h < 700);
+  const v = window.visualViewport; if (v && v.scale > 1.01) return;
+  app.style.height = (v ? v.height : innerHeight) + "px"; app.style.top = (v ? v.offsetTop : 0) + "px";
 }
-(window.visualViewport || window).addEventListener("resize", fit);
-window.visualViewport?.addEventListener("scroll", fit);
-fit();
+(window.visualViewport || window).addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit); fit();
 navigator.storage?.persist?.().catch(() => {});
 addEventListener("hashchange", route);
 // Coming back to an app left open: a new day may have begun.
-document.addEventListener("visibilitychange", () => { 
-  if (document.visibilityState === "visible") { if (view === "today") render(); sync(); }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { if (view === "you") render(); sync(); }
   else { clearTimeout(pushTimer); push(true).catch(() => {}); }
 });
 addEventListener("online", () => sync(true));
 // Another tab changed the progress: take it, so this one doesn't write over it.
-addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (!playing() && view !== "players") render(); } });
-route();
-sync(true);
+addEventListener("storage", (e) => { if (e.key === KEY && e.newValue) { store = load(); if (view === "you") render(); } });
+
+if (DB && !store.code) store.code = core.newCode();
+if (starting && DB) firstSave(); else { starting = null; save(); }
+route(); sync(true);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const had = !!navigator.serviceWorker.controller;
@@ -813,5 +542,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.ready.then((r) => r.active.postMessage("pictures"));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }, () => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (playing() || view === "players") reloadWhenIdle = true; else location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (session || view === "player" || starting) reloadWhenIdle = true; else location.reload(); });
 }

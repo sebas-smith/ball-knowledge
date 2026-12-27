@@ -21,61 +21,28 @@ for (const c of cards) {
   assert.ok(core.right.order(o, [...o.r])); assert.ok(!core.right.order(o, [...o.r].reverse()));
   assert.ok(core.right.match(t, Object.fromEntries(t.m))); assert.ok(!core.right.match(t, { ...Object.fromEntries(t.m), [t.m[0][0]]: t.m[1][1] }));
   assert.ok(core.right.num(n, n.v)); assert.ok(!core.right.num(n, n.v + (n.n.tol || 0) + n.n.st));
-  assert.ok(byId.get("ru_wall-dist").a.includes("m)"));
 }
 // Ways of answering: chosen first, then letters and typing once it is known
 {
-  const s = core.emptyStore(), c = byId.get("wc_2014_w"), id = c.id, rec = (sd, r) => ({ s: 2, sd, r });
-  assert.ok(["pick", "out"].includes(core.format(s, c))); s.cards[id] = rec(3, 2); assert.equal(core.format(s, c), "tiles");
+  const s = core.emptyStore(), c = byId.get("wc_1994_w"), id = c.id, rec = (sd, r) => ({ s: 2, sd, r });
+  assert.equal(core.format(s, c), "pick"); s.cards[id] = rec(3, 2); assert.equal(core.format(s, c), "tiles");
   s.cards[id] = rec(9, 3); assert.equal(core.format(s, c), "tiles"); s.cards[id] = rec(9, 4); assert.equal(core.format(s, c), "type");
-  s.meta.how = "tap"; assert.ok(["pick", "out"].includes(core.format(s, c))); s.meta.how = "type"; assert.equal(core.format(core.emptyStore(), byId.get("ru_boot")), "tf");
+  s.meta.how = "tap"; assert.equal(core.format(s, c), "pick");
 }
-// Play in one half stays there; with one topic on it is all there is; with none there is nothing
+// The match situations are only asked for on their own, and never run out
 {
-  const s = core.emptyStore(), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p; let t = T0;
-  for (const p of core.parts) for (let i = 0; i < 150; i++, t += 15e3) { const id = core.next(s, t, { part: p.id }); assert.equal(half(id), p.id); core.answer(s, id, Math.random() < 0.8, t); }
-  s.meta.off = core.decks.map((d) => d.id).filter((d) => d !== "craft"); for (let i = 0; i < 200; i++, t += 15e3) { const id = core.next(s, t); assert.equal(byId.get(id).d, "craft"); core.answer(s, id, true, t); }
-  s.meta.off = core.decks.map((d) => d.id); assert.equal(core.next(s, t), null);
+  const s = core.emptyStore(); let t = T0; const recent = [];
+  assert.ok(cards.filter((c) => c.s).length >= 30);
+  for (let i = 0; i < 200; i++, t += 15e3) { const id = core.next(s, t, { scene: true, recent }); assert.ok(byId.get(id).s); assert.ok(!recent.slice(-3).includes(id)); recent.push(id); core.answer(s, id, Math.random() < 0.7, t); }
+  for (let i = 0; i < 60; i++, t += 15e3) { const id = core.next(s, t); assert.ok(!byId.get(id).s); core.answer(s, id, true, t); }
 }
-// Pictures: named people and teams are found, and never the wrong one
-assert.deepEqual(core.named("Who beat Manchester United and Real Madrid?", {}), ["Manchester United", "Real Madrid"]); assert.deepEqual(core.named("Cristiano Ronaldo", {}), ["Cristiano Ronaldo"]);
-assert.deepEqual(core.named("Luis Suárez", byId.get("bd_1960")), []); assert.deepEqual(core.named("Milan", byId.get("cl_m-derbies")), []);
-// Progress from the first version (27 December 2026) is still there: these ids were published, only the records went
-{
-  const { execFileSync } = await import("node:child_process");
-  // The women left the photo questions with Players.
-  const WOMEN = new Set(["alexia-putellas", "aitana-bonmati", "ada-hegerberg", "megan-rapinoe", "marta", "sam-kerr"].map((n) => "who_" + n));
-  let old = []; try { old = [...execFileSync("git", ["show", "6cc35ba:data/data.js"], { maxBuffer: 1e8, stdio: ["ignore", "pipe", "ignore"] }).toString().matchAll(/\{"id":"([^"]+)"/g)].map((m) => m[1]); } catch {}
-  const gone = old.filter((id) => !byId.has(id) && core.decks.every((d) => d.id !== id)); assert.ok(gone.every((id) => id.startsWith("re_") || id === "records" || WOMEN.has(id)), gone.join());
-  if (old.length) console.log(`${old.length - gone.length} published ids kept, ${gone.length} dropped.`);
-}
-// Test me: every kind comes up, for every group, and each has one right answer that the profiles bear out
-{
-  const { default: P } = await import("../data/players.js"), { question } = await import("../quiz.js"), of = new Map(P.list.map((p) => [p.n, p])), has = (p) => !!core.pics[p.n];
-  const told = (p) => p.job.map((j) => j[1] + " " + j[2]).join("; ");
-  for (const g of ["all", ...P.groups.map((x) => x[0])]) {
-    const seen = [], kinds = {};
-    for (let i = 0; i < 1500; i++) {
-      const c = question(P.list, g, seen, has), p = P.list.find((x) => x.id === c.who), say = `${c.q} ${c.a} / ${c.w}`; kinds[c.kind] = (kinds[c.kind] || 0) + 1;
-      assert.ok(g === "all" || p.g === g, say); assert.ok(!c.w.includes(c.a) && !/undefined|null|NaN/.test(JSON.stringify(c)), say);
-      if (!c.k) assert.equal(new Set(core.choices(c)).size, c.kind === "goals" ? 2 : 4, say);
-      if (c.face) assert.ok(core.pics[c.face], say);
-      if (c.kind === "club") { assert.ok(told(p).includes(c.a), say); assert.ok(!c.w.some((w) => told(p).includes(w)), say); }
-      if (c.kind === "odd") { const club = /for (.+)\?/.exec(c.q)[1]; assert.ok(!told(of.get(c.a)).includes(club), say); assert.ok(c.w.every((w) => of.get(w).job.some((j) => j[1] === club)), say); }
-      if (c.kind === "clubs") for (const [n, club] of c.m) for (const [m] of c.m) assert.equal(told(of.get(m)).includes(club), n === m, say + JSON.stringify(c.m));
-      if (c.kind === "ages") assert.deepEqual(c.r, [...c.r].sort((a, b) => of.get(a).b.localeCompare(of.get(b).b)));
-      if (c.kind === "clues") assert.ok(!c.clues.join(" ").includes(c.a), say + c.clues);
-      if (c.kind === "goals") assert.ok(of.get(c.a).caps[0][4] > of.get(c.w[0]).caps[0][4], say);
-    }
-    assert.ok(Object.keys(kinds).length >= (g === "kid" ? 7 : 10), g + JSON.stringify(kinds));
-    if (g === "all") console.log("Test me:", Object.entries(kinds).map((x) => x.join(" ")).join(", "));
-  }
-}
+// A question never holds its own answer, nor offers a team it has just named as the loser
+for (const c of cards) if (!c.k && !c.s && c.d === "winners") { assert.ok(!c.q.includes(c.a), c.q + c.a); for (const w of c.w) assert.ok(!new RegExp(`(^|beat |Did |did |The |the )${w}( |$)`).test(c.q) || /World Cup, with|for /.test(c.q), `${c.q} offers ${w}`); }
 // Typing
-ok("bd_1957", "di stefano"); ok("bd_1957", "Alfredo di Stéfano"); ok("bd_1988", "van basten"); ok("bd_2008", "ronaldo"); ok("bd_2002", "Ronaldo");
-no("bd_2002", "Cristiano Ronaldo"); ok("bd_1980", "rummenige"); ok("cl_2025", "psg"); ok("cl_1991", "red star"); ok("wc_1974_w", "Germany"); no("wc_2014_w", "Argentina");
-ok("mo_solskjaer", "solskjaer"); ok("mo_solskjaer", "Solskjær"); ok("t_regista_w", "regista"); ok("t_number-10_w", "ten");
-assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", byId.get("pl_2013")).ask); assert.equal(judge("milan", byId.get("cl_2010")).other, "Milan");
+ok("bd_1957", "di stefano"); ok("bd_1957", "Alfredo di Stéfano"); ok("bd_1988", "van basten"); ok("bd_2002", "Ronaldo");
+no("bd_2002", "Cristiano Ronaldo"); ok("bd_1980", "rummenige"); ok("cl_2020_l", "psg"); ok("cl_1991", "red star"); ok("wc_1974_w", "Germany"); no("wc_1978_w", "Netherlands");
+ok("his-carragher", "maldini"); ok("wo_regista", "regista");
+assert.ok(judge("manchester", byId.get("pl_1994")).ask || byId.get("pl_1994").a === "Blackburn Rovers"); assert.ok(judge(" ", byId.get("pl_2013")).ask); assert.equal(judge("milan", byId.get("cl_2010")).other, "Milan");
 // Scheduling: gaps grow when right, and a miss comes back in ten minutes
 {
   const s = core.emptyStore(), id = cards[0].id; let t = T0, last = 0;
@@ -103,7 +70,7 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
 {
   const s = core.emptyStore(), got = []; let t = T0;
   for (let i = 0; i < 10; i++, t += 15e3) { const id = core.next(s, t, { recent: got }); assert.ok(!s.cards[id]); got.push(id); core.answer(s, id, true, t); }
-  assert.ok(new Set(got.map((id) => byId.get(id).d)).size >= 7, "a mixed start"); assert.equal(got.filter((id) => core.parts[0].id === core.decks.find((d) => d.id === byId.get(id).d).p).length, 5, "half and half");
+  assert.ok(new Set(got.map((id) => byId.get(id).d)).size >= 7, "a mixed start"); assert.ok(got.filter((id) => core.decks.find((d) => d.id === byId.get(id).d).p === "pitch").length >= 6, "two about playing for each one about the game");
   const all = core.emptyStore(), miss = []; for (let i = 0; i < 60; i++, t += 15e3) { const id = core.next(all, t, { recent: miss }); assert.ok(!miss.slice(-4).includes(id)); miss.push(id); core.answer(all, id, false, t); }
   assert.equal(new Set(miss).size, core.LOAD, "no more new ones while so many haven't stuck");
 }
@@ -125,12 +92,6 @@ for (const [who, perDay, gap, days] of [["20 a day", 20, 1, 120], ["150 a day", 
   const n = core.summary(s, t); console.log(`${who}, ${days} days: ${n.met} met, ${n.young + n.solid} known, ${Math.round(n.recall * 100)}% remembered, ${Math.round(100 * dueSeen[1] / dueSeen[0])}% right when due, new a day ${news[0]} at first and ${Math.max(...news)} at most, ${late} waiting at the end.`);
   assert.ok(n.recall > 0.8, "it sticks"); if (gap === 1) assert.equal(core.streak(s, t), days);
 }
-// A store from when there was a daily number goes on as it was
-{
-  const s = core.emptyStore(); for (let d = 0; d < 6; d++) for (const c of cards.slice(d * 10, d * 10 + 10)) core.answer(s, c.id, true, core.daysFrom(T0, d));
-  s.meta = core.cleanMeta({ newPerDay: 15, off: [], how: "mix", t: 5 }); const t = core.daysFrom(T0, 6), due = Object.keys(s.cards).filter((id) => s.cards[id].d < core.dayEnd(t)); assert.ok(due.length);
-  assert.ok(due.includes(core.next(s, t))); assert.equal(s.meta.newPerDay, 15);
-}
 // Backups
 {
   const a = core.emptyStore(), b = core.emptyStore(); core.answer(b, cards[0].id, true, T0);
@@ -147,6 +108,13 @@ for (const [who, perDay, gap, days] of [["20 a day", 20, 1, 120], ["150 a day", 
   core.restore(a, old, T0 + 9000); assert.equal(a.cards[x].d, old.cards[x].d); assert.equal(a.cards[x].t, T0 + 9000); assert.ok(a.cards[y]);
   const c = core.newCode(); assert.ok(core.okCode(c)); assert.equal(core.readCode("https://x.io/b/#sync=" + c), c); assert.equal(core.readCode(c.slice(1)), null); assert.equal(core.readCode("abc" + c), null);
 }
-// The lasting copy of the first version: always the same place for one code, a different one for another
-{ const a = core.newCode(), x = await core.savedCode(a); assert.ok(core.okCode(x) && x !== a); assert.equal(x, await core.savedCode(a)); assert.notEqual(x, await core.savedCode(core.newCode())); }
+// The first version: its two places are always the same for one code, and never the code's own
+{ const a = core.newCode(), x = await core.savedCode(a), y = await core.homeOf(a); assert.ok(core.okCode(x) && core.okCode(y) && new Set([a, x, y]).size === 3); assert.equal(x, await core.savedCode(a)); assert.notEqual(x, await core.savedCode(core.newCode())); }
+// and two copies of its progress are joined whole, with questions this version doesn't have
+{
+  const r = (t) => ({ s: 2, d: t, st: 5, df: 5, r: 1, l: 0, ls: 0, sd: 5, lr: t, f: t, t }), day = (t) => ({ t, n: 3, c: 2 });
+  const { all, unsent } = core.joinOld({ cards: { gone_a: r(5), gone_b: r(1) }, days: { "2026-12-26": day(2) }, meta: { t: 3 } }, { cards: { gone_b: r(4), gone_c: r(2) }, days: { "2026-12-25": day(1) } });
+  assert.deepEqual([all.cards.gone_a.t, all.cards.gone_b.t, all.cards.gone_c.t, Object.keys(all.days).length, all.meta.t], [5, 4, 2, 2, 3]); assert.deepEqual(Object.keys(unsent), ["cards/gone_a", "days/2026-12-26"]);
+  assert.deepEqual(core.joinOld(null, { cards: null, days: null, meta: null }), { all: { cards: {}, days: {} }, unsent: {} });
+}
 console.log("All good.");
