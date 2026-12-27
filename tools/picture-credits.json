@@ -149,6 +149,12 @@
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:FRA-ARG_(10)_(cropped).jpg"
  },
+ "antonio-conte": {
+  "n": "Antonio Conte",
+  "by": "Clément Bucco-Lechat",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:20150616_Antonio_Conte.jpg"
+ },
  "arda-guler": {
   "n": "Arda Güler",
   "by": "beIN SPORTS Türkiye",
@@ -286,6 +292,12 @@
   "by": "Marcello Casal Jr/ABr",
   "licence": "CC BY 3.0 br",
   "page": "https://commons.wikimedia.org/wiki/File:Carlos_Alberto_Parreira_at_University_of_the_Witwatersrand_2010-06-04_4.jpg"
+ },
+ "carlos-bilardo": {
+  "n": "Carlos Bilardo",
+  "by": "El Gráfico",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Narig%C3%B3n_Bilardo_1986.jpg"
  },
  "carlos-tevez": {
   "n": "Carlos Tevez",
@@ -1169,6 +1181,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:2019_Lothar_Matth%C3%A4us.jpg"
  },
+ "louis-van-gaal": {
+  "n": "Louis van Gaal",
+  "by": "Congres in Beeld",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Louis_van_Gaal_2014.jpg"
+ },
  "luis-aragones": {
   "n": "Luis Aragonés",
   "by": "Doha Stadium Plus Qatar",
@@ -1210,6 +1228,12 @@
   "by": "Malmö FF",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Malmo_FF_logo.svg"
+ },
+ "manuel-pellegrini": {
+  "n": "Manuel Pellegrini",
+  "by": "Vyacheslav Evdokimov",
+  "licence": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Manuel_Pellegrini_2022_(cropped).jpg"
  },
  "marc-overmars": {
   "n": "Marc Overmars",
@@ -1294,6 +1318,12 @@
   "by": "Bryan Berlin",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Martin_Odegaard_France_v_Norway_26_June_26-014.jpg"
+ },
+ "massimiliano-allegri": {
+  "n": "Massimiliano Allegri",
+  "by": "Quirinale / Danyele",
+  "licence": "Attribution",
+  "page": "https://commons.wikimedia.org/wiki/File:Incontro_con_le_squadre_finaliste_della_Coppa_Italia_di_calcio_Frecciarossa_Atalanta_-_Juventus_01_-_Massimiliano_Allegri_(cropped).jpg"
  },
  "matt-busby": {
   "n": "Matt Busby",
@@ -1462,6 +1492,12 @@
   "by": "Илья Хохлов",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Oleg_Blokhin2013.jpg"
+ },
+ "oliver-glasner": {
+  "n": "Oliver Glasner",
+  "by": "Sven Mandel",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2022128173931_2022-05-08_Fussball_Eintracht_Frankfurt_vs_Borussia_M%C3%B6nchengladbach_-_Sven_-_1D_X_MK_II_-_2395_-_B70I8506_(cropped).jpg"
  },
  "oliver-kahn": {
   "n": "Oliver Kahn",
@@ -1859,6 +1895,12 @@
   "licence": "CC BY 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Sergio_Ramos_Interview_2021_(cropped).jpg"
  },
+ "simone-inzaghi": {
+  "n": "Simone Inzaghi",
+  "by": "Werner100359",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:FC_Salzburg_gegen_Inter_Mailand_(UEFA_Championsleague_2023-11-08)_48.jpg"
+ },
  "socrates": {
   "n": "Sócrates",
   "by": "Unknown authorUnknown author",
@@ -1907,6 +1949,18 @@
   "licence": "CC BY-SA 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Teddy_Sheringham_-_53492983124_(original).jpg"
  },
+ "tele-santana": {
+  "n": "Telê Santana",
+  "by": "Arquivo Nacional",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Tel%C3%A9,_T%C3%A9cnico_de_Futebol.tif"
+ },
+ "terry-venables": {
+  "n": "Terry Venables",
+  "by": "Joop van Bilsen for Anefo",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Terry_Venables_1964.jpg"
+ },
  "thibaut-courtois": {
   "n": "Thibaut Courtois",
   "by": "Bryan Berlin",
@@ -1925,6 +1979,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:FC_Red_Bull_Salzburg_gegen_Bayern_M%C3%BCnchen_(2025-01-06_Testspiel)_19.jpg"
  },
+ "thomas-tuchel": {
+  "n": "Thomas Tuchel",
+  "by": "Bryan Berlin / WikiPortraits",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Thomas_Tuchel_England_v_Ghana_23_June_2026-081.jpg"
+ },
  "tom-finney": {
   "n": "Tom Finney",
   "by": "Unknown authorUnknown author",
@@ -1942,6 +2002,12 @@
   "by": "Антон Зайцев",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Trent_Alexander-Arnold_2018_(cropped).jpg"
+ },
+ "unai-emery": {
+  "n": "Unai Emery",
+  "by": "Aleksandr Osipov",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Unai_Emery_-_Sevilla_(cropped).jpg"
  },
  "union-berlin-crest": {
   "n": "Union Berlin (crest)",
@@ -2002,6 +2068,12 @@
   "by": "Unknown",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Vittorio_Pozzo_allenatore.jpg"
+ },
+ "walid-regragui": {
+  "n": "Walid Regragui",
+  "by": "Nawfel Ajari",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RegraguiCoach.jpg"
  },
  "warren-zaire-emery": {
   "n": "Warren Zaïre-Emery",

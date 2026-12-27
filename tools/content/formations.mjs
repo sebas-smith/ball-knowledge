@@ -88,7 +88,7 @@ export const formations = [
     fits: "You have a real number 10 and two midfielders who don't mind doing the dirty work.",
     used: [
       ["Spain", "Vicente del Bosque", "2010", "World Cup winners, with Sergio Busquets and Xabi Alonso as the two."],
-      ["Bayern Munich", "Jupp Heynckes", "2012–13", "The treble, with Arjen Robben and Franck Ribéry cutting in from the wings."],
+      ["Bayern Munich", "Jupp Heynckes", "2012–13", "The treble, with Arjen Robben and Franck Ribéry on the wings."],
       ["France", "Didier Deschamps", "2018", "World Cup winners. They still played it at the 2026 World Cup."],
       ["Liverpool", "Rafael Benítez", "Late 2000s", "Javier Mascherano and Xabi Alonso behind Steven Gerrard, with Fernando Torres up front."],
     ],
@@ -114,7 +114,7 @@ export const formations = [
     beat: "Keep two up against the lone screen, one each side, and move the ball quickly from wing to wing.",
     fits: "You expect to have less of the ball and you have one very disciplined midfielder.",
     used: [
-      ["Morocco", "Walid Regragui", "2022", "The first African team in a World Cup semi-final, with Sofyan Amrabat as the screen."],
+      ["Morocco", "Walid Regragui", "2022", "The first African team in a World Cup semi-final, with Sofyan Amrabat as the screen. They began the semi-final itself with five at the back."],
       ["Real Madrid", "Carlo Ancelotti", "From 2021", "A 4–3–3 with the ball that dropped into this without it."],
       ["Liverpool", "Jürgen Klopp", "2015–24", "Often the shape for defending just inside the other half."],
       ["Manchester City", "Pep Guardiola", "2020s", "Used at times when there was no striker and a midfielder played there."],
@@ -142,7 +142,7 @@ export const formations = [
     fits: "Your best players are all central midfielders and your full-backs never stop running.",
     used: [
       ["Milan", "Carlo Ancelotti", "2002–03", "Champions League winners. It made room for Andrea Pirlo at the base and Rui Costa at the tip."],
-      ["Porto", "José Mourinho", "2003–04", "Champions League winners, with Deco at the tip."],
+      ["Porto", "José Mourinho", "2003–04", "Champions League winners, with Deco as the creator."],
       ["Juventus", "Massimiliano Allegri", "2014–15", "Italian champions and Champions League finalists with Pirlo, Paul Pogba and Arturo Vidal."],
     ],
     more: "Written 4–1–2–1–2 or 4–3–1–2, it is the same idea. A front three whose striker drops deep makes a diamond too: Roberto Firmino did it for Liverpool.",
@@ -193,7 +193,7 @@ export const formations = [
     beat: "Don't play through the middle, where they want you. Switch the ball early to the far full-back.",
     fits: "You are fit, you like pressing, and your wide players are better inside.",
     used: [
-      ["Brazil", "Telê Santana", "1982", "Zico, Sócrates, Falcão and Cerezo in a famous midfield square."],
+      ["Brazil", "Telê Santana", "1982", "Zico, Sócrates, Falcão and Cerezo in a famous midfield square. It was so fluid that some people draw it as a 4–5–1."],
       ["France", "Michel Hidalgo", "1984", "European champions, with Michel Platini."],
       ["RB Leipzig", "Ralph Hasenhüttl", "2016–18", "The high-pressing version that Ralf Rangnick made the Red Bull clubs' own."],
       ["Real Madrid", "Manuel Pellegrini", "2009–10", "He used it at Villarreal, Málaga and Manchester City too."],
@@ -352,7 +352,7 @@ export const formations = [
     used: [
       ["Ajax", "Louis van Gaal", "1994–95", "Champions League winners. Frank Rijkaard moved between defence and midfield."],
       ["Barcelona", "Johan Cruyff", "1988–96", "The Dream Team. It won the club's first European Cup in 1992."],
-      ["Chile", "Marcelo Bielsa", "2007–11", "A 3–3–1–3 that pressed all over the pitch."],
+      ["Chile", "Marcelo Bielsa", "2007–11", "A close cousin, drawn as 3–3–1–3 or 3–3–3–1, that pressed all over the pitch."],
     ],
     more: "It is the Dutch 4–3–3 with one centre-back moved up into midfield.",
     also: [],
@@ -424,7 +424,7 @@ export const questions = {
     ["4231-ten", 2, "In a 4–2–3–1, what goes wrong if the number 10 doesn't work back?", "The two behind are outnumbered in midfield", ["The striker is always caught offside", "The keeper has nobody left to pass to", "The full-backs can't overlap any more"], "They then face three midfielders alone. A 10 who just stands in the way of their deepest midfielder has already done half the job.", { f: "4231", b: ["4231", "off", [8]] }],
     ["4231-off", 2, "A 4–2–3–1 has lost the ball and the number 10 has stepped up beside the striker. What shape is it now?", "4–4–2", ["4–3–3", "5–4–1", "3–5–2"], "The two wide players drop level with the double pivot. It is the most common way for good teams to defend.", { f: "4231", b: ["4231", "off", [8, 10]] }],
     ["4141-screen", 1, "What is this player there to do?", "Cut out passes into the space in front of the defence", ["Mark the other team's full-back all over the pitch", "Run past the striker whenever the ball is won", "Drop behind the centre-backs as a last defender"], "The most dangerous place to receive is between midfield and defence, facing goal. Having one player live there shuts it.", { f: "4141", b: ["4141", "off", [5]] }],
-    ["4141-morocco", 2, "Morocco reached the 2022 World Cup semi-final by defending in which shape?", "4–1–4–1", ["3–5–2", "4–2–4", "3–4–3"], "Sofyan Amrabat screened the defence and everybody else stayed close together. They let teams have the ball in places where it couldn't hurt.", { f: "4141" }],
+    ["4141-morocco", 2, "On the way to the 2022 World Cup semi-final, which shape did Morocco mainly defend in?", "4–1–4–1", ["3–5–2", "4–2–4", "3–4–3"], "Sofyan Amrabat screened the defence and everybody else stayed close together. They let teams have the ball in places where it couldn't hurt. In the semi-final against France they started with five at the back instead.", { f: "4141" }],
     ["4141-striker", 2, "In a 4–1–4–1, what makes it hard to get out once you win the ball?", "The striker is alone, far from everyone", ["The full-backs are always offside", "There are too many forwards up the pitch", "The holding midfielder can't pass forward"], "So the first pass has to stick. The striker holds it, and the wide players must sprint, not jog, to join in.", { f: "4141", b: ["4141", "off", [10]] }],
     ["dia-width", 1, "In a diamond midfield, who gives the team its width?", "The full-backs", ["The two strikers", "The tip of the diamond", "The centre-backs"], "All four midfielders are central, so there is nobody else out there. If the full-backs don't go, everything gets stuck in the middle.", { f: "diamond", b: ["diamond", "on", [1, 4]] }],
     ["dia-beat", 1, "The other team plays a diamond. Where do you attack them?", "Down the wings, with quick switches", ["Straight through the middle", "Only with long shots from distance", "Through their number 10"], "They have four in the centre and one player on each side. Get it wide, make it two against one on the full-back, and switch it if they come across.", { f: "diamond", b: ["diamond", "off", []] }],
