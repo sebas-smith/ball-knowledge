@@ -698,7 +698,7 @@ function backupBox() {
 async function eraseAll() {
   const old = store.code;
   clearTimeout(pushTimer);
-  if (DB) try { await db("", { method: "DELETE" }, old); } catch { toast("Couldn't reach the database, so nothing was erased. Try again with a connection."); return; }
+  if (DB) try { await db("", { method: "DELETE" }, await core.savedCode(old)); await db("", { method: "DELETE" }, old); } catch { toast("Couldn't reach the database, so nothing was erased. Try again with a connection."); return; }
   store = { ...blank(), code: DB ? core.newCode() : "" }; sure = false; copies = null; save(); render(); toast("Progress erased.");
 }
 
@@ -731,10 +731,27 @@ async function sync(now) {
     const took = core.merge(store, { cards: c || {}, days, meta });
     save(); await push();
     state.at = Date.now(); state.failed = false;
+    keep(code).catch(() => {});   // tried again at the next sync
     if (took && !playing() && view !== "players" && view !== "tactics" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
   } catch { state.failed = code === store.code; }
   state.busy = false; paintSync();
   if (state.again) { state.again = false; sync(true); }
+}
+// Once: a whole copy of the progress as the first version left it, read back and compared before it counts as made.
+let keeping = false;
+async function keep(code) {
+  if (keeping || disk.get("ball-saved") === code || !Object.keys(store.cards).length) return;
+  keeping = true;
+  try {
+    const to = await core.savedCode(code), copy = { cards: store.cards, days: store.days, meta: store.meta }, count = (x) => Object.keys(x || {}).length;
+    if (!(await db("meta/t", {}, to) !== null && count(await db("cards", {}, to)))) {
+      const sent = JSON.parse(JSON.stringify(copy));
+      await db("", { method: "PUT", body: JSON.stringify(sent) }, to);
+      const back = await db("", {}, to), same = (k) => count(back[k]) === count(sent[k]) && Object.keys(sent[k]).every((id) => Object.keys(sent[k][id]).every((f) => back[k][id]?.[f] === sent[k][id][f]));
+      if (!same("cards") || !same("days")) { await db("", { method: "DELETE" }, to); throw new Error("the copy is not the same"); }
+    }
+    disk.set("ball-saved", code);
+  } finally { keeping = false; }
 }
 async function backUp(copy, code) {
   const t = Date.now(), n = new Date(t - 4 * 3600e3).getDay(), last = await db(`backups/${n}/t`, {}, code);

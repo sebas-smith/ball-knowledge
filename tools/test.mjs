@@ -147,4 +147,6 @@ for (const [who, perDay, gap, days] of [["20 a day", 20, 1, 120], ["150 a day", 
   core.restore(a, old, T0 + 9000); assert.equal(a.cards[x].d, old.cards[x].d); assert.equal(a.cards[x].t, T0 + 9000); assert.ok(a.cards[y]);
   const c = core.newCode(); assert.ok(core.okCode(c)); assert.equal(core.readCode("https://x.io/b/#sync=" + c), c); assert.equal(core.readCode(c.slice(1)), null); assert.equal(core.readCode("abc" + c), null);
 }
+// The lasting copy of the first version: always the same place for one code, a different one for another
+{ const a = core.newCode(), x = await core.savedCode(a); assert.ok(core.okCode(x) && x !== a); assert.equal(x, await core.savedCode(a)); assert.notEqual(x, await core.savedCode(core.newCode())); }
 console.log("All good.");
