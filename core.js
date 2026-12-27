@@ -63,7 +63,7 @@ const toFsrs = (r) => ({ due: new Date(r.d), stability: r.st, difficulty: r.df, 
 
 export const PACE = 10;
 export function emptyStore() {
-  return { cards: {}, days: {}, meta: { newPerDay: PACE, off: [], how: "mix", t: 0 } };
+  return { cards: {}, days: {}, meta: { newPerDay: PACE, off: [], how: "mix", t: 0 }, dirty: {}, code: "" };
 }
 
 // Mark one answer. Returns what to put back if it is undone.
@@ -76,6 +76,7 @@ export function answer(store, id, good, now) {
   };
   const day = store.days[k] || { n: 0, c: 0, x: 0 };
   store.days[k] = { n: day.n + 1, c: day.c + (good ? 1 : 0), x: day.x || 0, t: now };
+  Object.assign((store.dirty ||= {}), { [`cards/${id}`]: 1, [`days/${k}`]: 1 });
   return before;
 }
 export function undo(store, id, before) {
@@ -157,8 +158,9 @@ export function shuffle(list) {
   return a;
 }
 
-// ---- Backups ----
-// Take in another copy of the progress: for each record the newer one stays.
+// ---- Two copies ----
+// Take in another copy of the progress (the database's, or a saved file): for each record the newer one stays, and
+// whatever is newer here, or missing there, is marked in `dirty` to be sent. Returns how many records were taken.
 const okRecord = (r) => r && typeof r === "object" && Number.isFinite(r.t);
 const okCard = (r) => okRecord(r) && [1, 2, 3].includes(r.s) && ["d", "st", "df", "r", "l", "ls", "sd", "lr", "f"].every((k) => Number.isFinite(r[k]));
 const okDay = (r) => okRecord(r) && Number.isFinite(r.n) && Number.isFinite(r.c);
@@ -170,11 +172,30 @@ export function cleanMeta(m) {
 export function merge(store, other) {
   if (!other || typeof other !== "object" || !other.cards || typeof other.cards !== "object") throw new Error("not a backup");
   let took = 0;
-  for (const [id, r] of Object.entries(other.cards)) if (byId.has(id) && okCard(r) && !(store.cards[id]?.t >= r.t)) { store.cards[id] = r; took++; }
-  for (const [k, r] of Object.entries(other.days || {})) if (/^\d{4}-\d\d-\d\d$/.test(k) && okDay(r) && !(store.days[k]?.t >= r.t)) { store.days[k] = r; took++; }
-  if (okRecord(other.meta) && other.meta.t > store.meta.t) { store.meta = cleanMeta(other.meta); took++; }
+  const dirty = (store.dirty ||= {});
+  for (const [kind, ok] of [["cards", (id, r) => byId.has(id) && okCard(r)], ["days", (k, r) => /^\d{4}-\d\d-\d\d$/.test(k) && okDay(r)]]) {
+    const theirs = other[kind] || {};
+    for (const [k, r] of Object.entries(theirs)) if (ok(k, r) && !(store[kind][k]?.t >= r.t)) { store[kind][k] = r; delete dirty[`${kind}/${k}`]; took++; }
+    for (const [k, r] of Object.entries(store[kind])) if (!(theirs[k]?.t >= r.t)) dirty[`${kind}/${k}`] = 1;
+  }
+  if (okRecord(other.meta) && other.meta.t > store.meta.t) { store.meta = cleanMeta(other.meta); delete dirty.meta; took++; }
+  else if (store.meta.t && !(other.meta?.t >= store.meta.t)) dirty.meta = 1;
   return took;
 }
+// The value at a path such as "cards/wc_2014_w".
+export const at = (store, p) => { const [kind, k] = p.split("/"); return k ? store[kind][k] : store[kind]; };
+// Go back to an earlier copy: its records are stamped as new, so they win here and on every other device. A question
+// first met since then keeps the record it has.
+export function restore(store, old, now) {
+  const stamp = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, r]) => [k, { ...r, t: now }]));
+  return merge(store, { cards: stamp(old.cards), days: stamp(old.days) });
+}
+
+// The sync code: 32 random letters and digits (none that look alike). Whoever has it can read and change the progress.
+const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
+export const newCode = () => { let s = ""; while (s.length < 32) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 248 && s.length < 32) s += LETTERS[b % 31]; return s; };
+export const okCode = (s) => /^[a-z2-9]{32}$/.test(s);
+export const readCode = (text) => /(?:^|=)([a-z2-9]{32})$/.exec(text.trim())?.[1] || null;
 
 // ---- Counting ----
 // none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.

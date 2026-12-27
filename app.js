@@ -1,10 +1,12 @@
 // The page: Today, the session, Look up, Progress and Settings. The rules live in core.js.
 import * as core from "./core.js";
+import { DB as REAL_DB } from "./config.js";
 const { cards, decks, byId } = core;
 
-// ---- Progress, kept on this device ----
+// ---- Progress, kept on this device and in the database (see "The database" below) ----
 // Test mode (?test on the address, or Settings) is a second, throwaway copy with no daily limit.
 const TEST = new URLSearchParams(location.search).has("test");
+const DB = TEST ? "" : REAL_DB;
 const KEY = TEST ? "ball-test" : "ball-v1", HINT = "ball-install-hint";
 const disk = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -14,7 +16,7 @@ const disk = {
 let store = load(), warned = false;
 function blank() { const s = core.emptyStore(); if (TEST) s.meta.newPerDay = 50; return s; }
 function load() {
-  try { const s = JSON.parse(disk.get(KEY)); if (s?.cards && s.days) return { cards: s.cards, days: s.days, meta: core.cleanMeta(s.meta) }; } catch {}
+  try { const s = JSON.parse(disk.get(KEY)); if (s?.cards && s.days) return { cards: s.cards, days: s.days, meta: core.cleanMeta(s.meta), dirty: s.dirty || {}, code: core.okCode(s.code) ? s.code : "" }; } catch {}
   return blank();
 }
 function save() {
@@ -22,7 +24,7 @@ function save() {
   warned = true;
   toast("This browser won't let the site save, so progress will be lost when you close it.");
 }
-function setMeta(change) { store.meta = { ...store.meta, ...change, t: Date.now() }; save(); }
+function setMeta(change) { store.meta = { ...store.meta, ...change, t: Date.now() }; store.dirty.meta = 1; save(); pushSoon(); }
 
 // ---- Small helpers ----
 const $ = (id) => document.getElementById(id);
@@ -56,6 +58,8 @@ function span(ms) {
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
 const VIEWS = { today: viewToday, learn: viewLearn, library: viewLibrary, progress: viewProgress, settings: viewSettings };
 function route() {
+  // A sync link opened here: take the code from it, and the code out of the address.
+  if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
   const [v, a = ""] = location.hash.slice(1).split("/");
   view = VIEWS[v] ? v : "today"; arg = a;
   session = view === "learn" ? session || { ahead: false, last: null, cur: null, done: 0 } : null;
@@ -93,7 +97,7 @@ function viewToday() {
         const k = core.dayKey(now), d = store.days[k] || { n: 0, c: 0, x: 0 };
         const met = Object.values(store.cards).filter((r) => core.dayKey(r.f) === k).length;
         // From where today stands, so five more really are five, even if the pace was lowered since.
-        store.days[k] = { ...d, x: Math.max(d.x || 0, met - store.meta.newPerDay) + 5, t: now }; save();
+        store.days[k] = { ...d, x: Math.max(d.x || 0, met - store.meta.newPerDay) + 5, t: now }; store.dirty[`days/${k}`] = 1; save(); pushSoon();
         if (core.today(store, now).left) location.hash = "#learn"; else toast("The rest open up tomorrow, once their partner questions have stuck.");
       }));
   }
@@ -103,6 +107,7 @@ function viewToday() {
     el("p", "quiet", "At first you pick from four answers. Once you know a fact, you type it.")));
   else out.push(installHint());
   out.push(el("section", null, el("div", "decks", decks.filter((d) => !store.meta.off.includes(d.id)).map((d) => deckRow(d, now)))));
+  if (DB) out.push(el("p", "quiet sync", syncText()));
   if (TEST) out.push(el("p", "quiet", "Test mode: nothing here counts. Leave it in Settings."));
   return out;
 }
@@ -136,7 +141,7 @@ function installHint() {
   if (inApp || disk.get(HINT) || !(installer || ios)) return null;
   const no = button("btn", "Not now", () => { disk.set(HINT, "1"); render(); });
   return el("section", "stack", el("h2", null, "Put it on your home screen"),
-    el("p", "quiet", installer ? "It opens like an app and works with no signal." : "In Safari, tap Share, then Add to Home Screen. It opens like an app and works with no signal. Do it early: the app keeps its own progress, separate from Safari's."),
+    el("p", "quiet", installer ? "It opens like an app and works with no signal." : "In Safari, tap Share, then Add to Home Screen. It opens like an app and works with no signal. The app starts with its own progress: to carry on from here, copy your sync link in Settings first and paste it into the app's Settings."),
     installer ? el("div", "pair", no, button("btn go", "Install", async () => { const p = installer; installer = null; await p.prompt(); render(); })) : no);
 }
 
@@ -216,7 +221,9 @@ function footDone(cur) {
   const fix = (label, ok) => el("div", "pair", button("btn", label, () => {
     core.undo(store, cur.id, cur.before);
     Object.assign(cur, { ok, other: undefined, spelt: false, text: ok ? "" : cur.text, before: core.answer(store, cur.id, ok, cur.at) });
-    save(); render();
+    // Stamped now: the first marking may already be in the database, and only a later one replaces it.
+    store.cards[cur.id].t = store.days[core.dayKey(cur.at)].t = Date.now();
+    save(); pushSoon(); render();
   }), next);
   if (cur.ok && !cur.type) return el("div", "foot", fix("Lucky guess", false));
   if (!cur.ok && cur.type && cur.text) return el("div", "foot", fix("I was right", true));
@@ -227,7 +234,7 @@ function mark(cur, ok, extra) {
   Object.assign(cur, extra, { ok, phase: "done", at: now, before: core.answer(store, cur.id, ok, now) });
   session.done++;
   if (!ok) navigator.vibrate?.(40);
-  save(); render();
+  save(); pushSoon(); render();
 }
 function viewRest(now) {
   const q = core.today(store, now), day = store.days[core.dayKey(now)];
@@ -299,7 +306,7 @@ function viewProgress() {
 }
 
 // ---- Settings ----
-let sure = false;
+let sure = false, copies = null;   // copies: the database's backups, once asked for
 function viewSettings() {
   const pace = el("select"); pace.id = "pace";
   for (const n of [...new Set([5, 10, 15, 20, 30, store.meta.newPerDay])].sort((a, b) => a - b)) { const o = el("option", null, `${n} a day`); o.value = n; o.selected = n === store.meta.newPerDay; pace.append(o); }
@@ -319,27 +326,121 @@ function viewSettings() {
   });
   const file = el("input"); Object.assign(file, { type: "file", accept: "application/json,.json", hidden: true });
   file.onchange = async () => {
-    try { const n = core.merge(store, JSON.parse(await file.files[0].text())); save(); render(); toast(n ? `Brought in ${plural(n, "newer record")}.` : "Nothing in that file was newer."); }
+    try { const n = core.merge(store, JSON.parse(await file.files[0].text())); save(); render(); sync(true); toast(n ? `Brought in ${plural(n, "newer record")}.` : "Nothing in that file was newer."); }
     catch { toast("That file isn't a Ball Knowledge backup."); }
   };
   return [
     el("section", "stack", el("div", "field", lab, pace), el("p", "quiet", left ? `At this pace you will have met all the remaining ${left} in about ${plural(Math.ceil(left / store.meta.newPerDay), "day")}. Every new question adds reviews later, so raise it only if the days feel short.` : "You have met every question.")),
     el("section", "stack", el("h2", null, "How you answer"), how, el("p", "quiet", "Typing is harder and teaches more. A few questions are always picked, because their answers are too long to type.")),
     el("section", null, el("h2", null, "Topics"), topics),
-    el("section", "stack", el("h2", null, "Backup"), el("p", "quiet", "Your progress is only on this device. Save a copy now and then, or to move to a new phone."),
-      el("div", "pair", button("btn", "Save a copy", exportFile), button("btn", "Load a copy", () => file.click())), file),
+    DB && syncBox(),
+    el("section", "stack", el("h2", null, "Backups"), DB && el("p", "quiet", "The database keeps a copy from each of the last seven days you played."), DB && backupBox(),
+      el("p", "quiet", DB ? "You can also keep a file of your own." : "Progress here is only on this device. You can keep a copy as a file."),
+      el("div", "pair", button("btn", "Save a file", exportFile), button("btn", "Load a file", () => file.click())), file),
     el("section", "stack", el("h2", null, TEST ? "You are in test mode" : "Test mode"), el("p", "quiet", "A separate, throwaway copy with 50 new questions a day, for trying things out."),
       button("btn", TEST ? "Leave test mode" : "Open test mode", () => { location.href = location.pathname + (TEST ? "" : "?test"); })),
-    el("section", "stack", el("h2", null, "Start again"), sure
-      ? el("div", "pair", button("btn", "Keep it", () => { sure = false; render(); }), button("btn danger", "Erase it all", () => { store = blank(); sure = false; save(); render(); toast("Progress erased."); }))
+    el("section", "stack", el("h2", null, "Start again"), sure && DB && el("p", "quiet", "This erases your progress here and in the database, backups too, and gives this device a new sync link."), sure
+      ? el("div", "pair", button("btn", "Keep it", () => { sure = false; render(); }), button("btn danger", "Erase it all", eraseAll))
       : button("btn", TEST ? "Erase test progress" : "Erase my progress", () => { sure = true; render(); })),
     el("section", "stack", el("h2", null, "About"), el("p", "quiet", "Reviews are timed by FSRS-6, the same method Anki offers, aiming for 9 in 10 remembered. Results are up to date to 27 December 2026.")),
   ];
 }
 function exportFile() {
-  const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...store, saved: new Date().toISOString() })], { type: "application/json" }));
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cards: store.cards, days: store.days, meta: store.meta, saved: new Date().toISOString() })], { type: "application/json" }));
   a.download = `ball-knowledge-${core.dayKey(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+function syncBox() {
+  const paste = el("input"), form = el("form", "stack", paste, el("button", "btn", "Use this link"));
+  Object.assign(paste, { type: "text", id: "code", placeholder: "Paste a sync link", autocomplete: "off", spellcheck: false }); paste.setAttribute("aria-label", "Sync link from your other device"); paste.setAttribute("autocapitalize", "off");
+  form.onsubmit = (e) => { e.preventDefault(); const code = core.readCode(paste.value); if (code) { useCode(code); render(); } else toast("That isn't a whole sync link. Copy it again from the other device."); };
+  return el("section", "stack", el("h2", null, "Phone and computer"), el("p", "quiet sync", syncText()),
+    el("p", "quiet", "Your progress is saved in a database under your sync link. Use the link on another device to share it. Keep a copy somewhere private: it is also how you get everything back on a new phone."),
+    button("btn", "Copy my sync link", async () => {
+      const url = location.origin + location.pathname + "#sync=" + store.code;
+      try { await navigator.clipboard.writeText(url); toast("Sync link copied."); } catch { paste.value = url; paste.select(); toast("Couldn't copy by itself: the link is in the box below."); }
+    }), form);
+}
+function backupBox() {
+  if (!copies) return button("btn", "Go back to an earlier day", async (e) => {
+    e.currentTarget.disabled = true;
+    try { copies = (await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => [n, await db(`backups/${n}/t`)]))).filter((x) => x[1]).sort((a, b) => b[1] - a[1]); if (!copies.length) { copies = null; toast("No backups yet. The first is made the day after you start."); } }
+    catch { copies = null; toast("Couldn't reach the database. Try again with a connection."); }
+    if (view === "settings") render();
+  });
+  return el("div", "stack", el("p", "quiet", "Pick a day. Every question goes back to how it stood that morning; ones you have met since stay."),
+    copies.map(([n, t]) => button("btn", new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), async () => {
+      try { core.restore(store, JSON.parse(await db(`backups/${n}/data`)), Date.now()); copies = null; save(); render(); sync(true); toast("Your progress is back to that day."); }
+      catch { toast("Couldn't load that backup. Nothing was changed."); }
+    })), button("btn", "Cancel", () => { copies = null; render(); }));
+}
+async function eraseAll() {
+  const old = store.code;
+  clearTimeout(pushTimer);
+  if (DB) try { await db("", { method: "DELETE" }, old); } catch { toast("Couldn't reach the database, so nothing was erased. Try again with a connection."); return; }
+  store = { ...blank(), code: DB ? core.newCode() : "" }; sure = false; copies = null; save(); render(); toast("Progress erased.");
+}
+
+// ---- The database ----
+// Progress lives at <DB>/v1/<sync code>/{cards, days, meta}, as in flags. The database lets anyone who has a code
+// read and write under it and lists no codes, so the code is the key. Each record carries when it last changed and
+// the newer one wins (core.merge), so answers given offline on two devices join up.
+// The day's first sync also puts what the database held into backups/<weekday>, so there are seven days to go back to.
+const state = { at: 0, failed: false, busy: false, again: false };
+async function db(path, options = {}, code = store.code) {
+  const r = await fetch(`${DB}/v1/${code}${path && "/" + path}.json`, { cache: "no-store", ...options });
+  if (!r.ok) throw new Error(`database: ${r.status}`);
+  return r.json();
+}
+function syncText() {
+  if (state.failed || !navigator.onLine) return "Not synced: your answers are saved on this device and will go up when there is a connection.";
+  return state.at ? `Saved to the database at ${new Date(state.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : "Syncing…";
+}
+function paintSync() { for (const e of document.querySelectorAll(".sync")) e.textContent = syncText(); }
+async function sync(now) {
+  if (!DB || (!now && Date.now() - state.at < 20e3)) return;
+  if (state.busy) { state.again ||= now; return; }
+  state.busy = true;
+  const code = store.code;
+  try {
+    const [c, days, meta] = await Promise.all(["cards", "days", "meta"].map((k) => db(k, {}, code)));
+    if (code !== store.code) throw new Error("the code changed");
+    if (c) await backUp({ cards: c, days, meta }, code).catch(() => {});
+    if (code !== store.code) throw new Error("the code changed");
+    const took = core.merge(store, { cards: c || {}, days, meta });
+    save(); await push();
+    state.at = Date.now(); state.failed = false;
+    if (took && view !== "learn" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
+  } catch { state.failed = code === store.code; }
+  state.busy = false; paintSync();
+  if (state.again) { state.again = false; sync(true); }
+}
+async function backUp(copy, code) {
+  const t = Date.now(), n = new Date(t - 4 * 3600e3).getDay(), last = await db(`backups/${n}/t`, {}, code);
+  if (!last || core.dayKey(last) !== core.dayKey(t)) await db(`backups/${n}`, { method: "PUT", body: JSON.stringify({ t, data: JSON.stringify(copy) }) }, code);
+}
+async function push(leaving) {
+  const paths = Object.keys(store.dirty).filter((p) => core.at(store, p));
+  if (!DB || !paths.length) return;
+  const code = store.code, sent = Object.fromEntries(paths.map((p) => [p, core.at(store, p).t])), body = JSON.stringify(Object.fromEntries(paths.map((p) => [p, core.at(store, p)])));
+  await db("", { method: "PATCH", body, keepalive: !!leaving && body.length < 60000 }, code);
+  if (code !== store.code) return;
+  for (const p of paths) if (core.at(store, p)?.t === sent[p]) delete store.dirty[p];
+  save();
+}
+let pushTimer;
+function pushSoon() {
+  if (!DB) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => push().then(() => { state.at = Date.now(); state.failed = false; }, () => { state.failed = true; }).then(paintSync), 1500);
+}
+function useCode(code) {
+  if (!DB) return;
+  if (code === store.code) { toast("This device already uses that link."); return; }
+  store.code = code; copies = null; state.at = 0; save(); sync(true);
+  toast("This device now shares progress with the other one.");
+}
+if (DB && !store.code) { store.code = core.newCode(); save(); }
 
 // ---- Fitting the screen ----
 // On an iPhone the keyboard covers the page without resizing it, so the session is pinned to the part that can be seen.
@@ -357,10 +458,15 @@ fit();
 navigator.storage?.persist?.().catch(() => {});
 addEventListener("hashchange", route);
 // Coming back to an app left open: a new day may have begun.
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view === "today") render(); });
+document.addEventListener("visibilitychange", () => { 
+  if (document.visibilityState === "visible") { if (view === "today") render(); sync(); }
+  else { clearTimeout(pushTimer); push(true).catch(() => {}); }
+});
+addEventListener("online", () => sync(true));
 // Another tab changed the progress: take it, so this one doesn't write over it.
 addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (view !== "learn") render(); } });
 route();
+sync(true);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   const had = !!navigator.serviceWorker.controller;

@@ -27,7 +27,7 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
   core.answer(s, id, false, t += last); assert.equal(s.cards[id].s, 3); assert.equal(s.cards[id].d, t + 600e3);
 }
 // Undo puts everything back
-{ const s = core.emptyStore(), before = JSON.stringify(s), u = core.answer(s, cards[0].id, true, T0); core.undo(s, cards[0].id, u); assert.equal(JSON.stringify(s), before); }
+{ const s = core.emptyStore(), before = JSON.stringify(s), u = core.answer(s, cards[0].id, true, T0); core.undo(s, cards[0].id, u); s.dirty = {}; assert.equal(JSON.stringify(s), before); }
 // The first day mixes topics; no two cards of a group; a second card waits for its first
 {
   const q = core.today(core.emptyStore(), T0); assert.equal(q.left, 10);
@@ -59,5 +59,15 @@ assert.ok(judge("manchester", byId.get("pl_2013")).ask); assert.ok(judge(" ", by
   const a = core.emptyStore(), b = core.emptyStore(); core.answer(b, cards[0].id, true, T0);
   assert.equal(core.merge(a, JSON.parse(JSON.stringify(b))), 2); assert.equal(core.merge(a, b), 0);
   assert.throws(() => core.merge(a, {})); assert.equal(core.merge(a, { cards: { [cards[1].id]: { t: 1 }, nope: {} } }), 0);
+}
+// Syncing: the newer record wins on both sides, what the other lacks is sent, and an earlier copy can be put back
+{
+  const a = core.emptyStore(), b = core.emptyStore(), [x, y] = cards.map((c) => c.id), copy = (s) => JSON.parse(JSON.stringify(s));
+  core.answer(a, x, true, T0); core.answer(b, x, false, T0 + 1000); core.answer(b, y, true, T0 + 2000); a.dirty = {}; b.dirty = {};
+  const old = copy(a), a2 = copy(a);
+  core.merge(a, copy(b)); assert.equal(a.cards[x].t, T0 + 1000); assert.ok(a.cards[y]); assert.deepEqual(a.dirty, {});
+  core.merge(b, a2); assert.equal(b.cards[x].t, T0 + 1000); assert.ok(b.dirty["cards/" + x] && b.dirty["cards/" + y]);
+  core.restore(a, old, T0 + 9000); assert.equal(a.cards[x].d, old.cards[x].d); assert.equal(a.cards[x].t, T0 + 9000); assert.ok(a.cards[y]);
+  const c = core.newCode(); assert.ok(core.okCode(c)); assert.equal(core.readCode("https://x.io/b/#sync=" + c), c); assert.equal(core.readCode(c.slice(1)), null); assert.equal(core.readCode("abc" + c), null);
 }
 console.log("All good.");

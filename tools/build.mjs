@@ -186,7 +186,7 @@ fs.mkdirSync(path.join(root, "data"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/data.js"), "// Written by tools/build.mjs: don't edit by hand.\nexport default " + JSON.stringify({ decks, cards: order }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
 
 // ---- Offline list ----
-const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "data/data.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
+const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "data/data.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
   "fonts/bricolage-grotesque.woff2", "fonts/instrument-sans.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");
 const hash = crypto.createHash("sha256");
