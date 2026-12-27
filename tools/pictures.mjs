@@ -29,14 +29,25 @@ async function get(url, file) {
   throw new Error("couldn't fetch " + url.slice(0, 100));
 }
 fs.mkdirSync(raw, { recursive: true });
-// Answers are kept in raw/, so that a run that was cut short can carry on.
-const api = async (host, p) => {
-  const url = `https://${host}/w/api.php?` + new URLSearchParams({ format: "json", formatversion: "2", ...p }), keep = path.join(raw, "api-" + createHash("sha1").update(url).digest("hex").slice(0, 12) + ".json");
-  if (!fs.existsSync(keep)) fs.writeFileSync(keep, await get(url));
-  return JSON.parse(fs.readFileSync(keep, "utf8"));
-};
+const query = (o) => new URLSearchParams({ format: "json", formatversion: "2", action: "query", ...o });
+// Looks titles up, 40 at a time. Answers are kept in raw/, title by title, so a run that was cut short can carry on.
+const keepFile = path.join(raw, "answers.json"), kept = fs.existsSync(keepFile) ? JSON.parse(fs.readFileSync(keepFile, "utf8")) : {};
+async function lookUp(host, titles, p) {
+  for (const part of chunks(titles.filter((t) => !(host + t in kept)), 40)) {
+    const q = JSON.parse(String(await get(`https://${host}/w/api.php?` + query({ titles: part.join("|"), ...p })))).query, pages = new Map(q.pages.map((x) => [x.title, x]));
+    for (const t of part) kept[host + t] = pages.get(follow(q, t)) || null;
+    fs.writeFileSync(keepFile, JSON.stringify(kept));
+  }
+  return (t) => kept[host + t];
+}
 const text = (h) => (h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&#160;|&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const follow = (q, t) => { const to = new Map([...(q.normalized || []), ...(q.redirects || [])].map((r) => [r.from, r.to])); for (let i = 0; i < 3 && to.has(t); i++) t = to.get(t); return t; };
+
+// A smaller copy, in one of the widths Wikimedia keeps ready: full-size files are limited to a few an hour.
+const small = ({ url, width }) => {
+  const u = url.split("?")[0], svg = u.endsWith(".svg"), w = svg ? 500 : [960, 500, 330, 250, 120].find((x) => x < width);
+  return w ? `${u.replace("//upload.wikimedia.org/wikipedia/commons/", "//thumb.wikimedia.org/wikipedia/commons/thumb/")}/${w}px-${u.split("/").pop()}${svg ? ".png" : /\.tiff?$/i.test(u) ? ".jpg" : ""}` : u;
+};
 
 const has = (kind, n) => fs.existsSync(path.join(raw, kind, slug(n) + ".img")) || fs.existsSync(path.join(root, `images/${kind}/${slug(n)}.webp`));
 const jobs = [];
@@ -44,25 +55,19 @@ for (const [n, , , wiki] of I.people) if (!has("people", n)) jobs.push({ kind: "
 for (const [n, , wiki] of I.crestPages) if (!has("crests", n)) jobs.push({ kind: "crests", n, wiki: wiki || n, file: I.files[n + " crest"] });
 console.log(jobs.length, "to fetch");
 
-for (const part of chunks(jobs.filter((j) => !j.file), 40)) {
-  const q = (await api("en.wikipedia.org", { action: "query", redirects: "1", titles: part.map((j) => j.wiki).join("|"), prop: "pageimages|description", piprop: "name", pilimit: "50", pilicense: "any" })).query;
-  const pages = new Map(q.pages.map((p) => [p.title, p]));
-  for (const j of part) {
-    const p = pages.get(follow(q, j.wiki)); j.file = p?.pageimage;
-    if (!p || p.missing || !/football|soccer|club|coach|manager/i.test(p.description || "")) console.log(`check ${j.n}: "${p?.missing ? "no such article" : p?.description}"`);
-  }
+const named = jobs.filter((j) => !j.file), article = await lookUp("en.wikipedia.org", named.map((j) => j.wiki), { redirects: "1", prop: "pageimages|description", piprop: "name", pilimit: "50", pilicense: "any" });
+for (const j of named) {
+  const p = article(j.wiki); j.file = p?.pageimage;
+  if (!p || p.missing || !/football|soccer|club|coach|manager/i.test(p.description || "")) console.log(`check ${j.n}: "${p && !p.missing ? p.description : "no such article"}"`);
 }
-for (const part of chunks(jobs.filter((j) => j.file), 40)) {
-  const q = (await api("commons.wikimedia.org", { action: "query", titles: part.map((j) => "File:" + j.file).join("|"), prop: "imageinfo", iiprop: "url|extmetadata|size" })).query;
-  const pages = new Map(q.pages.map((p) => [p.title, p]));
-  for (const j of part) j.info = pages.get(follow(q, "File:" + j.file))?.imageinfo?.[0];
-}
+const found = jobs.filter((j) => j.file), onCommons = await lookUp("commons.wikimedia.org", found.map((j) => "File:" + j.file), { prop: "imageinfo", iiprop: "url|extmetadata|size" });
+for (const j of found) j.info = onCommons("File:" + j.file)?.imageinfo?.[0];
 for (const j of jobs) {
   const m = j.info?.extmetadata, licence = text(m?.LicenseShortName?.value);
-  if (!j.info || !/^(CC BY|CC0|Public domain|PD|GODL|No restrictions|Attribution)/i.test(licence)) { console.log(`none for ${j.n} (${j.kind}): ${!j.file ? "no picture" : !j.info ? j.file + " isn't on Commons" : licence}`); continue; }
+  if (!j.info || !/^(CC BY|CC0|Public domain|PD|GODL|No restrictions|OGL|Attribution)/i.test(licence)) { console.log(`none for ${j.n} (${j.kind}): ${!j.file ? "no picture" : !j.info ? j.file + " isn't on Commons" : licence}`); continue; }
   fs.mkdirSync(path.join(raw, j.kind), { recursive: true });
   const f = path.join(raw, j.kind, slug(j.n) + ".img");
-  try { await get(j.info.url, f + ".part"); fs.renameSync(f + ".part", f); } catch { console.log("couldn't fetch", j.n); continue; }
-  credits[slug(j.n) + (j.kind === "crests" ? "-crest" : "")] = { n: j.n + (j.kind === "crests" ? " (crest)" : ""), by: text(m.Artist?.value).slice(0, 80) || "Unknown", licence, page: j.info.descriptionurl };
+  try { await get(small(j.info), f + ".part"); fs.renameSync(f + ".part", f); } catch { console.log("couldn't fetch", j.n); continue; }
+  credits[slug(j.n) + (j.kind === "crests" ? "-crest" : "")] = { n: j.n + (j.kind === "crests" ? " (crest)" : ""), by: text(m.Artist?.value).slice(0, 80) || "Unknown", licence, page: j.info.descriptionurl.replace(/^\/\//, "https://") };
   fs.writeFileSync(creditsFile, JSON.stringify(Object.fromEntries(Object.entries(credits).sort()), null, 1) + "\n");
 }
