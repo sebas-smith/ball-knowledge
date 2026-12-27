@@ -4,7 +4,7 @@
 //   tools/content/facts.mjs    single questions
 //   tools/content/laws.mjs, playing.mjs, quiz.mjs    the same and the other kinds: true or false, pick all, order, match, slide
 //   tools/content/pictures.mjs    who and what has a picture; tools/pictures.mjs fetches them into images/
-//   tools/content/players.mjs    the profiles in Players
+//   tools/content/players.mjs    the profiles in Players; quiz.js turns them into questions
 //   tools/content/formations.mjs    the boards and pages in Tactics, and the questions about them
 // Writes data/data.js (the cards, in the order they are taught), data/players.js, data/tactics.js and sw-assets.js (the files kept for offline use,
 // with a version that changes whenever any of them does), and stamps that version into sw.js.
@@ -23,6 +23,7 @@ import * as I from "./content/pictures.mjs";
 import * as S from "./content/players.mjs";
 import * as B from "./content/formations.mjs";
 import { norm } from "../text.js";
+import { clubCard, careerCard } from "../quiz.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 // Two halves: what makes you a better player, and general knowledge.
@@ -39,7 +40,8 @@ const decks = [
   { id: "europe", p: "quiz", n: "Champions League" },
   { id: "premier", p: "quiz", n: "Premier League" },
   { id: "nations", p: "quiz", n: "National teams" },
-  { id: "people", p: "quiz", n: "Players and managers" },
+  { id: "players", p: "quiz", n: "Know the players" },
+  { id: "people", p: "quiz", n: "Nicknames and managers" },
   { id: "clubs", p: "quiz", n: "Clubs" },
   { id: "moments", p: "quiz", n: "Moments and history" },
   { id: "words", p: "quiz", n: "Football words" },
@@ -193,11 +195,41 @@ for (const [n, code] of Object.entries(I.nations)) { const f = shot(`flags/${cod
 for (const [n, c] of Object.entries(I.clubs)) { const f = shot(`crests/${slug(n)}.webp`); pics[n] = f ? { f, k: "crest" } : { k: "club", c }; }
 const credits = JSON.parse(fs.readFileSync(path.join(root, "tools/picture-credits.json"), "utf8"));
 for (const [n] of I.people) { const f = shot(`people/${slug(n)}.webp`); if (f && credits[slug(n)]) pics[n] = { f, k: "face" }; }
+// ---- The profiles in Players ----
+const fail = (m) => { throw new Error(m); };
+const videos = new Map(S.videos.trim().split("\n").map((l) => { const [id, ...rest] = l.split("|"); return [id, rest]; }));
+const POS = { G: "Goalkeepers", D: "Defenders", M: "Midfielders", F: "Forwards" }, thisYear = +S.asOf.slice(0, 4), born = new Set(), LEVEL = new Map(I.people.map((p) => [p[0], p[1]]));
+const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, ...r }) => {
+  const bad = (m) => fail(`players.mjs, ${r.n}: ${m}`), day = (t) => /^\d{4}-\d\d-\d\d$/.test(t) && new Date(t).toISOString().startsWith(t);
+  if (born.has(slug(r.n))) bad("is there twice"); born.add(slug(r.n));
+  if (!day(r.b) || (r.d && !day(r.d))) bad("a date is wrong");
+  if (g === "kid" && new Date(S.asOf) - new Date(r.b) >= 22 * 365.25 * 86400e3) bad("is over 21, so no wonderkid");
+  if (!(r.h > 1.5 && r.h < 2.1)) bad("height");
+  if (!pics[r.c]?.f) bad(`no flag for ${r.c}`);
+  if (!POS[p[0]] || p[1] !== " ") bad("position");
+  if (r.good.length < 3) bad("fewer than three strengths");
+  const jobs = job.map((t) => /^(\d{4}|\d{4}–(?:\d{4})?|–\d{4}) ([^()]+?)(?: \((.+)\))?$/.exec(t)?.slice(1).map((x) => x || "") || bad(`can't read "${t}"`));
+  for (const [y] of jobs) if (y.match(/\d{4}/g).some((x, i, l) => +x > thisYear || x < l[0])) bad(`years ${y}`);
+  const teams = caps.map((t) => /^(?:(\D+) )?(\d{4}) (?:(\d{4}) )?(\d+) (\d+)$/.exec(t)?.slice(1).map((x, i) => (i === 0 ? x || r.c : +x || 0)) || bad(`can't read "${t}"`));
+  if (LEVEL.get(r.n) == null) bad("not in pictures.mjs");
+  const film = videos.get(v); if (!film) bad("no such video in the list"); videos.delete(v);
+  return { id: slug(r.n), g, lv: LEVEL.get(r.n), ...r, p: p.slice(2), pos: p[0], job: jobs, caps: teams, v: [v, ...film] };
+}));
+if (videos.size) fail(`players.mjs: nobody uses these videos: ${[...videos.keys()]}`);
+
 // "Who is this?" for everyone well known enough to be worth recognising. The wrong answers are of the same sort.
 for (const [n, lv, sort] of I.people) {
   if (!lv || !pics[n]) continue;
   const rest = I.people.filter((p) => p[0] !== n && p[2] === sort), w = [...rest.filter((p) => p[1] === lv), ...rest.filter((p) => p[1] !== lv)].map((p) => p[0]);
-  add({ id: `who_${slug(n)}`, d: "people", lv, g: `who_${slug(n)}`, q: "Who is this?", a: n, w: w.slice(0, 12), p: 1, face: n, x: I.about[n] || "" });
+  const p = profiles.find((x) => x.n === n);
+  add({ id: `who_${slug(n)}`, d: p ? "players" : "people", lv, g: `who_${slug(n)}`, q: "Who is this?", a: n, w: w.slice(0, 12), p: 1, face: n, x: I.about[n] || p?.why || "" });
+}
+// Then his club, for the better known and the wonderkids, and his career, for the best known. Never on the same day (g).
+for (const p of profiles) {
+  const id = slug(p.n), more = { d: "players", lv: Math.min(3, p.lv + 1), g: `who_${id}`, after: `who_${id}` }, club = clubCard(p, profiles), career = careerCard(p, profiles);
+  if (!p.lv || !pics[p.n]) continue;
+  if (club && club.w.length > 2 && (p.lv < 3 || p.g === "kid")) add({ id: `pc_${id}`, ...more, ...club });
+  if (career && p.lv === 1) add({ id: `pj_${id}`, ...more, ...career, p: 1 });
 }
 
 // ---- What can be typed ----
@@ -230,7 +262,7 @@ for (const c of cards) {
 }
 
 // ---- Checks ----
-const ids = new Set(), fail = (m) => { throw new Error(m); };
+const ids = new Set();
 for (const c of cards) {
   if (ids.has(c.id)) fail(`Two cards are called ${c.id}`);
   ids.add(c.id);
@@ -258,7 +290,7 @@ const lines = parts.map((part) => {
       const year = (c) => +(/_(\d{4})/.exec(c.id)?.[1] || 0);
       const sets = {};
       // Every kind of question is spread over the topic too, so no day is all of one sort.
-      for (const c of mine) (sets[c.face ? "face" : c.k || (year(c) ? c.id.replace(/\d{4}/, "") : "rest")] ||= []).push(c);
+      for (const c of mine) (sets[c.d === "players" ? c.id.slice(0, 3) : c.face ? "face" : c.k || (year(c) ? c.id.replace(/\d{4}/, "") : "rest")] ||= []).push(c);
       mine = Object.values(sets).map((l) => l.sort((a, b) => year(b) - year(a))).flatMap((l) => l.map((c, i) => [(i + 0.5) / l.length, c])).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       mine.forEach((c, i) => slots.push([(i + (k + 1) / (own.length + 1)) / mine.length, c]));
     });
@@ -278,24 +310,6 @@ fs.mkdirSync(path.join(root, "data"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/data.js"), "// Written by tools/build.mjs: don't edit by hand.\nexport default " + JSON.stringify({ parts, decks, pics, cards: order }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
 
 // ---- Players ----
-const videos = new Map(S.videos.trim().split("\n").map((l) => { const [id, ...rest] = l.split("|"); return [id, rest]; }));
-const POS = { G: "Goalkeepers", D: "Defenders", M: "Midfielders", F: "Forwards" }, thisYear = +S.asOf.slice(0, 4), born = new Set();
-const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, ...r }) => {
-  const bad = (m) => fail(`players.mjs, ${r.n}: ${m}`), day = (t) => /^\d{4}-\d\d-\d\d$/.test(t) && new Date(t).toISOString().startsWith(t);
-  if (born.has(slug(r.n))) bad("is there twice"); born.add(slug(r.n));
-  if (!day(r.b) || (r.d && !day(r.d))) bad("a date is wrong");
-  if (g === "kid" && new Date(S.asOf) - new Date(r.b) >= 22 * 365.25 * 86400e3) bad("is over 21, so no wonderkid");
-  if (!(r.h > 1.5 && r.h < 2.1)) bad("height");
-  if (!pics[r.c]?.f) bad(`no flag for ${r.c}`);
-  if (!POS[p[0]] || p[1] !== " ") bad("position");
-  if (r.good.length < 3) bad("fewer than three strengths");
-  const jobs = job.map((t) => /^(\d{4}|\d{4}–(?:\d{4})?|–\d{4}) ([^()]+?)(?: \((.+)\))?$/.exec(t)?.slice(1).map((x) => x || "") || bad(`can't read "${t}"`));
-  for (const [y] of jobs) if (y.match(/\d{4}/g).some((x, i, l) => +x > thisYear || x < l[0])) bad(`years ${y}`);
-  const teams = caps.map((t) => /^(?:(\D+) )?(\d{4}) (?:(\d{4}) )?(\d+) (\d+)$/.exec(t)?.slice(1).map((x, i) => (i === 0 ? x || r.c : +x || 0)) || bad(`can't read "${t}"`));
-  const film = videos.get(v); if (!film) bad("no such video in the list"); videos.delete(v);
-  return { id: slug(r.n), g, ...r, p: p.slice(2), pos: p[0], job: jobs, caps: teams, v: [v, ...film] };
-}));
-if (videos.size) fail(`players.mjs: nobody uses these videos: ${[...videos.keys()]}`);
 fs.writeFileSync(path.join(root, "data/players.js"), "// Written by tools/build.mjs from tools/content/players.mjs: don't edit by hand.\nexport default " + JSON.stringify({ asOf: S.asOf, groups: S.groups, pos: POS, list: profiles }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
 
 // ---- Tactics ----
@@ -316,7 +330,7 @@ fs.writeFileSync(path.join(root, "data/tactics.js"), "// Written by tools/build.
 // Who took each photo that is used, for Settings.
 fs.writeFileSync(path.join(root, "data/credits.js"), "// Written by tools/build.mjs from tools/picture-credits.json.\nexport default " + JSON.stringify(Object.entries(credits)
   .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
-const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "data/data.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
+const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "quiz.js", "config.js", "data/data.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
   "fonts/bricolage-grotesque.woff2", "fonts/instrument-sans.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const pictures = Object.values(pics).map((p) => p.f).filter(Boolean);
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");

@@ -1,6 +1,7 @@
 // The page: Today, the session, Progress, Tactics, Players and Settings. The rules live in core.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
+import { question } from "./quiz.js";
 import tactics from "./data/tactics.js";
 const { cards, decks, parts, pics, byId } = core;
 
@@ -85,8 +86,8 @@ function span(ms) {
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
-const playing = () => view === "learn" || view === "extra", asked = new Set();
+const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, test: viewLearn, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
+const playing = () => ["learn", "extra", "test"].includes(view), asked = new Set();
 // Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
 const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
 const part = () => { let p = ""; try { p = localStorage["ball-part"] || ""; } catch {} return halves().length > 1 && halves().some((x) => x.id === p) ? p : ""; };
@@ -105,7 +106,9 @@ function route() {
   const [v, a = ""] = location.hash.slice(1).split("/");
   if (v !== "players") playersAt = 0; if (v !== "tactics" && v !== "extra") tacticsAt = 0;
   view = v === "library" ? "progress" : VIEWS[v] ? v : "today"; arg = a;
-  session = !playing() ? null : session && session.extra === (view === "extra") && session.about === a ? session : { extra: view === "extra", about: a, set: view === "extra" && a ? quizOf(a) : null, part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
+  // Test me (view "test"): a is whom about. In extra time a is one topic or formation (set).
+  const test = view === "test" ? (["legend", "now", "kid"].includes(a) ? a : "all") : "";
+  session = !playing() ? null : session && session.view === view && session.about === a ? session : { view, extra: view !== "learn", test, seen: [], about: a, set: view === "extra" && a ? quizOf(a) : null, part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
   if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
   render(); scrollTo(0, arg ? 0 : view === "players" ? playersAt : view === "tactics" ? tacticsAt : 0);
@@ -196,10 +199,11 @@ function installHint() {
 function viewLearn() {
   const now = Date.now();
   if (!session.cur) {
-    const id = session.extra ? nextExtra(now) : core.pick(store, now, session.ahead, session.last, session.part);
-    if (!id) return viewRest(now);
-    const card = byId.get(id);
-    session.cur = { id, card, fresh: !store.cards[id], how: core.format(store, card), phase: "ask", first: true };
+    if (session.test && !players) { getPlayers(); return [extraBar(), el("p", "quiet", "Getting the players…")]; }
+    const card = session.test ? nextTest() : byId.get(session.extra ? nextExtra(now) : core.pick(store, now, session.ahead, session.last, session.part));
+    if (!card) return viewRest(now);
+    const id = card.id;
+    session.cur = { id, card, fresh: !session.test && !store.cards[id], how: card.how || core.format(store, card), phase: "ask", first: true };
     SETUP[session.cur.how]?.(session.cur, card);
   }
   const cur = session.cur, q = session.extra ? null : core.today(store, now, session.part), done = cur.phase === "done", first = cur.first;
@@ -214,9 +218,18 @@ function nextExtra(now) {
   if (id) asked.add(id);
   return id;
 }
+// Test me: made on the spot from the profiles (quiz.js), with the misses coming round again in the same way. A face is
+// sometimes spelt or typed: for that it borrows the timed card about the same player.
+function nextTest() {
+  const i = session.repeat ? -1 : session.again.findIndex((x) => x.at <= session.done);
+  session.repeat = i >= 0; if (i >= 0) return session.again.splice(i, 1)[0].card;   // never two old ones in a row
+  const c = question(players.list, session.test, session.seen, (p) => !!pics[p.n]), full = c?.name && byId.get("who_" + c.who);
+  if (full && store.meta.how !== "tap" && (store.meta.how === "type" || Math.random() < 0.3)) return { ...full, x: c.x, how: full.tl && Math.random() < 0.5 && store.meta.how !== "type" ? "tiles" : "type" };
+  return c;
+}
 function extraBar() {
-  const close = link("closex", icon(CROSS), session.set ? leaveQuiz() : "#today"); close.setAttribute("aria-label", "Stop playing");
-  return el("div", "bartop", close, el("b", "extra", session.set ? quizName() : "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
+  const close = link("closex", icon(CROSS), session.test ? "#players" : session.set ? leaveQuiz() : "#today"); close.setAttribute("aria-label", "Stop playing");
+  return el("div", "bartop", close, el("b", "extra", session.test ? "Test me" : session.set ? quizName() : "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
 }
 function topBar(left) {
   const close = link("closex", icon(CROSS), "#today"), fill = el("i"), all = session.done + left;
@@ -230,16 +243,18 @@ function stage(cur, now) {
   const c = cur.card, done = cur.phase === "done", mid = el("div", "mid");
   let head = el("p", "eyebrow", cur.fresh && !session.extra ? `New · ${deckOf(c).n}` : deckOf(c).n);
   if (done) {
-    const r = store.cards[cur.id], back = session.extra ? (cur.ok ? "" : "back in a few questions") : r.s === 2 ? `next in ${span(r.d - now)}` : "back in 10 minutes";
+    const r = store.cards[cur.id], back = session.extra ? (cur.ok ? "" : "back soon") : r.s === 2 ? `next in ${span(r.d - now)}` : "back in 10 minutes";
     head = el("p", "eyebrow verdict " + (cur.ok ? "good" : cur.fresh ? "new" : "bad"), cur.ok ? icon(TICK) : el("i", "rc"),
       cur.ok ? "Correct" : cur.fresh ? "One to learn" : "Not this time", el("small", null, back));
     head.setAttribute("role", "status");
   }
   // Before the answer, who or what the question names, but never the answer. After it, the answer.
-  const asked = c.face ? [c.face] : core.named(c.q, c).filter((n) => !core.named(c.a, c).includes(n)), answer = done && !["multi", "order", "match"].includes(c.k) ? core.named(c.a, c) : [], show = answer.length ? answer : asked;
+  const asked = c.face ? [c.face] : c.path ? [] : core.named(c.q, c).filter((n) => !core.named(c.a, c).includes(n)), answer = done && !["multi", "order", "match"].includes(c.k) ? core.named(c.a, c) : [], show = c.face ? asked : answer.length ? answer : asked;
   if (c.b) mid.append(board(c.b[0], c.b[1], { lit: c.b[2] }));
-  else if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
+  else if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : "") + (c.close && !done ? " close" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
   if (c.big) mid.append(el("p", "ques", c.q.replace(/: .*/, "?")), el("h1", "bigword" + (done ? " word" : ""), c.big));
+  else if (c.path) mid.append(el("h1", "ques", c.q.replace(/: .*/, "?")), !done && el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, n)))) || "");
+  else if (c.clues) mid.append(el("h1", "ques", c.q), !done && el("ol", "clues", c.clues.slice(0, cur.shown).map((t) => el("li", null, t))) || "");
   else mid.append(el("h1", "ques" + (c.q.length > 75 ? " long" : ""), c.q));
   if (!done && ASK[cur.how]) mid.append(el("p", "howto", ASK[cur.how]));
   if (done && ["type", "tiles", "num", "tf"].includes(cur.how)) {
@@ -264,6 +279,7 @@ const explain = (x) => { const [why, more] = x.split("\n"); return [el("p", "fac
 const SETUP = {
   pick(cur, c) { cur.opts = core.choices(c); },
   out(cur, c) { cur.opts = core.choices(c); cur.gone = []; },
+  clues(cur, c) { cur.opts = core.choices(c); cur.shown = 1; },
   tf(cur) { cur.opts = ["True", "False"]; },
   multi(cur, c) { cur.opts = core.shuffle([...c.r, ...c.w]); cur.chosen = []; },
   order(cur, c) { do cur.opts = core.shuffle(c.r); while (core.right.order(c, cur.opts)); cur.placed = []; },
@@ -271,8 +287,8 @@ const SETUP = {
   num(cur, c) { cur.value = core.start(c); },
   tiles(cur, c) { cur.bank = core.letters(c); cur.used = []; },
 };
-const BODY = { pick: options, out: options, tf: options, multi: multiBody, order: orderBody, match: matchBody, num: numBody, tiles: tilesBody };
-const FOOT = { multi: footCheck, order: footCheck, match: footCheck, num: footCheck };
+const BODY = { pick: options, out: options, tf: options, clues: options, multi: multiBody, order: orderBody, match: matchBody, num: numBody, tiles: tilesBody };
+const FOOT = { multi: footCheck, order: footCheck, match: footCheck, num: footCheck, clues: footClues };
 function redo(cur) {
   const old = $("main").querySelector(".body"), at = [...old.querySelectorAll("button")].indexOf(document.activeElement), next = BODY[cur.how](cur), foot = $("main").querySelector(".foot");
   old.replaceWith(next); if (FOOT[cur.how]) foot.replaceWith(FOOT[cur.how](cur));
@@ -283,8 +299,8 @@ function verdict(b, kind, text) { b.disabled = true; if (!kind) return; b.classL
 function options(cur) {
   const c = cur.card, done = cur.phase === "done", long = cur.opts.some((o) => o.length > 34);
   // Pictures beside the answers when all have one. Not for a face to name, nor for nicknames: colours give those away.
-  const show = !c.face && !/^(cl|na)_(?!\d)/.test(c.id) && cur.how !== "tf" ? cur.opts.map((o) => pictured(o, c)) : [], all = show.length > 0 && show.every((x) => x.length > 0), faces = all && show.every((x) => x.length === 1 && pics[x[0]].k === "face");
-  return el("div", `opts body${c.b && cur.how !== "tf" ? cur.opts.every((o) => o.length < 16) ? " short" : " beside" : ""}${faces ? " faces" : ""}${c.face ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
+  const show = (!c.face || c.show) && !c.clues && !/^(cl|na)_(?!\d)/.test(c.id) && cur.how !== "tf" ? cur.opts.map((o) => pictured(o, c)) : [], all = show.length > 0 && show.every((x) => x.length > 0), faces = all && show.every((x) => x.length === 1 && pics[x[0]].k === "face");
+  return el("div", `opts body${c.b && cur.how !== "tf" ? cur.opts.every((o) => o.length < 16) ? " short" : " beside" : ""}${faces ? " faces" : ""}${c.face || c.clues ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
     const right = o === c.a, b = button("opt" + (long ? " longer" : "") + (all ? " with" : ""), [all && el("span", "pics", show[i].map((n) => picture(n))), el("span", null, o)], () => {
       if (cur.how !== "out") return mark(cur, right, { chose: o });
       if (right) return mark(cur, false, { chose: null });
@@ -382,6 +398,11 @@ function footCheck(cur) {
   check.disabled = !ready;
   return el("div", "foot", el("div", "pair", button("btn", "Don't know", () => mark(cur, false, {})), check));
 }
+// Who am I: one clue to start with, and the next for the asking.
+function footClues(cur) {
+  const more = button("btn", "Another clue", () => { cur.shown++; render(); const s = $("main").querySelector(".stage"); s.scrollTop = s.scrollHeight; }); more.disabled = cur.shown >= cur.card.clues.length;
+  return el("div", "foot", el("div", "pair", button("btn", "Don't know", () => mark(cur, false, {})), more));
+}
 function footAsk(cur) {
   if (cur.how !== "type") return el("div", "foot", button("btn", "Don't know", () => mark(cur, false, {})));
   const form = el("form", "foot"), input = el("input"), hint = el("p", "hint", cur.hint || "");
@@ -418,7 +439,7 @@ function mark(cur, ok, extra) {
   const now = Date.now();
   if (session.extra) {
     Object.assign(cur, extra, { ok, phase: "done" }); session.done++;
-    if (ok) session.good++; else { session.again.push({ id: cur.id, at: session.done + 5 }); navigator.vibrate?.(40); }
+    if (ok) session.good++; else { session.again.push({ id: cur.id, card: cur.card, at: session.done + 5 }); navigator.vibrate?.(40); }
     render(); return;
   }
   Object.assign(cur, extra, { ok, phase: "done", at: now, before: core.answer(store, cur.id, ok, now) });
@@ -450,7 +471,7 @@ addEventListener("keydown", (e) => {
 
 // ---- Progress: how it is going, and every question by topic ----
 let find = "";
-const rowOf = (c) => { const b = button("rowb", [el("span", null, c.q), el("b", null, c.a), el("i", "dot " + core.standing(store.cards[c.id]))], () => showCard(c)); return b; };
+const rowOf = (c) => { const b = button("rowb", [el("span", null, c.face && c.face !== c.a ? `${c.q} (${c.face})` : c.q), el("b", null, c.a), el("i", "dot " + core.standing(store.cards[c.id]))], () => showCard(c)); return b; };
 function viewProgress() {
   const now = Date.now(), deck = decks.find((d) => d.id === arg);
   if (deck) {
@@ -583,23 +604,26 @@ const flagOf = (c) => { const i = el("img", "flaglet"); i.src = pics[c].f; i.alt
 const longDate = (t) => new Date(t + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 function age(from, to = core.dayKey(Date.now())) { const [a, b] = [from, to].map((t) => t.split("-").map(Number)); return b[0] - a[0] - (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2]) ? 1 : 0); }
 function feet(m) { const inches = Math.round(m / 0.0254); return `${Math.floor(inches / 12)} ft ${inches % 12}`; }
+function getPlayers() { import("./data/players.js").then((m) => { players = m.default; if (["players", "test"].includes(view)) render(); }, () => toast("The players couldn't be loaded. Try again with a connection.")); }
 function viewPlayers() {
   if (!players) {
-    import("./data/players.js").then((m) => { players = m.default; if (view === "players") render(); }, () => toast("The players couldn't be loaded. Try again with a connection."));
+    getPlayers();
     return [el("p", "quiet", "Getting the players…")];
   }
   const p = players.list.find((x) => x.id === arg);
   return p ? profile(p) : album();
 }
 function album() {
-  const input = el("input"), out = el("div", "found"), tabs = el("div", "seg which");
+  const input = el("input"), out = el("div", "found"), tabs = el("div", "seg which"), quiz = el("section", "stack testme");
   Object.assign(input, { type: "search", placeholder: "Name, club or country", value: who, autocomplete: "off" }); input.setAttribute("aria-label", "Search players by name, club or country");
   tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which players");
   const sticker = (p) => { const a = link("sticker", [face(p), el("span", null, flagOf(p.c), "\u00a0", p.n)], "#players/" + p.id); a.onclick = () => { playersAt = scrollY; }; return a; };
   const page = (name, list) => el("section", null, el("div", "between", el("h2", null, name), el("span", null, String(list.length))), el("div", "album", list.map(sticker)));
   const fill = () => {
     const q = core.norm(who).split(" ").filter(Boolean);
-    tabs.hidden = !!q.length;
+    tabs.hidden = quiz.hidden = !!q.length;
+    quiz.replaceChildren(el("h2", null, "How well do you know them?"), el("p", "quiet", "Faces, clubs, careers, clues and more, for as long as you like. It never changes what comes back in Today."),
+      el("div", "pair", link("btn", "Everyone", "#test"), link("btn go", players.groups.find((g) => g[0] === group)[1], "#test/" + group)));
     if (q.length) {
       const hits = players.list.filter((p) => { const t = core.norm([p.n, p.c, p.p, ...p.job.map((j) => j[1] + " " + j[2])].join(" ")); return q.every((w) => t.includes(w)); });
       out.replaceChildren(hits.length ? page("Found", hits) : el("p", "quiet", "Nobody here matches that."));
@@ -610,7 +634,7 @@ function album() {
   };
   input.oninput = () => { who = input.value; fill(); };
   fill();
-  return [input, tabs, out];
+  return [input, tabs, quiz, out];
 }
 function profile(p) {
   const fact = (k, v) => v && el("div", null, el("dt", null, k), el("dd", null, v));

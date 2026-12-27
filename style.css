@@ -160,7 +160,9 @@ body.learning main { height: 100%; gap: 0; }
 .done .opt.gone.right { text-decoration: none; }
 .two { grid-template-columns: 1fr 1fr; gap: 12px; } .two .opt { min-height: 84px; font: 800 1.375rem/1 var(--display); }
 /* Four faces: two by two, like stickers in an album. */
-.faces { grid-template-columns: 1fr 1fr; }
+.faces { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opt span { min-width: 0; }
+/* A photo or a list of clues needs the height, so on most phones its answers go two by two. */
+@media (max-height: 800px) { .who-is { grid-template-columns: repeat(2, minmax(0, 1fr)); } .who-is .opt { padding: 6px 10px; line-height: 1.2; font-size: 1rem; } .who-is .opt.with { gap: 8px; padding: 6px 8px; font-size: 0.9375rem; overflow-wrap: anywhere; } .done .who-is .opt.right, .done .who-is .opt.wrong { padding-right: 34px; } }
 .faces .opt.with { padding: 7px 10px 7px 7px; gap: 10px; font-size: 0.9375rem; line-height: 1.2; min-height: 84px; }
 .faces .opt svg { right: 8px; top: 8px; }
 
@@ -176,7 +178,7 @@ body.learning main { height: 100%; gap: 0; }
 .opt.missed:disabled { opacity: 1; color: var(--good); border-style: dashed; border-color: var(--good-line); }
 
 /* Match up: joined pairs share a colour. */
-.pairs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.pairs { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 .half { min-height: 54px; padding: 6px 10px; }
 .half.held { border-color: var(--ball); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ball) 35%, transparent); }
 .p0 { --p: #2f7fd6; } .p1 { --p: #b04fc4; } .p2 { --p: #d98a00; } .p3 { --p: #14938a; }
@@ -227,12 +229,17 @@ body.learning main { height: 100%; gap: 0; }
 .pic em { display: grid; place-items: center; width: 160px; height: 100px; font-size: 0.8125rem; font-style: normal; border: 1.5px dashed currentColor; border-radius: 9px; padding: 8px; }
 .pics.who { flex: 0 1 auto; } .who .face img { width: 168px; height: 200px; border-width: 6px; border-radius: 12px; }
 .done .who .face img { width: 112px; height: 134px; }
+/* Close up: the middle of the face fills the frame. */
+.close .face { width: 180px; height: 180px; overflow: hidden; border: 6px solid #fff; border-radius: 12px; transform: rotate(-2deg); } .close .pic.face img { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; transform: scale(2.3); transform-origin: 50% 36%; }
+.path, .clues { list-style: none; margin: 0; padding: 0; text-align: left; line-height: 1.35; } .path div { display: grid; grid-template-columns: 6.2em 1fr; gap: 10px; padding: 3px 0; } .path dt { text-align: right; color: var(--chalk-dim); font-variant-numeric: tabular-nums; } .path dd { margin: 0; font-weight: 650; }
+.clues { display: flex; flex-direction: column; gap: 8px; } .clues li { padding: 8px 12px; border-radius: 10px; background: rgb(0 0 0 / 0.2); }
 .opt .pics { gap: 4px; } .opt .pic.face img { width: 56px; height: 66px; border-width: 0; border-radius: 9px; transform: none; }
 .opt .pic.flag img { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); } .opt .pic.crest img { width: 36px; height: 36px; } .opt .pic.club svg { width: 31px; height: 37px; filter: none; } .opt .pic .rim { stroke: var(--line); stroke-width: 1.6; }
 .opt:disabled:not(.right, .wrong, .missed) .pic { filter: grayscale(0.7); }
 .howto { color: var(--chalk-dim); font-size: 0.9375rem; font-weight: 600; }
 html.low .pic.face img { width: 66px; height: 79px; } html.low .who .face img { width: 104px; height: 124px; } html.low .done .who .face img { width: 84px; height: 100px; } html.low .stage .pic.flag img { width: 66px; height: 44px; } html.low .stage .pic.club svg { width: 45px; height: 54px; }
 html.low .opt .pic.face img { width: 48px; height: 56px; } html.low .faces .opt.with { min-height: 70px; }
+html.low .close .face { width: 120px; height: 120px; } html.low :is(.path, .clues) { font-size: 0.875rem; } html.low .path div { padding: 1px 0; } html.low .clues { gap: 4px; } html.low .clues li { padding: 3px 8px; }
 html.short .stage .pics:not(.who) { display: none; }
 
 .foot { flex: none; display: flex; flex-direction: column; gap: 10px; }
@@ -243,6 +250,7 @@ html.short .stage .pics:not(.who) { display: none; }
 html.short .stage { padding: 8px 16px; } html.short .stage .eyebrow { min-height: 22px; } html.short .bartop { height: 44px; } html.short .play { gap: 8px; }
 html.short .ques { font-size: 1.25rem; }
 /* On a small phone, long answers leave no room for what to remember: once answered, only the ones that matter stay. */
+html.low .done .who-is .opt.right { grid-column: 1 / -1; }
 html.low .done .opt:not(.right, .wrong, .missed) { display: none; }
 html.low .many .opt { min-height: 42px; padding-block: 4px; } html.low .half { min-height: 48px; }
 html.low { --ctl: 50px; } html.low .opt { min-height: 48px; } html.low .stage { padding: 10px 16px; } html.low .fact { font-size: 1rem; } html.low .play { gap: 10px; }
