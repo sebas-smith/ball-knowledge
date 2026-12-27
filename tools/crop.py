@@ -1,7 +1,7 @@
 # Cuts what tools/pictures.mjs fetched into raw/ to size, into images/: faces 5 to 6 around the face (found with
 # OpenCV; the top of the picture if there is none), crests 160 pixels at most. Run: python3 tools/crop.py [--all]
 # Needs Pillow, cairosvg and opencv-python-headless (version 4). A crop that misses can be set by hand in tools/crops.json:
-# { "slug": [centre x, top y, width] }, each a share of the picture's own width or height.
+# { "slug": [centre x, top y, width] }, each a share of the picture's own width or height. null leaves the picture out.
 import glob, io, json, os, sys
 import cv2, numpy as np
 from PIL import Image, ImageOps
@@ -26,6 +26,7 @@ def face(im):
     return best and best[1:]
 for f in sorted(glob.glob(os.path.join(root, "raw/*/*.img"))):
     kind, name = f.split(os.sep)[-2], os.path.basename(f)[:-4]; out = os.path.join(root, "images", kind, name + ".webp")
+    if name in hand and hand[name] is None: continue
     if os.path.exists(out) and "--all" not in sys.argv: continue
     try: im = ImageOps.exif_transpose(load(f))
     except Exception: print("not a picture, removed so that it is fetched again:", name); os.remove(f); continue
