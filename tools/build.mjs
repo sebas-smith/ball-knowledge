@@ -1,15 +1,16 @@
 // Builds what the site loads. Run from the project folder:  node tools/build.mjs
-//   tools/content/tables.mjs   year-by-year winners, turned into question cards here
-//   tools/content/terms.mjs    football words: each makes a word card and a meaning card
-//   tools/content/facts.mjs    single questions
-//   tools/content/laws.mjs, playing.mjs, quiz.mjs    the same and the other kinds: true or false, pick all, order, match, slide
-//   tools/content/pictures.mjs    who and what has a picture; tools/pictures.mjs fetches them into images/
-//   tools/content/players.mjs    the profiles in Players; quiz.js turns them into questions
-//   tools/content/formations.mjs    the boards and pages in Tactics, and the questions about them
-// Writes data/data.js (the cards, in the order they are taught), data/players.js, data/tactics.js and sw-assets.js (the files kept for offline use,
-// with a version that changes whenever any of them does), and stamps that version into sw.js.
+// What Train asks:
+//   tools/content/session.mjs   the questions written for it      scenes.mjs    the match situations
+//   tools/content/tables.mjs    year-by-year winners, turned into questions here; also the tables in Learn
+//   tools/content/players.mjs, pictures.mjs    faces, clubs and careers (people.mjs), and who and what has a picture
+//   tools/content/formations.mjs    the boards and pages in Tactics, and the questions about shapes and coaches
+// What Learn shows, and what an explanation in session.mjs can borrow ("=ru_boot"):
+//   tools/content/laws.mjs, playing.mjs, facts.mjs, terms.mjs, formations.mjs
+// Writes data/data.js (the questions, in the order they are met), data/learn.js, data/players.js, data/tactics.js,
+// data/credits.js and sw-assets.js (the files kept for offline use, with a version that changes whenever any of them
+// does), and stamps that version into sw.js.
 //
-// A card's id is what a learner's progress is filed under: never change or reuse one that has been published.
+// A question's id is what a learner's progress is filed under: never change or reuse one that has been published.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -18,34 +19,28 @@ import * as W from "./content/terms.mjs";
 import * as F from "./content/facts.mjs";
 import * as L from "./content/laws.mjs";
 import * as P from "./content/playing.mjs";
-import * as Q from "./content/quiz.mjs";
 import * as I from "./content/pictures.mjs";
 import * as S from "./content/players.mjs";
 import * as B from "./content/formations.mjs";
+import * as N from "./content/session.mjs";
+import { scenes } from "./content/scenes.mjs";
 import { norm } from "../text.js";
-import { clubCard, careerCard } from "../quiz.js";
+import { clubCard, careerCard } from "./people.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-// Two halves: what makes you a better player, and general knowledge.
-const parts = [{ id: "pitch", n: "On the pitch", about: "Laws, tactics, set pieces and how to play" }, { id: "quiz", n: "General Knowledge", about: "Winners, players, clubs and moments" }];
+// Two halves, asked by turns: what makes you a better player, and knowing the game.
 const decks = [
-  { id: "rules", p: "pitch", n: "Laws of the game" },
+  { id: "laws", p: "pitch", n: "Laws" },
   { id: "tactics", p: "pitch", n: "Tactics" },
   { id: "formations", p: "pitch", n: "Formations" },
   { id: "setpieces", p: "pitch", n: "Set pieces" },
-  { id: "craft", p: "pitch", n: "Playing the game" },
-  { id: "roles", p: "pitch", n: "Positions and roles" },
-  { id: "worldcup", p: "quiz", n: "World Cup" },
-  { id: "ballondor", p: "quiz", n: "Ballon d'Or" },
-  { id: "europe", p: "quiz", n: "Champions League" },
-  { id: "premier", p: "quiz", n: "Premier League" },
-  { id: "nations", p: "quiz", n: "National teams" },
-  { id: "players", p: "quiz", n: "Know the players" },
-  { id: "people", p: "quiz", n: "Nicknames and managers" },
-  { id: "clubs", p: "quiz", n: "Clubs" },
-  { id: "moments", p: "quiz", n: "Moments and history" },
-  { id: "words", p: "quiz", n: "Football words" },
+  { id: "craft", p: "pitch", n: "On the ball and off it" },
+  { id: "words", p: "pitch", n: "Football words" },
+  { id: "players", p: "game", n: "Players" },
+  { id: "winners", p: "game", n: "Winners and finals" },
+  { id: "history", p: "game", n: "Football history" },
 ];
+const fail = (m) => { throw new Error(m); };
 
 // Other ways to type an answer. Applied to every card with that answer.
 const ALIASES = {
@@ -64,94 +59,7 @@ const ALIASES = {
 // Never offered as wrong answers to each other: both could be argued for.
 const SAME = [["Germany", "West Germany"]];
 
-const cards = [];
-const add = (c) => cards.push(c);
-const level = (year, one, two) => (year >= one ? 1 : year >= two ? 2 : 3);
-// The wrong answers for a row of a table: the answers of the rows nearest to it in time.
-function near(rows, i, get, also = []) {
-  const right = get(rows[i]), out = [...also], twin = (x, y) => SAME.some((s) => s.includes(x) && s.includes(y)), bad = (x) => x === right || twin(x, right);
-  const order = rows.map((r, j) => [Math.abs(j - i), j]).sort((a, b) => a[0] - b[0]);
-  for (const [, j] of order) if (out.length < 7 && !out.includes(get(rows[j])) && !out.some((x) => twin(x, get(rows[j])))) out.push(get(rows[j]));
-  return out.filter((x) => !bad(x));
-}
-const won = (score) => (/penalties/.test(score) ? "drew " + score.replace(", then ", " and won ") : "won " + score);
-const join = (...bits) => bits.filter(Boolean).join(" ");
-
-// ---- Tables ----
-T.worldCups.forEach((r, i) => {
-  const [y, w, l, score, host, note] = r, g = "wc" + y, lv = level(y, 1994, 1966);
-  const line = y === 1950 ? "They beat Brazil 2–1 in the deciding match." : `They ${won(score)} against ${l}.`;
-  add({ id: `wc_${y}_w`, d: "worldcup", lv, g, q: `Who won the ${y} World Cup?`, a: w, w: near(T.worldCups, i, (x) => x[1], [l]), x: join(line, note) });
-  if (y !== 1950) add({ id: `wc_${y}_l`, d: "worldcup", lv: Math.min(3, lv + 1), g, after: `wc_${y}_w`, q: `Who lost the ${y} World Cup final?`, a: l, w: near(T.worldCups, i, (x) => x[2], [w]), x: `${w} ${won(score)}.` });
-  const plain = host.includes(" and ");
-  add({ id: `wc_${y}_h`, d: "worldcup", lv: Math.min(3, lv + (y >= 1998 ? 0 : 1)), g, q: plain ? `Which countries hosted the ${y} World Cup?` : `Which country hosted the ${y} World Cup?`, a: host,
-    w: plain ? (y === 2026 ? ["United States and Mexico", "Spain, Portugal and Morocco", "Canada and Mexico"] : ["Japan and China", "South Korea and China", "Australia and Japan"]) : near(T.worldCups.filter((x) => !x[4].includes(" and ")), T.worldCups.filter((x) => !x[4].includes(" and ")).indexOf(r), (x) => x[4]),
-    x: `${w} won it.`, ...(plain && { tap: 1 }) });
-});
-T.goldenBoots.forEach((r, i) => {
-  const [y, n, c, goals] = r;
-  add({ id: `gb_${y}`, d: "worldcup", lv: level(y, 2014, 1982), g: "gb" + y, q: y < 1982 ? `Who was the top scorer at the ${y} World Cup?` : `Who won the Golden Boot at the ${y} World Cup?`, a: n, w: near(T.goldenBoots, i, (x) => x[1]), p: 1,
-    x: `${goals} goals for ${c}.` + (y === 2010 ? " Villa, Sneijder and Forlán also scored five; he had more assists." : "") + (y === 2026 ? " He was the first man to win it twice." : "") });
-});
-T.goldenBalls.forEach((r, i) => {
-  const [y, n, c, note] = r;
-  add({ id: `gba_${y}`, d: "worldcup", lv: level(y, 2006, 1982), g: "gb" + y, q: `Who won the Golden Ball, for best player, at the ${y} World Cup?`, a: n, w: near(T.goldenBalls, i, (x) => x[1]), p: 1, x: join(`He played for ${c}.`, note) });
-});
-T.ballonDor.forEach((r, i) => {
-  const [y, n, club, c, note] = r;
-  add({ id: `bd_${y}`, d: "ballondor", lv: level(y, 2005, 1987), g: "bd" + y, q: `Who won the Ballon d'Or in ${y}?`, a: n, w: near(T.ballonDor, i, (x) => x[1]), p: 1, x: join(`${club} and ${c}.`, note) });
-});
-add({ id: "bd_2020", d: "ballondor", lv: 1, g: "bd2020", q: "Who won the Ballon d'Or in 2020?", a: "Nobody: it was cancelled", w: ["Robert Lewandowski", "Lionel Messi", "Neymar"], tap: 1, x: "France Football called it off because of the pandemic. Robert Lewandowski was the favourite." });
-T.ballonWomen.forEach((r, i) => {
-  const [y, n, club, c, note] = r;
-  add({ id: `bw_${y}`, d: "ballondor", lv: level(y, 2025, 2018), g: "bw" + y, q: `Who won the women's Ballon d'Or in ${y}?`, a: n, w: near(T.ballonWomen, i, (x) => x[1], ["Sam Kerr"]), p: 1, x: join(`${club} and ${c}.`, note) });
-});
-T.europeanCups.forEach((r, i) => {
-  const [y, w, score, l, city, note] = r, cup = y >= 1993 ? "Champions League" : "European Cup";
-  add({ id: `cl_${y}`, d: "europe", lv: level(y, 2008, 1992), g: "cl" + y, q: `Who won the ${cup} in ${y}?`, a: w, w: near(T.europeanCups, i, (x) => x[1], [l]), x: join(`They ${won(score)} against ${l} in ${city}.`, note) });
-});
-T.euros.forEach((r, i) => {
-  const [y, w, score, l, note] = r;
-  add({ id: `eu_${y}`, d: "nations", lv: level(y, 2004, 1984), g: "eu" + y, q: `Who won Euro ${y}?`, a: w, w: near(T.euros, i, (x) => x[1], [l]), x: join(`They ${won(score)} against ${l}.`, note) });
-});
-T.womensWorldCups.forEach((r, i) => {
-  const [y, w, score, l, note] = r;
-  add({ id: `ww_${y}`, d: "worldcup", lv: level(y, 2019, 1999), g: "ww" + y, q: `Who won the ${y} Women's World Cup?`, a: w, w: near(T.womensWorldCups, i, (x) => x[1], [l]), x: join(`They ${won(score)} against ${l}.`, note) });
-});
-T.copas.forEach((r, i) => {
-  const [y, w, score, l, note] = r;
-  add({ id: `ca_${y}`, d: "nations", lv: level(y, 2021, 2011), g: "ca" + y, q: `Who won the ${y} Copa América?`, a: w, w: near(T.copas, i, (x) => x[1], [l]), x: join(`They ${won(score)} against ${l}.`, note) });
-});
-const season = (y) => `${y - 1}–${String(y).slice(2)}`.replace("1999–00", "1999–2000");
-T.premierLeague.forEach((r, i) => {
-  const [y, w, l, note] = r;
-  add({ id: `pl_${y}`, d: "premier", lv: level(y, 2012, 2000), g: "pl" + y, q: `Who won the Premier League in ${season(y)}?`, a: w, w: near(T.premierLeague, i, (x) => x[1], [l]), x: join(`${l} came second.`, note) });
-});
-T.plBoots.forEach((r, i) => {
-  const [y, n, club, goals] = r;
-  add({ id: `pb_${y}`, d: "premier", lv: level(y, 2018, 2004), g: "pb" + y, q: `Who was the Premier League's top scorer in ${season(y)}?`, a: n, w: near(T.plBoots, i, (x) => x[1]), p: 1, x: `${goals} goals for ${club}.` });
-});
-
-// ---- Words ----
-const HOME = { positions: "roles", tactics: "tactics", words: "words", skills: "words" };
-for (const [kind, list] of Object.entries({ positions: W.positions, words: W.words, skills: W.skills, tactics: W.tactics })) {
-  for (const [id, lv, word, def, note, o = {}] of list) {
-    const clash = new Set([id, ...(o.not || [])]);
-    const pool = list.filter((x) => !clash.has(x[0]) && !(x[5]?.not || []).includes(id));
-    add({ id: `t_${id}_d`, d: HOME[kind], lv, g: "t" + id, q: kind === "positions" ? `What is this role: ${word}?` : `What does this mean: ${word}?`, a: def, w: pool.map((x) => x[3]), tap: 1, x: note, big: word });
-    add({ id: `t_${id}_w`, d: HOME[kind], lv, g: "t" + id, after: `t_${id}_d`, q: `Which word is this? ${def}.`, a: word, w: pool.map((x) => x[2]), alt: o.alt, x: note });
-  }
-}
-
-// ---- Single questions ----
-for (const [deck, list] of [["moments", F.moments], ["people", F.people], ["clubs", F.clubs], ["nations", F.nations], ["rules", F.rules]]) {
-  const short = deck.slice(0, 2);
-  for (const [id, lv, q, a, w, x, o = {}] of list) add({ id: `${short}_${id}`, d: deck, lv, g: o.g || `${short}_${id}`, q, a, w, x, ...(o.tap && { tap: 1 }), alt: o.alt });
-}
-for (const [id, lv, q, a, w, x, o = {}] of F.history) add({ id: `ru_${id}`, d: "moments", lv, g: o.g || `ru_${id}`, q, a, w, x, ...(o.tap && { tap: 1 }), alt: o.alt });
-
-// ---- The other kinds ----
-// k says which: tf, multi, order, match or num. None of them is ever typed. `a` is the answer in words, for Progress.
+// ---- The library: what was written and checked first. Learn shows it, and session.mjs borrows its explanations ----
 const KINDS = {
   pick: ([q, a, w, x, o = {}]) => ({ q, a, w, x, ...(!o.type && { tap: 1 }), alt: o.alt, o }),
   tf: ([q, yes, x, o]) => ({ k: "tf", q, a: yes ? "True" : "False", w: [yes ? "False" : "True"], x, o }),
@@ -160,29 +68,101 @@ const KINDS = {
   match: ([q, m, x, o]) => ({ k: "match", q, a: m.map((p) => p.join(": ")).join("; "), m, w: [], x, o }),
   num: ([q, v, n, x, o]) => ({ k: "num", q, a: n.say, v, n: { lo: n.lo, hi: n.hi, st: n.st, ...(n.unit && { u: n.unit }), ...(n.tol && { tol: n.tol }) }, w: [], x, o }),
 };
-const SHORT = { rules: "ru", tactics: "ta", setpieces: "sp", craft: "cr", formations: "fo" };
-function put(d, kind, [id, lv, ...rest]) {
-  const { o = {}, ...c } = KINDS[kind](rest), full = `${SHORT[d] || d.slice(0, 2)}_${id}`;
-  add({ id: full, d, lv, g: o.g || full, ...c, ...(c.k && { tap: 1 }), ...(o.gs && { gs: o.gs }), ...(o.b && { b: o.b }) });
+const library = new Map(), keep = (id, c) => { if (library.has(id)) fail(`the library has two of ${id}`); library.set(id, c); };
+for (const [d, set] of [["ru", L], ["ta", P.tactics], ["sp", P.setpieces], ["cr", P.craft], ["fo", B.questions]])
+  for (const kind of Object.keys(KINDS)) for (const [id, lv, ...rest] of set[kind] || []) keep(`${d}_${id}`, { lv, ...KINDS[kind](rest) });
+for (const [d, list] of [["mo", F.moments], ["pe", F.people], ["cl", F.clubs], ["na", F.nations], ["ru", F.rules], ["ru", F.history]])
+  for (const [id, lv, q, a, , x] of list) keep(`${d}_${id}`, { lv, q, a, x });
+for (const list of [W.positions, W.words, W.skills, W.tactics]) for (const [id, lv, word, def, note] of list) keep(`t_${id}_d`, { lv, q: word, a: def, x: note });
+
+// ---- The questions ----
+const cards = [];
+const add = (c) => cards.push(c);
+const join = (...bits) => bits.filter(Boolean).join(" ");
+// Written by hand. One that borrows an explanation shares a group with every other that borrows the same.
+const borrow = (id, x) => { if (!x.startsWith("=")) return { g: id, x }; const from = library.get(x.slice(1)); if (!from?.x) fail(`${id}: nothing to borrow at ${x}`); return { g: x.slice(1), x: from.x }; };
+for (const d of ["laws", "tactics", "setpieces", "craft", "formations", "history"]) for (const [kind, rows] of Object.entries(N[d])) for (const row of rows) {
+  const about = d === "formations" ? row.at(-1) : "", [id, lv, ...rest] = about ? row.slice(0, -1) : row, { o, ...c } = KINDS[kind](rest), { g, x } = borrow(id, c.x);
+  if (about && !B.formations.some((f) => f.id === about)) fail(`${id}: no formation ${about}`);
+const person = d === "history" && !c.k && /^(Who|Which (coach|player|midfielder|left winger|number 10)|With which teammate)/.test(c.q) && !/ and /.test(c.q);   // these can be typed later on
+  add({ id, d, lv, g, ...(about && { gs: ["f_" + about] }), ...c, x, tap: person ? 0 : 1, ...(person && { p: 1 }) });
 }
-for (const [d, set] of [["rules", L], ["tactics", P.tactics], ["setpieces", P.setpieces], ["craft", P.craft]])
-  for (const kind of Object.keys(KINDS)) for (const row of set[kind] || []) put(d, kind, row);
-for (const kind of ["tf", "multi", "order", "match", "num"]) for (const [d, ...row] of Q[kind]) put(d, kind, row);
-// Formations. Questions about one share a group, and one that lists several shapes belongs to all of theirs.
-for (const f of B.formations) add({ id: `fo_id-${f.id}`, d: "formations", lv: f.lv, g: "f_" + f.id, q: "Which formation is this?", a: f.n, w: B.formations.filter((x) => x !== f && !f.not.includes(x.id)).map((x) => x.n), tap: 1, b: [f.id, "paper", []],
-  x: (/^\d[–\d]+$/.test(f.n) ? `Count from the back: ${f.n.split("–").join(", ").replace(/, (\d)$/, " and $1")}. ` : "") + f.about });
-for (const kind of Object.keys(KINDS)) for (const row of B.questions[kind]) {
-  const o = row.at(-1), said = kind === "pick" || kind === "tf" ? [] : [...row[3], ...(kind === "multi" ? row[4] : [])].flat();
-  const gs = B.formations.filter((f) => f.id !== o.f && said.some((t) => t === f.n || t === f.n.split(" ").at(-1) || (f.id === "diamond" && t === "Diamond"))).map((f) => "f_" + f.id);
-  put("formations", kind, [...row.slice(0, -1), { ...o, g: "f_" + o.f, ...(gs.length && { gs }) }]);
+// Match situations: `s` is the name of the board. They are asked on their own, or one every few questions.
+for (const [s, c] of Object.entries(scenes)) add({ id: `sc_${s}`, d: c.d, lv: c.lv, g: `sc_${s}`, q: c.q, a: c.a, w: c.w, x: c.x, tap: 1, s });
+// Football words: what happens, and the word for it.
+for (const [kind, list] of Object.entries(N.terms)) for (const [id, q] of Object.entries(list)) {
+  const row = W[kind].find((r) => r[0] === id) || fail(`no term ${id}`), [, lv, word, def, note, o = {}] = row;
+  add({ id: `wo_${id}`, d: "words", lv, g: `t_${id}_d`, q, a: word, w: W[kind].filter((r) => r[0] !== id && !(o.not || []).includes(r[0]) && !(r[5]?.not || []).includes(id)).map((r) => r[2]), alt: o.alt, x: `${def}. ${note}` });
 }
-// From the tables: these share a day with none of the rows they give away (gs).
-const ROW = { worldCups: "wc", goldenBoots: "gb", ballonDor: "bd", europeanCups: "cl", euros: "eu", premierLeague: "pl", plBoots: "pb" };
-for (const [d, id, lv, kind, q, table, col, list, x] of Q.years) {
-  const got = list.map((y) => { const r = T[table].find((r) => r[0] === y); if (!r) throw new Error(`${id}: no ${y} in ${table}`); return [String(y), r[col]]; });
-  if (new Set(got.map((r) => r[1])).size < got.length) throw new Error(`${id}: the same answer twice`);
-  const o = { gs: list.map((y) => ROW[table] + y) };
-  put(d, kind, kind === "match" ? [id, lv, q, got, x, o] : [id, lv, q, got.map((r) => r[1]), join(list.slice(0, -1).join(", ") + " and " + list.at(-1) + ".", x), o]);
+
+// ---- From the tables: finals told from the other side, since the winners of the best-known ones are no question ----
+// The wrong answers for a row of a table: the answers of the rows nearest to it in time.
+function near(rows, i, get, also = []) {
+  const right = get(rows[i]), out = [...also], twin = (x, y) => SAME.some((s) => s.includes(x) && s.includes(y)), bad = (x) => x === right || twin(x, right);
+  const order = rows.map((r, j) => [Math.abs(j - i), j]).sort((a, b) => a[0] - b[0]);
+  for (const [, j] of order) if (out.length < 7 && !out.includes(get(rows[j])) && !out.some((x) => twin(x, get(rows[j])))) out.push(get(rows[j]));
+  return out.filter((x) => !bad(x));
+}
+const the = (n, start) => (/^(Netherlands|United States|Soviet Union|Czech Republic)$/.test(n) ? (start ? "The " : "the ") + n : n);
+const over = (score) => (/penalties/.test(score) ? "on penalties" : score.replace(" after extra time", "") + (/extra/.test(score) ? " after extra time" : ""));
+const lv = (y, from, to) => (y >= from && y <= to ? 1 : y > to || y >= from - 24 ? 2 : 3);
+T.worldCups.forEach((r, i) => {
+  const [y, w, l, score, host, note] = r; if (y === 1950) return;
+  if (y < 2018) add({ id: `wc_${y}_w`, d: "winners", lv: lv(y, 1974, 2006), g: "wc" + y, q: `${the(l, 1)} lost the ${y} World Cup final. Who beat them?`, a: w, w: near(T.worldCups, i, (x) => x[1]).filter((x) => x !== l), x: join(`${the(w, 1)} won it ${over(score)}.`, note) });
+  add({ id: `wc_${y}_l`, d: "winners", lv: lv(y, 1974, 2010), g: "wc" + y, q: `Who did ${the(w)} beat in the ${y} World Cup final?`, a: l, w: near(T.worldCups, i, (x) => x[2], [w]).filter((x) => x !== w), x: join(`It finished ${score}.`, note) });
+});
+T.goldenBoots.forEach((r, i) => {
+  const [y, n, c, goals] = r; if (y >= 2022) return;
+  add({ id: `gb_${y}`, d: "winners", lv: lv(y, 1982, 2014), g: "gb" + y, q: `Who was top scorer at the ${y} World Cup, with ${goals} goals for ${the(c)}?`, a: n, w: near(T.goldenBoots, i, (x) => x[1]), p: 1, x: y === 2010 ? "Villa, Sneijder and Forlán also scored five. He had more assists." : "" });
+});
+T.goldenBalls.forEach((r, i) => {
+  const [y, n, c, note] = r; if (y >= 2014) return;
+  add({ id: `gba_${y}`, d: "winners", lv: lv(y, 1990, 2010), g: "gb" + y, q: `Who was named best player of the ${y} World Cup?`, a: n, w: near(T.goldenBalls, i, (x) => x[1]), p: 1, x: join(`He played for ${the(c)}.`, note) });
+});
+T.ballonDor.forEach((r, i) => {
+  const [y, n, club, c, note] = r; if (["Lionel Messi", "Cristiano Ronaldo"].includes(n) || y >= 2022) return;
+  add({ id: `bd_${y}`, d: "winners", lv: lv(y, 1988, 2018), g: "bd" + y, q: `Who won the ${y} Ballon d'Or as a ${club} player?`, a: n, w: near(T.ballonDor, i, (x) => x[1]), p: 1, x: join(`He played for ${the(c)}.`, note) });
+});
+T.ballonWomen.forEach((r, i) => {
+  const [y, n, club, c, note] = r;
+  add({ id: `bw_${y}`, d: "winners", lv: 3, g: "bw" + y, q: `Who won the women's Ballon d'Or in ${y}, playing for ${club}?`, a: n, w: near(T.ballonWomen, i, (x) => x[1], ["Sam Kerr", "Lucy Bronze"]), p: 1, x: join(`She plays for ${the(c)}.`, note) });
+});
+T.europeanCups.forEach((r, i) => {
+  const [y, w, score, l, city, note] = r, cup = y >= 1993 ? "Champions League" : "European Cup", x = join(`${w} beat ${l} ${over(score)} in ${city}.`, note);
+  if (y < 2022) add({ id: `cl_${y}`, d: "winners", lv: lv(y, 1988, 2013), g: "cl" + y, q: `${l} lost the ${y} ${cup} final in ${city}. Who beat them?`, a: w, w: near(T.europeanCups, i, (x) => x[1]).filter((x) => x !== l), x });
+  add({ id: `cl_${y}_l`, d: "winners", lv: Math.min(3, lv(y, 1988, 2019) + (y < 1988 ? 1 : 0)), g: "cl" + y, q: `Who did ${w} beat in the ${y} ${cup} final?`, a: l, w: near(T.europeanCups, i, (x) => x[3], [w]).filter((x) => x !== w), x });
+});
+T.euros.forEach((r, i) => {
+  const [y, w, score, l, note] = r;
+  add({ id: `eu_${y}`, d: "winners", lv: lv(y, 1984, 2024), g: "eu" + y, q: `Who did ${the(w)} beat in the Euro ${y} final?`, a: l, w: near(T.euros, i, (x) => x[3], [w]).filter((x) => x !== w), x: join(`They won ${over(score)}.`, note) });
+});
+T.womensWorldCups.forEach((r, i) => {
+  const [y, w, score, l, note] = r;
+  add({ id: `ww_${y}`, d: "winners", lv: 3, g: "ww" + y, q: `Who did ${the(w)} beat in the ${y} Women's World Cup final?`, a: l, w: near(T.womensWorldCups, i, (x) => x[3], [w]).filter((x) => x !== w), x: join(`They won ${over(score)}.`, note) });
+});
+T.copas.forEach((r, i) => {
+  const [y, w, score, l, note] = r;
+  add({ id: `ca_${y}`, d: "winners", lv: 2, g: "ca" + y, q: `${l} lost the ${y} Copa América final. Who beat them?`, a: w, w: near(T.copas, i, (x) => x[1], ["Colombia", "Paraguay", "Ecuador"]).filter((x) => x !== l), x: join(`They won ${over(score)}.`, note) });
+});
+const season = (y) => `${y - 1}–${String(y).slice(2)}`.replace("1999–00", "1999–2000");
+T.premierLeague.forEach((r, i) => {
+  const [y, w, l, note] = r;
+  add({ id: `pl_${y}`, d: "winners", lv: lv(y, 1995, 2016), g: "pl" + y, q: `${w} won the Premier League in ${season(y)}. Who finished second?`, a: l, w: near(T.premierLeague, i, (x) => x[2], [w]).filter((x) => x !== w), x: note || "" });
+});
+T.plBoots.forEach((r, i) => {
+  const [y, n, club, goals] = r;
+  add({ id: `pb_${y}`, d: "winners", lv: lv(y, 1997, 2015), g: "pb" + y, q: `Who was the Premier League's top scorer in ${season(y)}, with ${goals} goals for ${club}?`, a: n, w: near(T.plBoots, i, (x) => x[1]), p: 1, x: "" });
+});
+
+// ---- Shapes and coaches ----
+for (const f of B.formations) {
+  const about = { d: "formations", lv: Math.min(3, f.lv + (f.g === "old" ? 1 : 0)), tap: 1 }, others = (i) => [...new Set(B.formations.map((o) => o.becomes[i]))].filter((n) => n !== f.becomes[i] && n !== f.n), an = (n) => (/^[18]/.test(n) ? "an" : "a");
+  if (f.g !== "old") for (const [i, phase, when] of [[0, "on", "with the ball"], [1, "off", "without the ball"]]) if (f.becomes[i] !== f.n)
+    add({ id: `for_${f.id}_${phase}`, ...about, g: `f_${f.id}`, q: `This is ${an(f.n)} ${f.n} ${when}. What has it become?`, a: f.becomes[i], w: others(i), b: [f.id, phase, []], x: phase === "on" ? f.about : f.more });
+  f.used.forEach(([team, boss, when], i) => {
+    const both = (o) => o.used.some((u) => u[0] === team && u[1] === boss), w = B.formations.filter((o) => o !== f && !f.not.includes(o.id) && !both(o)).map((o) => o.n);
+    if (f.g !== "old" && !B.formations.some((o) => o !== f && both(o))) add({ id: `coach_${f.id}_${i}`, ...about, lv: 2, g: `f_${f.id}`, q: `${team} under ${boss}, ${when[0].toLowerCase() + when.slice(1)}. Which shape are they known for?`, a: f.n, w, x: f.used[i][3] });
+  });
 }
 
 // ---- Pictures ----
@@ -196,7 +176,6 @@ for (const [n, c] of Object.entries(I.clubs)) { const f = shot(`crests/${slug(n)
 const credits = JSON.parse(fs.readFileSync(path.join(root, "tools/picture-credits.json"), "utf8"));
 for (const [n] of I.people) { const f = shot(`people/${slug(n)}.webp`); if (f && credits[slug(n)]) pics[n] = { f, k: "face" }; }
 // ---- The profiles in Players ----
-const fail = (m) => { throw new Error(m); };
 const videos = new Map(S.videos.trim().split("\n").map((l) => { const [id, ...rest] = l.split("|"); return [id, rest]; }));
 const POS = { G: "Goalkeepers", D: "Defenders", M: "Midfielders", F: "Forwards" }, thisYear = +S.asOf.slice(0, 4), born = new Set(), LEVEL = new Map(I.people.map((p) => [p[0], p[1]]));
 const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, see, ...r }) => {
@@ -218,25 +197,22 @@ const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, see, ...
 }));
 if (videos.size) fail(`players.mjs: nobody uses these videos: ${[...videos.keys()]}`);
 
-// "Who is this?" for everyone well known enough to be worth recognising. The wrong answers are of the same sort.
-for (const [n, lv, sort] of I.people) {
-  if (!lv || !pics[n]) continue;
-  const rest = I.people.filter((p) => p[0] !== n && p[2] === sort), w = [...rest.filter((p) => p[1] === lv), ...rest.filter((p) => p[1] !== lv)].map((p) => p[0]);
-  const p = profiles.find((x) => x.n === n);
-  add({ id: `who_${slug(n)}`, d: p ? "players" : "people", lv, g: `who_${slug(n)}`, q: "Who is this?", a: n, w: w.slice(0, 12), p: 1, face: n, x: I.about[n] || p?.why || "" });
-}
-// Then his club, for the better known and the wonderkids, and his career, for the best known. Never on the same day (g).
-for (const p of profiles) {
-  const id = slug(p.n), more = { d: "players", lv: Math.min(3, p.lv + 1), g: `who_${id}`, after: `who_${id}` }, club = clubCard(p, profiles), career = careerCard(p, profiles);
-  if (!p.lv || !pics[p.n]) continue;
-  if (club && club.w.length > 2 && (p.lv < 3 || p.g === "kid")) add({ id: `pc_${id}`, ...more, ...club });
-  if (career && p.lv === 1) add({ id: `pj_${id}`, ...more, ...career, p: 1 });
+// "Who is this?" for everyone well known enough to be worth recognising, the ones everybody knows last of all. The wrong
+// answers are of the same sort. Then the clubs of the less obvious, and careers.
+for (const [n, known, sort] of I.people) {
+  if (!known || !pics[n]) continue;
+  const rest = I.people.filter((p) => p[0] !== n && p[2] === sort), w = [...rest.filter((p) => p[1] === known), ...rest.filter((p) => p[1] !== known)].map((p) => p[0]), p = profiles.find((x) => x.n === n);
+  if (!p) continue;
+  const id = slug(n), more = { d: "players", g: `who_${id}` }, club = clubCard(p, profiles), career = careerCard(p, profiles);
+  add({ id: `who_${id}`, ...more, lv: [3, 1, 2][known - 1], q: "Who is this?", a: n, w: w.slice(0, 12), p: 1, face: n, x: I.about[n] || p.why });
+  if (club && club.w.length > 2 && (known < 3 || p.g === "kid")) add({ id: `pc_${id}`, ...more, lv: p.g === "legend" ? 1 : 2, after: `who_${id}`, ...club });
+  if (career && known < 3) add({ id: `pj_${id}`, ...more, lv: known, ...career, p: 1 });
 }
 
 // ---- What can be typed ----
 // A person can be answered by surname, unless the surname alone is another answer's too.
 const people = new Map();
-for (const c of cards) if (c.p || ["moments", "people"].includes(c.d)) people.set(c.a, c);
+for (const c of cards) if (c.p) people.set(c.a, c);
 const PARTICLES = new Set(["van", "de", "di", "der", "del", "la", "von"]);
 function surname(n) {
   const w = n.split(" ");
@@ -245,7 +221,7 @@ function surname(n) {
   while (i > 1 && PARTICLES.has(w[i - 1].toLowerCase())) i--;
   return w.slice(i).join(" ");
 }
-const isPerson = (c) => c.p || (["moments", "people"].includes(c.d) && /^(Who|Whose|Which (player|goalkeeper|manager|coach|defender|dribbler|German|Colombian|Manchester United player|West Germany goalkeeper|Italian forward|Brazil captain|Northern Irish|Milan manager|Dynamo))/.test(c.q));
+const isPerson = (c) => c.p;
 for (const c of cards) {
   if (c.tap) { delete c.alt; continue; }
   const s = new Set([c.a, ...(c.alt || []), ...(ALIASES[c.a] || [])].map(norm));
@@ -274,44 +250,38 @@ for (const c of cards) {
   if (c.k === "match" && (new Set(c.m.map((p) => p[0])).size < c.m.length || new Set(c.m.map((p) => p[1])).size < c.m.length)) fail(`${c.id} has the same thing twice`);
   if (c.k === "num" && (c.v < c.n.lo || c.v > c.n.hi || (c.v - c.n.lo) % c.n.st)) fail(`${c.id}: the slider can't reach the answer`);
   // Yards always come with metres, in the same piece of text.
-  for (const t of [c.q, c.a, c.x, ...c.w, ...(c.r || []), ...(c.m || []).flat()]) if (((t || "").match(/\byards?\b/g) || []).length > ((t || "").match(/\d m\b|metre/g) || []).length) fail(`${c.id}: yards without metres: ${t}`);
+  for (const t of [c.q, c.a, c.x, ...c.w, ...(c.r || []), ...(c.m || []).flat()]) if (((t || "").replace(/six-yard/g, "").match(/\byards?\b/g) || []).length > ((t || "").match(/\d m\b|metre/g) || []).length) fail(`${c.id}: yards without metres: ${t}`);
   if (c.w.includes(c.a)) fail(`${c.id} offers its own answer as a wrong one`);
 }
 for (const c of cards) if (c.after && !ids.has(c.after)) fail(`${c.id} comes after ${c.after}, which doesn't exist`);
 
-// ---- The order they are taught in ----
-// Half and half: one from On the pitch, one from General Knowledge, for as long as both last. Inside a half it goes level
-// by level, with the topics mixed and each spread evenly over the level. Within a topic the newest years come first.
-const lines = parts.map((part) => {
-  const order = [], own = decks.filter((d) => d.p === part.id);
-  for (const lv of [1, 2, 3]) {
+// ---- The order they are met in ----
+// Two from the pitch for each one about the game, for as long as both last. On the pitch it goes level by level, with the
+// topics mixed and each spread evenly over the level; about the game, the topics take turns, because one is far larger.
+const lines = ["pitch", "game"].map((part) => {
+  const order = [], own = decks.filter((d) => d.p === part);
+  for (const level of [1, 2, 3]) {
     const slots = [];
     own.forEach((d, k) => {
-      let mine = cards.filter((c) => c.d === d.id && c.lv === lv);
-      const year = (c) => +(/_(\d{4})/.exec(c.id)?.[1] || 0);
       const sets = {};
-      // Every kind of question is spread over the topic too, so no day is all of one sort.
-      for (const c of mine) (sets[c.d === "players" ? c.id.slice(0, 3) : c.face ? "face" : c.k || (year(c) ? c.id.replace(/\d{4}/, "") : "rest")] ||= []).push(c);
-      mine = Object.values(sets).map((l) => l.sort((a, b) => year(b) - year(a))).flatMap((l) => l.map((c, i) => [(i + 0.5) / l.length, c])).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-      mine.forEach((c, i) => slots.push([(i + (k + 1) / (own.length + 1)) / mine.length, c]));
+      for (const c of cards) if (c.d === d.id && c.lv === level && !c.s) (sets[c.d === "players" || c.d === "winners" ? c.id.split("_")[0] + (/_l$/.test(c.id) ? "l" : "") : c.k || c.id.split("_")[0].slice(0, 3)] ||= []).push(c);
+      const mine = Object.values(sets).map((l) => l.map((c) => [crypto.createHash("sha256").update(c.id).digest("hex"), c]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1])).flatMap((l) => l.map((c, i) => [(i + 0.5) / l.length, c])).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      mine.forEach((c, i) => slots.push([part === "game" ? i + (k + 1) / (own.length + 1) : (i + (k + 1) / (own.length + 1)) / mine.length, c]));
     });
     order.push(...slots.sort((a, b) => a[0] - b[0]).map((x) => x[1]));
   }
-  // Two in every five are something other than picking from four, for as long as they last (after that, enough questions
-  // have stuck to be spelt or typed). The ones made from several years come after those that stand alone.
-  const other = order.filter((c) => c.k).sort((a, b) => a.lv - b.lv || !!a.gs - !!b.gs), rest = order.filter((c) => !c.k), out = [];
-  while (other.length || rest.length) { const from = [1, 4].includes(out.length % 5) && other.length || !rest.length ? other : rest; out.push(from.shift()); }
-  return out;
+  return order;
 });
-const order = [];
-for (let i = 0; i < Math.max(...lines.map((l) => l.length)); i++) for (const l of lines) if (l[i]) order.push(l[i]);
-if (order.length !== cards.length) fail("some cards have no place in the order");
+const order = [], [pitch, game] = lines;
+while (pitch.length || game.length) order.push(...pitch.splice(0, 2), ...game.splice(0, 1));
+order.push(...cards.filter((c) => c.s).sort((a, b) => a.lv - b.lv));
+if (order.length !== cards.length) fail("some questions have no place in the order");
 
+const write = (file, from, value, split = /\},\{"id"/g, by = '},\n{"id"') => fs.writeFileSync(path.join(root, "data", file), `// Written by tools/build.mjs${from && " from tools/content/" + from}: don't edit by hand.\nexport default ${JSON.stringify(value).replace(split, by)};\n`);
 fs.mkdirSync(path.join(root, "data"), { recursive: true });
-fs.writeFileSync(path.join(root, "data/data.js"), "// Written by tools/build.mjs: don't edit by hand.\nexport default " + JSON.stringify({ parts, decks, pics, cards: order }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
-
-// ---- Players ----
-fs.writeFileSync(path.join(root, "data/players.js"), "// Written by tools/build.mjs from tools/content/players.mjs: don't edit by hand.\nexport default " + JSON.stringify({ asOf: S.asOf, groups: S.groups, pos: POS, list: profiles }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
+const faces = Object.fromEntries(Object.entries(pics).filter(([, p]) => p.k === "face"));   // the page shows only these
+write("data.js", "", { decks, pics: faces, cards: order });
+write("players.js", "players.mjs", { asOf: S.asOf, groups: S.groups, pos: POS, list: profiles });
 
 // ---- Tactics ----
 const spots = (t, f) => { const l = t.split(" ").map((p) => p.split(",").map(Number)); if (l.length !== 11 || l.some(([x, y]) => !(x >= 5 && x <= 95 && y >= 5 && y <= 97))) fail(`formations.mjs, ${f.n}: eleven players, all on the pitch`); return l; };
@@ -320,20 +290,47 @@ const shapes = B.formations.map(({ lv, not, ...f }) => {
   f.who = f.who.split(" "); for (const k of ["paper", "on", "off"]) f[k] = spots(f[k], f);
   if (f.who.length !== 11) bad("eleven labels"); if (!f.becomes.every(adds) || (/^[\d–]+$/.test(f.n) && !adds(f.n))) bad("the numbers don't add up to ten");
   if (!B.groups.some(([g]) => g === f.g)) bad("group"); for (const x of not) if (!B.formations.some((y) => y.id === x)) bad(`no formation ${x}`);
-  if (f.jobs.some((j) => j[1].some((i) => !f.who[i]))) bad("a job for nobody"); for (const id of f.also) if (!ids.has(id)) bad(`no question ${id}`);
+  if (f.jobs.some((j) => j[1].some((i) => !f.who[i]))) bad("a job for nobody"); for (const id of f.also) if (!library.has(id)) bad(`no question ${id}`);
   for (const t of JSON.stringify(f).match(/[^"]*\b(?:yards|metres)\b[^"]*/g) || []) if (!/yards/.test(t) || !/metres/.test(t)) bad(`metres and yards together: ${t}`);
   return f;
 });
 for (const c of cards) if (c.b && (!shapes.some((f) => f.id === c.b[0]) || !["paper", "on", "off"].includes(c.b[1]) || c.b[2].some((i) => !(i >= 0 && i < 11)))) fail(`${c.id}: no such board`);
-fs.writeFileSync(path.join(root, "data/tactics.js"), "// Written by tools/build.mjs from tools/content/formations.mjs: don't edit by hand.\nexport default " + JSON.stringify({ groups: B.groups, list: shapes }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
+write("tactics.js", "formations.mjs, scenes.mjs", { groups: B.groups, list: shapes, scenes: Object.fromEntries(Object.entries(scenes).map(([k, { view, alt, p, play }]) => [k, { view, alt, p, play }])) });
+
+// ---- Match situations ----
+for (const [n, s] of Object.entries(scenes)) {
+  const at = Object.fromEntries(Object.entries(s.p).map(([k, v]) => [k, [v[1], v[2]]])), [x, y, w, h] = s.view, inside = ([a, b]) => a >= x && a <= x + w && b >= y && b <= y + h;
+  if (!s.p.ball || Object.values(s.p).filter((v) => v[0] === "you").length !== 1) fail(`scene ${n}: one ball and one of you`);
+  for (const [who, points] of s.play) { if (!at[who] || at[who].join() !== points[0].join()) fail(`scene ${n}: ${who} doesn't start where it stands`); at[who] = points.at(-1); if (points.length > 3) fail(`scene ${n}: at most three points`); }
+  for (const p of [...Object.values(s.p).map((v) => [v[1], v[2]]), ...Object.values(at)]) if (!inside(p)) fail(`scene ${n}: ${p} is outside what is shown`);
+}
+
+// ---- Learn ----
+// The laws by subject, tactics by subject, the words, and the winners. `lv` 3 in the laws is what everyone knows: left out.
+const LAWS = [
+  ["Offside", /^off-(?!pitch)|arm|goal-kick-off|step-off/], ["Handball", /hand|own-hand/], ["Penalties", /^pen-|double-touch|backheel|shoot-|dogso-box|hold-into/], ["Fouls and cards", /dogso|foul|swear|hit-|shield|adv|shirt|boot|captain|mouth|sin-bin|stay-on|var/],
+  ["Goalkeepers", /gk-|backpass|trick|eight/], ["Free kicks and dropped balls", /fk|idfk|wall|drop|ref-hit|goal-line/], ["Corners, throw-ins and goal kicks", /corner|throw|goal-kick|restarts/], ["Players, time and the ball", /./],
+];
+const plain = (c) => [c.q, c.a, c.x || ""], laws = LAWS.map(([n]) => [n, []]);
+for (const [id, c] of library) if (id.startsWith("ru_") && c.lv < 3 && !F.history.some((r) => "ru_" + r[0] === id)) laws[LAWS.findIndex((g) => g[1].test(id.slice(3)))][1].push(plain(c));
+const moves = [["Team tactics", "ta_"], ["Set pieces", "sp_"], ["On the ball and off it", "cr_"]].map(([n, p]) => [n, [...library].filter(([id, c]) => id.startsWith(p) && !["order", "match"].includes(c.k)).map(([, c]) => plain(c))]);
+const words = [["How teams play", W.tactics], ["Positions and roles", W.positions], ["Words everyone uses", W.words], ["Skills and moves", W.skills]].map(([n, l]) => [n, l.map(([, , w, def, note]) => [w, def + ".", note]).sort((a, b) => a[0].localeCompare(b[0]))]);
+const last = (l) => [...l].reverse(), score = (s) => s.replace(" after extra time", " (extra time)").replace(/^(\S+), then (\S+) on penalties$/, "$1 ($2 on penalties)");
+const winners = [
+  ["World Cup", last(T.worldCups).map(([y, w, l, s]) => [y, w, y === 1950 ? "Won the final group, ahead of Brazil" : `v ${l}, ${score(s)}`])], ["Champions League and European Cup", last(T.europeanCups).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])],
+  ["Ballon d'Or", last([...T.ballonDor, [2020, "Not given", ""]].sort((a, b) => a[0] - b[0])).map(([y, n, c]) => [y, n, c])], ["Premier League", last(T.premierLeague).map(([y, w, l]) => [season(y), w, `Ahead of ${l}`])],
+  ["Euros", last(T.euros).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])], ["Copa América, since 2011", last(T.copas).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])],
+  ["Women's World Cup", last(T.womensWorldCups).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])], ["Women's Ballon d'Or", last(T.ballonWomen).map(([y, n, c]) => [y, n, c])],
+];
+write("learn.js", "", { laws, moves, words, winners }, /\],\[/g, "],\n[");
 
 // ---- Offline list ----
 // Who took each photo that is used, for Settings.
 fs.writeFileSync(path.join(root, "data/credits.js"), "// Written by tools/build.mjs from tools/picture-credits.json.\nexport default " + JSON.stringify(Object.entries(credits)
   .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
-const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "quiz.js", "config.js", "data/data.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
-  "fonts/bricolage-grotesque.woff2", "fonts/instrument-sans.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
-const pictures = Object.values(pics).map((p) => p.f).filter(Boolean);
+const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "boards.js", "old.js", "data/data.js", "data/learn.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
+  "fonts/archivo.woff2", "fonts/archivo-ext.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const pictures = Object.values(faces).map((p) => p.f).filter(Boolean);
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");
 const hash = crypto.createHash("sha256");
 for (const f of files) hash.update(f).update(fs.readFileSync(path.join(root, f)));
@@ -342,7 +339,7 @@ hash.update(sw.replace(/\/\/ version: .*/, ""));
 const version = hash.digest("hex").slice(0, 12);
 fs.writeFileSync(path.join(root, "sw-assets.js"), `// Written by tools/build.mjs: don't edit by hand.\nself.VERSION = "${version}";\nself.ASSETS = ${JSON.stringify(["./", ...files])};\n// Kept apart from the rest, so a new version fetches only the ones that changed.\nself.PICTURES = ${JSON.stringify(pictures)};\n`);
 fs.writeFileSync(swPath, sw.replace(/\/\/ version: .*/, `// version: ${version}`));
-console.log(`${order.length} cards (${[1, 2, 3].map((l) => order.filter((c) => c.lv === l).length).join(", ")} by level), version ${version}`);
+console.log(`${order.length} questions (${[1, 2, 3].map((l) => order.filter((c) => c.lv === l).length).join(", ")} by level), version ${version}`);
 for (const d of decks) console.log(`  ${d.p} ${d.n}: ${order.filter((c) => c.d === d.id).length}`);
 console.log("Players:", S.groups.map(([g, n]) => `${n} ${S[g].length}`).join(", "), "| no photo:", profiles.filter((p) => !pics[p.n]).map((p) => p.n).join(", ") || "none");
 console.log(Object.entries(Object.groupBy(order, (c) => c.face ? "face" : c.k || "pick")).map(([k, l]) => `${k} ${l.length}`).join(", "), "|", pictures.length, "pictures");

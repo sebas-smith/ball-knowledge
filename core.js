@@ -8,7 +8,6 @@ import { fsrs, generatorParameters, createEmptyCard, Rating } from "./vendor/ts-
 export { norm };
 export const cards = data.cards;
 export const decks = data.decks;
-export const parts = data.parts;
 export const pics = data.pics;
 export const byId = new Map(cards.map((c) => [c.id, c]));
 
@@ -64,9 +63,8 @@ export function daysFrom(ms, n) { const d = new Date(ms); d.setDate(d.getDate() 
 const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true, enable_short_term: true, learning_steps: ["10m"], relearning_steps: ["10m"] }));
 const toFsrs = (r) => ({ due: new Date(r.d), stability: r.st, difficulty: r.df, elapsed_days: 0, scheduled_days: r.sd, reps: r.r, lapses: r.l, learning_steps: r.ls, state: r.s, last_review: new Date(r.lr) });
 
-const PACE = 10;   // newPerDay is from when there was a daily number: nothing reads it, but older copies of the page do
 export function emptyStore() {
-  return { cards: {}, days: {}, meta: { newPerDay: PACE, off: [], how: "mix", t: 0 }, dirty: {}, code: "" };
+  return { cards: {}, days: {}, meta: { how: "mix", t: 0 }, dirty: {}, code: "" };
 }
 
 // Mark one answer. Returns what to put back if it is undone.
@@ -99,20 +97,15 @@ export const recall = (r, now) => scheduler.get_retrievability(toFsrs(r), new Da
 
 // How a card is answered this time:
 //   tf, multi, order, match, num   the card's own kind (c.k), always
-//   pick    choose from four        out    the same four, but knock out the three wrong ones
-//   tiles   build it from letters   type   write it
+//   pick    choose from four        tiles   build it from letters        type   write it
 // Picking comes first. Once a card has come back right it is built from letters or typed: recalling teaches more than
 // recognising, but only once there is something to recall. From a week's gap on, letters and typing take turns.
-const mixed = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 export function format(store, card) {
+  const r = store.cards[card.id];
   if (card.k) return card.k;
-  const r = store.cards[card.id], how = store.meta.how, known = !!r && r.s === 2;
-  if (!card.tap && how === "type") return "type";
-  if (!card.tap && how !== "tap" && known) {
-    if (r.sd >= 7) return card.tl && r.r % 2 ? "tiles" : "type";
-    if (r.sd >= 2 && card.tl) return "tiles";
-  }
-  return !card.face && mixed(card.id + (r?.r || 0)) % 4 === 0 ? "out" : "pick";
+  if (card.tap || store.meta.how === "tap" || r?.s !== 2) return "pick";
+  if (r.sd >= 7) return card.tl && r.r % 2 ? "tiles" : "type";
+  return r.sd >= 2 && card.tl ? "tiles" : "pick";
 }
 
 // ---- Marking the other kinds ----
@@ -135,43 +128,29 @@ export function start(card) {
   const { lo, hi, st, tol = 0 } = card.n, mid = lo + Math.round((hi - lo) / 2 / st) * st;
   return Math.abs(mid - card.v) <= tol ? Math.min(hi, mid + Math.ceil((tol + st) / st) * st * 2) : mid;
 }
-// The pictures to show with a piece of text: everyone and everything named in it, longest names first, at most two.
-// A card can say that a name isn't who you think (np).
-const NAMES = Object.keys(data.pics).sort((a, b) => b.length - a.length);
-const edge = (ch) => !ch || !/[\p{L}\p{N}]/u.test(ch);
-export function named(text, card) {
-  const out = []; let left = text;
-  for (const n of NAMES) {
-    const i = left.indexOf(n);
-    if (i < 0 || !edge(left[i - 1]) || !edge(left[i + n.length]) || card.np?.includes(n)) continue;
-    out.push([text.indexOf(n), n]); left = left.replaceAll(n, " ".repeat(n.length));
-  }
-  return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 2);
-}
-
 // ---- What to ask next ----
 // Play never ends, and nothing is counted down: this picks each question by how memory works, and never says so.
 //   1  missed a while ago and due another try        2  due today: about to be forgotten, the shakiest first
 //   3  new, in the order of data.js, taking turns with earlier ones: the more new ones today, the fewer there are
 //      among the rest, and none while LOAD of them haven't stuck
-//   4  an earlier one ahead of its time, the shakiest first; it is not asked twice in ten minutes
-// When none of those is left the rules give way, in that order of harm: so there is an answer as long as a topic is on.
+//   4  an earlier one ahead of its time, the shakiest first; one that was right today only when nothing new can come
+// When none of those is left the rules give way, in that order of harm: so there is always an answer.
 // Cards in one group (the winner and the loser of one final, a word and its meaning) keep off each other's days, because
 // one gives the other away. A question made from several others (put these four winners in order) is in all their groups.
-//   part     one half only        recent   what this session has asked, oldest first        since   how many since a new one
+//   scene    match situations only, or everything but them        recent   what this session has asked, oldest first
+//   since    how many questions since a new one
 export const LOAD = 8;
 const REST = 10 * 60e3, partOf = new Map(decks.map((d) => [d.id, d.p])), groupsOf = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]);
 const asked = (r) => (r ? Math.max(r.lr, r.a || 0) : 0);
 const every = (n) => (n < 10 ? 1 : n < 25 ? 2 : n < 50 ? 3 : 4);   // earlier ones between two new ones, after n new ones today
-export function next(store, now, { part = "", recent = [], since = 99 } = {}) {
-  const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []), mine = cards.filter((c) => !off.has(c.d) && (!part || partOf.get(c.d) === part));
-  if (!mine.length) return null;
+export function next(store, now, { scene = false, recent = [], since = 99 } = {}) {
+  const key = dayKey(now), end = dayEnd(now), mine = cards.filter((c) => !!c.s === scene);
   const last = recent.at(-1), just = new Set(recent.slice(-4)), lately = new Set(recent.slice(-30)), seen = new Map(), met = {};
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c) continue;
     if (dayKey(asked(r)) === key) for (const g of groupsOf(c)) seen.set(g, seen.has(g) && seen.get(g) !== id ? "both" : id);
-    if (dayKey(r.f) === key) met[partOf.get(c.d)] = (met[partOf.get(c.d)] || 0) + 1;
+    if (dayKey(r.f) === key && !!c.s === scene) met[partOf.get(c.d)] = (met[partOf.get(c.d)] || 0) + 1;
   }
   const free = (c) => groupsOf(c).every((g) => !seen.has(g) || seen.get(g) === c.id), rec = (c) => store.cards[c.id];
   const some = (list) => { const other = list.filter((c) => c.d !== byId.get(last)?.d), from = other.length ? other : list; return from[Math.floor(Math.random() * from.length)]?.id; };
@@ -181,13 +160,14 @@ export function next(store, now, { part = "", recent = [], since = 99 } = {}) {
   if (again) return again.id;
   const due = known.filter((c) => rec(c).d < end && !today(c) && free(c));
   if (due.length) return shaky(due, 8);
-  // The half with fewer new ones today goes first.
-  const count = (c) => met[partOf.get(c.d)] || 0, ready = mine.filter((c) => !rec(c) && free(c) && (!c.after || rec(byId.get(c.after))?.s === 2)), fresh = ready.reduce((a, c) => (!a || count(c) < count(a) ? c : a), null);
-  const room = fresh && loose.length < LOAD, n = part ? met[part] || 0 : Object.values(met).reduce((a, b) => a + b, 0);
+  // Two new ones about playing for each one about the game's stars and history.
+  const count = (c) => (met[partOf.get(c.d)] || 0) * (partOf.get(c.d) === "game" ? 2 : 1), ready = mine.filter((c) => !rec(c) && free(c) && (!c.after || rec(byId.get(c.after))?.s === 2)), fresh = ready.reduce((a, c) => (!a || count(c) < count(a) ? c : a), null);
+  const room = fresh && loose.length < LOAD, n = Object.values(met).reduce((a, b) => a + b, 0);
   if (room && since >= every(n)) return fresh.id;
   const early = known.filter((c) => free(c) && !lately.has(c.id) && now - asked(rec(c)) >= REST), unseen = early.filter((c) => !today(c));
-  if (early.length) return shaky(unseen.length ? unseen : early, 12);
-  if (room) return fresh.id;
+  if (unseen.length) return shaky(unseen, 12);
+  if (room) return fresh.id;   // before anything that was right today: asking that again teaches little
+  if (early.length) return shaky(early, 12);
   const wait = loose.find((c) => !just.has(c.id));
   if (wait) return wait.id;
   if (fresh) return fresh.id;
@@ -216,8 +196,7 @@ const okCard = (r) => okRecord(r) && [1, 2, 3].includes(r.s) && ["d", "st", "df"
 const okDay = (r) => okRecord(r) && Number.isFinite(r.n) && Number.isFinite(r.c);
 export function cleanMeta(m) {
   const base = emptyStore().meta;
-  return { newPerDay: Math.min(50, Math.max(1, m?.newPerDay | 0 || PACE)), off: Array.isArray(m?.off) ? m.off.filter((d) => decks.some((x) => x.id === d)) : base.off,
-    how: ["mix", "tap", "type"].includes(m?.how) ? m.how : base.how, t: Number.isFinite(m?.t) ? m.t : 0 };
+  return { how: ["mix", "tap"].includes(m?.how) ? m.how : base.how, t: Number.isFinite(m?.t) ? m.t : 0 };
 }
 export function merge(store, other) {
   if (!other || typeof other !== "object" || !other.cards || typeof other.cards !== "object") throw new Error("not a backup");
@@ -247,18 +226,33 @@ export const newCode = () => { let s = ""; while (s.length < 32) for (const b of
 export const okCode = (s) => /^[a-z2-9]{32}$/.test(s);
 export const readCode = (text) => /(?:^|=)([a-z2-9]{32})$/.exec(text.trim())?.[1] || null;
 
-// Where the lasting copy of the first version's progress is: under a code of its own, worked out from the sync code, so
-// whoever has the sync link can find it and nobody else. No weekday backup reaches it. It is a sync code like any other.
-export const SAVED = "first-version-2026-12-27";
-export async function savedCode(code) {
-  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SAVED}:${code}`)));
-  return [...b].map((x) => LETTERS[x % 31]).join("");
+// Two places worked out from the sync code, so whoever has the sync link can find them and nobody else: where this
+// version keeps its progress (the code's own place holds the first version's), and where the lasting copy of the first
+// version's is. Both are sync codes like any other.
+const place = (label) => async (code) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${label}:${code}`)))].map((x) => LETTERS[x % 31]).join("");
+export const homeOf = place("second-version-2026-12-27"), savedCode = place("first-version-2026-12-27");
+
+// The first version's progress from two places, joined: the newer record wins. Its questions aren't ours, so nothing is
+// looked up. `unsent` is what `theirs` lacks.
+export function joinOld(mine, theirs) {
+  const out = { cards: {}, days: {} }, unsent = {};
+  for (const kind of ["cards", "days"]) {
+    const a = mine?.[kind] || {}, b = theirs?.[kind] || {}, ok = kind === "cards" ? okCard : okDay;
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const here = ok(a[k]) && !(b[k]?.t >= a[k].t), r = here ? a[k] : b[k];
+      if (r) out[kind][k] = r;
+      if (here) unsent[`${kind}/${k}`] = r;
+    }
+  }
+  const meta = [mine?.meta, theirs?.meta].filter(okRecord).sort((x, y) => y.t - x.t)[0];
+  if (meta) out.meta = meta;
+  return { all: out, unsent };
 }
 
 // ---- Counting ----
 // none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.
 export const standing = (r) => (!r ? "none" : r.s !== 2 ? "learning" : r.sd >= 21 ? "solid" : "young");
-// One topic, one half (pass its topics) or everything.
+// One topic or several, or everything.
 export function summary(store, now, deck) {
   const out = { none: 0, learning: 0, young: 0, solid: 0, total: 0, met: 0, recall: null };
   let sum = 0, count = 0;
