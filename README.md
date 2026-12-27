@@ -3,7 +3,8 @@
 A phone app for learning football, in two halves. **On the pitch** makes a player better: the finer points of the laws,
 tactics, set pieces, how to play the game, positions and roles. **General Knowledge** is the rest: World Cup and Ballon d'Or
 winners, clubs, players, managers, moments and football words. Over a thousand questions, each asked again just before
-you would forget it. It is a website that installs to the home screen and works with no signal.
+you would forget it. **Players** is for reading and watching: 134 profiles of legends, current greats and wonderkids, each
+with a highlights video. It is a website that installs to the home screen and works with no signal.
 
 Built and hosted like the [flags](https://github.com/sebas-smith/flags) site (plain HTML, CSS and JavaScript on
 GitHub Pages, no build step for the page), with the same scheduler and the same record format, so the two can be
@@ -46,6 +47,22 @@ answered. Photos and crests come from Wikimedia Commons, free licences only, cre
 on Commons isn't free to copy, so that club gets a shield in its colours instead**, drawn by the page. Historic flags
 are the ones of the time; Czechoslovakia's is the Czech Republic's today.
 
+## Players
+
+An album in three groups, searchable, and a page for each player. `tools/content/players.mjs` holds it all; its first
+lines say how a row is written, and the build checks dates, years, positions, flags and videos.
+
+- **Facts** were read from Wikipedia on 27 December 2026. Dates, heights, clubs with their years, and games and goals for
+  the country were then compared with it again by script for all 134; big 2026 changes were also checked in the news. The
+  one or two lines on why to know someone are partly from memory.
+- **Strengths are our own words.** Nobody publishes official ratings, so there are no numbers, and the page says so.
+- **Videos** are YouTube links, each opened once to see that it plays, may be embedded and is of that player. Nothing is
+  asked of YouTube but the still until play is pressed. In the list at the end of the file, `link` means its owner allows
+  it only on YouTube, `uk` that it plays only in the UK and Ireland, `fan` that no official one was found.
+- **No photo that is free to use**: Michel Platini, Lennart Karl, Geovany Quenda. The page draws a shirt.
+- **Upkeep**: after each transfer window go through everyone with an open year ("2025–"), then change `asOf`. A
+  wonderkid over 21 on that date stops the build: move them to current greats, or drop them.
+
 ## Files
 
 | File | What it is |
@@ -53,8 +70,8 @@ are the ones of the time; Czechoslovakia's is the Czech Republic's today.
 | `index.html`, `style.css`, `app.js` | The page |
 | `core.js`, `text.js` | The rules: reading an answer, what comes next and how it is asked, scheduling, backups |
 | `config.js` | The address of the progress database |
-| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture) |
-| `tools/build.mjs` | Turns them into `data/data.js`, and writes the offline list and version |
+| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture), `players` (the profiles) |
+| `tools/build.mjs` | Turns them into `data/data.js` and `data/players.js`, and writes the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
 | `tools/pictures.mjs`, `tools/crop.py` | Fetch the pictures and cut them to size |
 | `tools/icons.mjs` | Draws the app icons |

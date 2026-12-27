@@ -1,4 +1,4 @@
-// The page: Today, the session, Look up, Progress and Settings. The rules live in core.js.
+// The page: Today, the session, Look up, Players, Progress and Settings. The rules live in core.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
 const { cards, decks, parts, pics, byId } = core;
@@ -82,7 +82,7 @@ function span(ms) {
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, library: viewLibrary, progress: viewProgress, settings: viewSettings };
+const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, library: viewLibrary, players: viewPlayers, progress: viewProgress, settings: viewSettings };
 const playing = () => view === "learn" || view === "extra", asked = new Set();
 // Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
 const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
@@ -100,11 +100,12 @@ function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
   if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
   const [v, a = ""] = location.hash.slice(1).split("/");
+  if (v !== "players") playersAt = 0;
   view = VIEWS[v] ? v : "today"; arg = a;
   session = !playing() ? null : session && session.extra === (view === "extra") ? session : { extra: view === "extra", part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
-  if (reloadWhenIdle && !playing()) { location.reload(); return; }
+  if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
-  render(); scrollTo(0, 0);
+  render(); scrollTo(0, view === "players" && !arg ? playersAt : 0);
 }
 function render() {
   document.body.classList.toggle("learning", playing());
@@ -470,6 +471,78 @@ function showCard(c) {
 }
 $("detail").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
+// ---- Players: who to know about ----
+// Nothing here is marked or saved. A video plays in the page, so nothing may redraw the page behind it (see sync).
+let players, playersAt = 0, group = "legend", who = "";
+const SHIRT = "M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.5l2.5 1L21 7l-5.5-3a3.5 3.5 0 0 1-7 0z", PLAY = "M8 5.5v13l11-6.5z";
+const face = (p) => (pics[p.n] ? picture(p.n) : el("span", "pic face none", icon(SHIRT)));
+const flagOf = (c) => { const i = el("img", "flaglet"); i.src = pics[c].f; i.alt = ""; return i; };
+const longDate = (t) => new Date(t + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+function age(from, to = core.dayKey(Date.now())) { const [a, b] = [from, to].map((t) => t.split("-").map(Number)); return b[0] - a[0] - (b[1] < a[1] || (b[1] === a[1] && b[2] < a[2]) ? 1 : 0); }
+function feet(m) { const inches = Math.round(m / 0.0254); return `${Math.floor(inches / 12)} ft ${inches % 12}`; }
+function viewPlayers() {
+  if (!players) {
+    import("./data/players.js").then((m) => { players = m.default; if (view === "players") render(); }, () => toast("The players couldn't be loaded. Try again with a connection."));
+    return [el("p", "quiet", "Getting the players…")];
+  }
+  const p = players.list.find((x) => x.id === arg);
+  return p ? profile(p) : album();
+}
+function album() {
+  const input = el("input"), out = el("div", "found"), tabs = el("div", "seg which");
+  Object.assign(input, { type: "search", placeholder: "Name, club or country", value: who, autocomplete: "off" }); input.setAttribute("aria-label", "Search players by name, club or country");
+  tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which players");
+  const sticker = (p) => { const a = link("sticker", [face(p), el("span", null, flagOf(p.c), "\u00a0", p.n)], "#players/" + p.id); a.onclick = () => { playersAt = scrollY; }; return a; };
+  const page = (name, list) => el("section", null, el("div", "between", el("h2", null, name), el("span", null, String(list.length))), el("div", "album", list.map(sticker)));
+  const fill = () => {
+    const q = core.norm(who).split(" ").filter(Boolean);
+    tabs.hidden = !!q.length;
+    if (q.length) {
+      const hits = players.list.filter((p) => { const t = core.norm([p.n, p.c, p.p, ...p.job.map((j) => j[1] + " " + j[2])].join(" ")); return q.every((w) => t.includes(w)); });
+      out.replaceChildren(hits.length ? page("Found", hits) : el("p", "quiet", "Nobody here matches that."));
+      return;
+    }
+    tabs.replaceChildren(...players.groups.map(([g, n]) => { const b = button(g === group ? "on" : "", n, () => { group = g; fill(); }); b.setAttribute("aria-pressed", String(g === group)); return b; }));
+    out.replaceChildren(...Object.entries(players.pos).map(([k, n]) => [n, players.list.filter((p) => p.g === group && p.pos === k)]).filter(([, l]) => l.length).map(([n, l]) => page(n, l)));
+  };
+  input.oninput = () => { who = input.value; fill(); };
+  fill();
+  return [input, tabs, out];
+}
+function profile(p) {
+  const fact = (k, v) => v && el("div", null, el("dt", null, k), el("dd", null, v));
+  const club = p.job.filter(([y]) => y.endsWith("–")).map((j) => j[1]).at(-1), today = players.asOf.slice(0, 4), years = (y) => (y.endsWith("–") ? y + "now" : y.startsWith("–") ? "to " + y.slice(1) : y);
+  const same = players.list.filter((x) => x.g === p.g), next = same[(same.indexOf(p) + 1) % same.length];
+  return [
+    link("back", [icon(LEFT), "All players"], "#players"),
+    el("section", "pitch hero player", face(p), el("h1", "bigword", p.n), el("p", "from", flagOf(p.c), "\u00a0 ", p.c), el("p", "lede", p.p)),
+    el("section", "stack", el("p", "why", p.why), el("dl", "facts",
+      p.d ? fact("Lived", `${longDate(p.b)} to ${longDate(p.d)}, aged ${age(p.b, p.d)}`) : fact("Born", `${longDate(p.b)}, aged ${age(p.b)}`),
+      fact("Height", `${p.h.toFixed(2)} m (${feet(p.h)})`), fact("Club", club), fact("Today", p.now))),
+    el("section", "stack", el("h2", null, "Best at"), el("ul", "strengths", p.good.map((t) => el("li", null, t))), el("p", "quiet", "Our summary. There are no official ratings.")),
+    film(p),
+    el("section", "stack", el("h2", null, "Career"), el("ol", "career", p.job.map(([y, c, note]) => el("li", y.endsWith("–") ? "open" : "", el("span", null, years(y)), el("div", null, el("b", null, c), note && el("small", null, note[0].toUpperCase() + note.slice(1)))))),
+      el("h3", null, "For their country"),
+      p.caps.length ? el("ol", "career", p.caps.map(([t, a, b, n, goals]) => el("li", b ? "" : "open", el("span", null, `${a}–${b || "now"}`.replace(/^(\d+)–\1$/, "$1")), el("div", null, el("b", null, t), el("small", null, `${plural(n, "game")}, ${plural(goals, "goal")}`))))) : el("p", "quiet", `Youth teams only so far, for ${p.c}.`)),
+    p.won.length > 0 && el("section", "stack", el("h2", null, "Won"), el("ul", "won", p.won.map((t) => el("li", null, t)))),
+    el("p", "quiet", `Correct on ${longDate(players.asOf)}. Transfers, games and trophies since then aren't here.`),
+    link("btn", ["Next: ", next.n], "#players/" + next.id),
+  ];
+}
+// Nothing is asked of YouTube but the still picture until the button is pressed. Some owners allow playing only on YouTube.
+function film(p) {
+  const [id, length, by, how] = p.v, url = "https://www.youtube.com/watch?v=" + id, box = el("div", "film"), still = el("img");
+  Object.assign(still, { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: "", decoding: "async", loading: "lazy" }); still.onerror = () => still.remove();
+  const out = (a) => { a.target = "_blank"; a.rel = "noopener"; return a; };
+  const on = el("span", "playbtn", icon(PLAY)), start = how === "link" ? out(link("still", [still, on], url)) : button("still", [still, on], () => {
+    const f = el("iframe"); Object.assign(f, { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, title: `Highlights of ${p.n}`, allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
+    box.replaceChildren(f);
+  });
+  start.setAttribute("aria-label", `Play highlights of ${p.n}${how === "link" ? " on YouTube" : ""}`); box.append(start);
+  return el("section", "stack", el("div", "between", el("h2", null, "Watch"), el("span", null, length)), box,
+    el("p", "quiet", `From ${by} on YouTube.`, how === "fan" ? " Made by a fan: we found no official one." : how === "uk" ? " It plays only in the UK and Ireland." : how === "link" ? " It opens there, because its owner doesn't let it play here." : "", " ", how !== "link" && out(link("", "Open in YouTube", url))));
+}
+
 // ---- Progress ----
 function viewProgress() {
   const now = Date.now(), s = core.summary(store, now), n = core.streak(store, now), end = core.dayEnd(now), wk = Array(7).fill(0);
@@ -606,7 +679,7 @@ async function sync(now) {
     const took = core.merge(store, { cards: c || {}, days, meta });
     save(); await push();
     state.at = Date.now(); state.failed = false;
-    if (took && view !== "learn" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
+    if (took && view !== "learn" && view !== "players" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
   } catch { state.failed = code === store.code; }
   state.busy = false; paintSync();
   if (state.again) { state.again = false; sync(true); }
@@ -660,7 +733,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => sync(true));
 // Another tab changed the progress: take it, so this one doesn't write over it.
-addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (!playing()) render(); } });
+addEventListener("storage", (e) => { if (e.key === KEY) { store = load(); if (!playing() && view !== "players") render(); } });
 route();
 sync(true);
 
@@ -671,5 +744,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.ready.then((r) => r.active.postMessage("pictures"));
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }, () => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (playing()) reloadWhenIdle = true; else location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (playing() || view === "players") reloadWhenIdle = true; else location.reload(); });
 }
