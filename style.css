@@ -259,6 +259,35 @@ dialog::backdrop { background: rgb(4 14 9 / 0.6); }
 .sheet { padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
 .sheet .a { font: 800 1.625rem/1.12 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 
+/* ---- Tactics: the board, and a page for each formation ---- */
+.board { display: block; width: 100%; height: auto; }
+.board .grass { fill: #083f29; stroke: rgb(244 249 244 / 0.35); stroke-width: 0.8; }
+.board .chalk { stroke: rgb(244 249 244 / 0.3); stroke-width: 0.7; }
+.board g g { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.board .us circle { fill: #f4f9f4; stroke: none; transition: fill 0.15s; } .board .us .gk circle { fill: #ffd23d; } .board .us .lit circle { fill: #ff7a3d; stroke: #fff; stroke-width: 1; }
+.board text { fill: #10231a; stroke: none; font: 700 3.7px/1 var(--body); text-anchor: middle; }
+.board .them { stroke: #8fc7ff; stroke-width: 1.5; }
+.stage .board { width: auto; height: min(34vh, 270px); flex: none; } .done.play .stage .board { height: min(25vh, 200px); }
+html.low .stage .board { height: 158px; } html.low .done.play .stage .board { height: 128px; } html.short .stage .board { display: none; }
+.sheet .board { width: 190px; margin: 0 auto; }
+.opts.short { grid-template-columns: 1fr 1fr; gap: 9px 12px; }
+/* On a small phone the answers go two by two under a board, and only the ones that matter stay afterwards. */
+html.low .opts.beside { grid-template-columns: 1fr 1fr; gap: 6px 10px; } html.low .beside .opt { font-size: 0.875rem; padding-inline: 8px; } html.low .done .beside { grid-template-columns: 1fr; } html.low .done .beside .opt { padding-inline: 34px; } html.low .done .beside .opt:not(.right, .wrong) { display: none; }
+html.low .stage .board ~ .ques { font-size: 1.125rem; } html.low .stage .board ~ .howto { font-size: 0.875rem; } html.low .stage:has(.board) .mid { gap: 8px; padding: 0; }
+.boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 12px; margin-top: 16px; }
+.tile-board { display: flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none; min-width: 0; } .tile-board .board { transition: transform 0.12s; } .tile-board:active .board { transform: scale(0.96); }
+.tile-board b { margin-top: 8px; font: 700 1rem/1.2 var(--display); } .tile-board span { font-size: 0.8125rem; line-height: 1.3; color: var(--muted); text-wrap: balance; }
+.tactic .holder { width: 100%; max-width: 380px; margin: 14px 0; } .tactic .bigword { margin: 0 0 4px; }
+.tactic .seg { width: 100%; background: rgb(0 0 0 / 0.28); } .tactic .seg button { color: var(--chalk-dim); font-size: 0.875rem; padding: 0 2px; } .tactic .seg button.on { background: var(--chalk); color: #10231a; }
+main > section .between > .bar { flex: 1; margin: 0; }
+.jobs { display: flex; flex-direction: column; gap: 9px; }
+.job { display: block; width: 100%; padding: 11px 14px; text-align: left; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--card); cursor: pointer; } .job.on { border-color: var(--ball); background: color-mix(in srgb, var(--ball) 12%, var(--card)); }
+.job b { display: block; font-weight: 700; } .job span { display: block; font-size: 0.9375rem; line-height: 1.4; color: var(--muted); } .job.on span { color: var(--ink); }
+.points, .teams { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 11px; } .points li { display: flex; gap: 11px; line-height: 1.4; } .points svg { flex: none; width: 20px; height: 20px; margin-top: 1px; stroke-width: 3; } .plus svg { color: var(--good); } .minus svg { color: var(--bad); }
+.teams { gap: 0; } .teams li { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); } .teams li:first-child { border-top: 0; padding-top: 0; } .teams li:last-child { padding-bottom: 0; }
+.teams b { font-weight: 700; } .teams small { display: block; color: var(--muted); font-size: 0.875rem; } .teams p { margin-top: 3px; font-size: 0.9375rem; line-height: 1.4; } .teams .pics { align-self: start; }
+.teams .pic.flag img { width: 42px; height: 28px; border-radius: 5px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); } .teams .pic.crest img { width: 40px; height: 40px; } .teams .pic.club svg { width: 35px; height: 42px; } .teams .pic .rim { stroke: var(--line); stroke-width: 1.6; } .teams .pic.face img { width: 50px; height: 60px; border-width: 0; transform: none; }
+
 /* ---- Players: an album of stickers, and a page for each ---- */
 .which { grid-auto-flow: row; grid-template-columns: 1fr 1.45fr 1.2fr; } .which button { font-size: 0.875rem; padding: 0 2px; }
 .album { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; margin-top: 16px; }

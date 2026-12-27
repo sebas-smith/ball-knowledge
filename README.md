@@ -39,6 +39,19 @@ joined later.
 
 `core.format` decides. All of an order, match or multi must be right to count.
 
+## Tactics
+
+Fifteen formations, each on a board that shows it on paper, with the ball and without it, against another one if you like,
+with who does what, strengths, weaknesses, how to beat it and who used it. `tools/content/formations.mjs` holds the
+places, the pages and the questions; its first lines say how a row is written.
+
+- **The questions are a topic of their own (Formations) in On the pitch**, timed like the rest. A question can put a board
+  on the pitch and light up players (`b`). "Quiz me" asks one formation's questions, or all of them, and like extra time
+  records nothing. It doesn't keep away from what is due soon, because it is asked for by name.
+- **The places on the boards are the usual ones**, drawn by us. "Play it if" and the advice are our summary.
+- **Facts** were checked on 27 December 2026: strengths, weaknesses and jobs mostly against Coaches' Voice (on its own site
+  and premierleague.com) and FourFourTwo; who used what against those, UEFA, FIFA's training centre and Wikipedia.
+
 ## Pictures
 
 People have photos and countries flags; they show beside the answers when all four have one, and on the pitch after
@@ -72,8 +85,8 @@ lines say how a row is written, and the build checks dates, years, positions, fl
 | `index.html`, `style.css`, `app.js` | The page |
 | `core.js`, `text.js` | The rules: reading an answer, what comes next and how it is asked, scheduling, backups |
 | `config.js` | The address of the progress database |
-| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture), `players` (the profiles) |
-| `tools/build.mjs` | Turns them into `data/data.js` and `data/players.js`, and writes the offline list and version |
+| `tools/content/*.mjs` | **The questions.** `laws`, `playing` (tactics, set pieces, craft), `terms` (words and roles), `quiz` (General Knowledge's other kinds), `facts` (single questions), `tables` (year by year), `pictures` (who has a picture), `players` (the profiles), `formations` (Tactics) |
+| `tools/build.mjs` | Turns them into `data/data.js`, `data/players.js` and `data/tactics.js`, and writes the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
 | `tools/pictures.mjs`, `tools/crop.py` | Fetch the pictures and cut them to size |
 | `tools/icons.mjs` | Draws the app icons |
