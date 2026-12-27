@@ -12,17 +12,20 @@ joined later.
 
 ## How it teaches
 
-- **Reviews are timed by FSRS-6** (`vendor/ts-fsrs.js`, default weights), aiming for 9 in 10 remembered. A question
-  that is new and missed, or forgotten, comes back in ten minutes, then goes out to days, weeks and months.
-- **Ten new questions a day** (Settings), after the reviews: five from each half, mixed across its topics. Each has a
-  level from 1 to 3 and the whole of level 1 comes first. In the laws, level 1 is what is most worth knowing, not what
-  is easiest: the basics come last. In year-by-year lists the newest come first.
+- **One button, Play, and it never ends.** There is no daily set, no limit and no count of what is waiting:
+  the memory science stays out of sight. Every answer counts, so does one in a formation's quiz, or naming a face in Test me.
+- **What comes next** (`core.next`): what was missed a while ago, then what is about to be forgotten (FSRS-6,
+  `vendor/ts-fsrs.js`, default weights, aiming for 9 in 10 remembered), then new questions taking turns with earlier ones.
+  The more new ones in a day, the more earlier ones between them, and none while eight haven't stuck.
+- **Easy repeats don't add up**: right before half the wait is over moves nothing, so playing a lot can't push a question
+  far out. A miss always counts, and comes back after ten minutes.
+- **New questions** come half and half from the two halves, mixed across topics. Each has a level from 1 to 3 and the whole
+  of level 1 comes first. In the laws, level 1 is what is most worth knowing, not what is easiest: the basics come last.
+  In year-by-year lists the newest come first.
 - **Many ways to answer** (below): two in every five new questions are not multiple choice, and older ones get spelt or typed.
-- **Today can be all of it or one half.** Each half has its own share of the day's new questions.
-- **Extra time**, once the day is done, goes on for ever. It records nothing, and keeps away from what is due by the end
-  of tomorrow or about to be new, so it can't upset the timing. A miss comes round again a few questions later.
+- **Play can be all of it or one half.**
 - **Two buttons correct the marking**: "Lucky guess" after a right pick, "I was right" after a typed miss.
-- **Questions that give each other away never share a day** (the winner and the loser of one final, a word and its
+- **Questions that give each other away keep off each other's days** (the winner and the loser of one final, a word and its
   meaning). They carry the same group, `g`; one made from several others lists all their groups in `gs`.
 - **Nothing jumps**: after an answer the choices stay where they are and what to remember appears on the pitch.
   (On a short phone, the irrelevant ones go, to make room.)
@@ -47,8 +50,8 @@ with who does what, strengths, weaknesses, how to beat it and who used it. `tool
 places, the pages and the questions; its first lines say how a row is written.
 
 - **The questions are a topic of their own (Formations) in On the pitch**, timed like the rest. A question can put a board
-  on the pitch and light up players (`b`). "Quiz me" asks one formation's questions, or all of them, and like extra time
-  records nothing. It doesn't keep away from what is due soon, because it is asked for by name.
+  on the pitch and light up players (`b`). "Quiz me" asks one formation's questions, or all of them, once each and
+  the missed ones again until they are right. The answers count.
 - **The places on the boards are the usual ones**, drawn by us. "Play it if" and the advice are our summary.
 - **Facts** were checked on 27 December 2026: strengths, weaknesses and jobs mostly against Coaches' Voice (on its own site
   and premierleague.com) and FourFourTwo; who used what against those, UEFA, FIFA's training centre and Wikipedia.
@@ -79,8 +82,8 @@ lines say how a row is written, and the build checks dates, years, positions, fl
   Konstantinos Karetsas. The page draws a shirt. Duncan Edwards has his statue, so no "Who is this?".
 - **Men only**, by choice. Women's football stays in the general questions (19 of them).
 - **"Test me"** (`quiz.js`) makes ten kinds of question from the profiles as it goes: the face, the face close up, his club,
-  his career, his country, clue by clue, more goals, match the clubs, who never played there, and by age. It records
-  nothing. Someone with loans we don't name is never the answer to "who never played there". The timed questions about his
+  his career, his country, clue by clue, more goals, match the clubs, who never played there, and by age. Only the face
+  counts towards progress. Someone with loans we don't name is never the answer to "who never played there". The timed questions about his
   club and career are made by the same code in the build, so a corrected profile corrects them too.
 - **Upkeep**: after each transfer window go through everyone with an open year ("2025–"), then change `asOf`. A
   wonderkid over 21 on that date stops the build: move them to current greats, or drop them.
