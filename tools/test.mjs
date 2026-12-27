@@ -30,6 +30,26 @@ for (const c of cards) {
   s.cards[id] = rec(9, 3); assert.equal(core.format(s, c), "tiles"); s.cards[id] = rec(9, 4); assert.equal(core.format(s, c), "type");
   s.meta.how = "tap"; assert.ok(["pick", "out"].includes(core.format(s, c))); s.meta.how = "type"; assert.equal(core.format(core.emptyStore(), byId.get("ru_boot")), "tf");
 }
+// One half at a time: each has its own share, and finishing one leaves the other's alone
+{
+  const s = core.emptyStore(), [a, b] = core.parts.map((p) => p.id), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p;
+  assert.equal(core.today(s, T0, a).left, 5); assert.equal(core.today(s, T0, b).left, 5);
+  let n = 0; for (let id; (id = core.pick(s, T0 + n * 1000, true, null, a)); n++) { assert.equal(half(id), a); core.answer(s, id, true, T0 + n * 1000); if (n > 40) assert.fail("no end"); }
+  assert.equal(Object.keys(s.cards).length, 5); assert.equal(core.today(s, T0 + 60e3, b).fresh.length, 5); assert.equal(core.today(s, T0 + 60e3).fresh.length, 5);
+  // Odd numbers, more asked for, and a half that is switched off
+  s.meta.newPerDay = 5; const e = core.emptyStore(); e.meta.newPerDay = 5; assert.equal(core.today(e, T0, a).left, 3); assert.equal(core.today(e, T0).left, 5);
+  e.meta.off = core.decks.filter((d) => d.p === a).map((d) => d.id); assert.equal(core.today(e, T0, b).left, 5);
+}
+// Extra time: never ends, records nothing, stays in its half, and keeps off what is coming up
+{
+  const s = core.emptyStore(); let t = T0;
+  for (let d = 0; d < 20; d++, t += 864e5) for (let id, i = 0; (id = core.pick(s, t + i * 1000, true)); i++) core.answer(s, id, Math.random() < 0.85, t + i * 1000);
+  t -= 864e5 - 36e5; const before = JSON.stringify(s), seen = new Set(), half = (id) => core.decks.find((d) => d.id === byId.get(id).d).p, tomorrow = new Set([...core.today(s, t + 864e5).reviews, ...core.today(s, t + 864e5).fresh]), groups = (id) => [byId.get(id).g, ...(byId.get(id).gs || [])];
+  const near = new Set([...tomorrow].flatMap(groups)), got = [];
+  for (let i = 0; i < 300; i++) { const id = core.practice(s, t, "", seen); assert.ok(id && !seen.has(id)); seen.add(id); got.push(id); assert.ok(!groups(id).some((g) => near.has(g)), `${id} gives away tomorrow`); }
+  assert.ok(got.some((id) => s.cards[id]) && got.some((id) => !s.cards[id])); assert.equal(JSON.stringify(s), before);
+  const only = new Set(); for (let i = 0; i < 900; i++) { const id = core.practice(s, t, core.parts[0].id, only); assert.ok(id); assert.equal(half(id), core.parts[0].id); only.add(id); }
+}
 // Pictures: named people and teams are found, and never the wrong one
 assert.deepEqual(core.named("Who beat Manchester United and Real Madrid?", {}), ["Manchester United", "Real Madrid"]); assert.deepEqual(core.named("Cristiano Ronaldo", {}), ["Cristiano Ronaldo"]);
 assert.deepEqual(core.named("Luis Suárez", byId.get("bd_1960")), []); assert.deepEqual(core.named("Milan", byId.get("cl_m-derbies")), []);

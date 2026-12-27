@@ -21,8 +21,8 @@ import * as I from "./content/pictures.mjs";
 import { norm } from "../text.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-// Two halves: what makes you a better player, and what makes you good at a pub quiz.
-const parts = [{ id: "pitch", n: "On the pitch", about: "Laws, tactics, set pieces and how to play" }, { id: "quiz", n: "Pub quiz", about: "Winners, players, clubs and moments" }];
+// Two halves: what makes you a better player, and general knowledge.
+const parts = [{ id: "pitch", n: "On the pitch", about: "Laws, tactics, set pieces and how to play" }, { id: "quiz", n: "General Knowledge", about: "Winners, players, clubs and moments" }];
 const decks = [
   { id: "rules", p: "pitch", n: "Laws of the game" },
   { id: "tactics", p: "pitch", n: "Tactics" },
@@ -234,7 +234,7 @@ for (const c of cards) {
 for (const c of cards) if (c.after && !ids.has(c.after)) fail(`${c.id} comes after ${c.after}, which doesn't exist`);
 
 // ---- The order they are taught in ----
-// Half and half: one from On the pitch, one from the Pub quiz, for as long as both last. Inside a half it goes level
+// Half and half: one from On the pitch, one from General Knowledge, for as long as both last. Inside a half it goes level
 // by level, with the topics mixed and each spread evenly over the level. Within a topic the newest years come first.
 const lines = parts.map((part) => {
   const order = [], own = decks.filter((d) => d.p === part.id);

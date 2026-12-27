@@ -1,6 +1,6 @@
 // Written by tools/build.mjs: don't edit by hand.
 export default {"parts":[{"id":"pitch","n":"On the pitch","about":"Laws, tactics, set pieces and how to play"},
-{"id":"quiz","n":"Pub quiz","about":"Winners, players, clubs and moments"}],"decks":[{"id":"rules","p":"pitch","n":"Laws of the game"},
+{"id":"quiz","n":"General Knowledge","about":"Winners, players, clubs and moments"}],"decks":[{"id":"rules","p":"pitch","n":"Laws of the game"},
 {"id":"tactics","p":"pitch","n":"Tactics"},
 {"id":"setpieces","p":"pitch","n":"Set pieces"},
 {"id":"craft","p":"pitch","n":"Playing the game"},
