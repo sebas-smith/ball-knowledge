@@ -249,9 +249,14 @@ function stage(cur, now) {
     if (cur.ok && cur.spelt) mid.append(el("p", "said", "Close enough: check the spelling"));
     if (cur.how === "num" && cur.ok && cur.value !== c.v) mid.append(el("p", "said", `Close enough: you said ${cur.text}`));
   }
-  if (done && c.x) mid.append(el("p", "fact", c.x));
-  return el("div", "pitch stage", head, mid);
+  if (done && c.x) mid.append(...explain(c.x));
+  const box = el("div", "pitch stage", head, mid), below = () => box.classList.toggle("below", box.scrollHeight - box.clientHeight - box.scrollTop > 4);
+  if (done) { box.onscroll = below; requestAnimationFrame(below); }   // a long explanation on a small phone: fade its foot to show there is more
+  return box;
 }
+
+// What it means comes first. After a line break comes the extra: where the word is from, or who is known for it.
+const explain = (x) => { const [why, more] = x.split("\n"); return [el("p", "fact" + (why.length > 110 ? " long" : ""), why), more && el("p", "fact more", more)].filter(Boolean); };
 
 // ---- The ways to answer ----
 // SETUP deals a question out once; BODY draws what is pressed, before and after; FOOT is for the ones that need a
@@ -486,7 +491,7 @@ const kind = (c) => (/_\d{4}/.test(c.id) ? c.id.replace(/\d{4}/, "") : "zz"), ye
 function showCard(c) {
   const d = $("detail"), r = store.cards[c.id], close = button("btn", "Close", () => d.close());
   const show = c.face ? [c.face] : [core.named(c.a, c), core.named(c.q, c)].find((l) => l.length) || [];
-  d.replaceChildren(el("div", "sheet", show.length && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.b && board(c.b[0], c.b[1], { lit: c.b[2] }), c.x && el("p", null, c.x),
+  d.replaceChildren(el("div", "sheet", show.length > 0 && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.b && board(c.b[0], c.b[1], { lit: c.b[2] }), c.x && explain(c.x),
     el("p", "quiet", !r ? "Not met yet." : r.s === 2 ? `Answered ${plural(r.r, "time")}. ${r.d <= Date.now() ? "Due now." : `Next in ${span(r.d - Date.now())}.`}` : "Learning now."), close));
   d.showModal();
 }

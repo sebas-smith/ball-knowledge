@@ -99,6 +99,9 @@ node tools/test.mjs
 python3 -m http.server 8765 --bind 127.0.0.1    # then open http://127.0.0.1:8765/
 ```
 
+The explanation after an answer should help someone who has never met the idea: what it looks like on the pitch and why it
+is done, in plain words. Trivia and word history go after `\n`, which shows them smaller.
+
 A question's id is what progress is filed under: never rename or reuse one that has been published. To add a year,
 add a row to the table; the questions follow. `?test` on the address opens a throwaway copy of progress.
 
