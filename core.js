@@ -1,0 +1,200 @@
+// The parts with no page in them: reading an answer, deciding which card comes next, scheduling, and merging a
+// backup. tools/test.mjs runs these in Node. The shape of a record and of the store is the same as in the flags
+// repo, so the two can be joined later.
+import data from "./data/data.js";
+import { norm, edits } from "./text.js";
+import { fsrs, generatorParameters, createEmptyCard, Rating } from "./vendor/ts-fsrs.js";
+
+export { norm };
+export const cards = data.cards;
+export const decks = data.decks;
+export const byId = new Map(cards.map((c) => [c.id, c]));
+
+// ---- Reading a typed answer ----
+// Every spelling of every typed answer, so a slip is never read as the right answer when it is nearer another.
+const known = new Map();   // spelling -> the answer it stands for
+for (const c of cards) if (!c.tap) for (const s of c.alt) if (!known.has(s)) known.set(s, c.a);
+const HALF = { manchester: "Which Manchester club: United or City?", madrid: "Which Madrid club: Real or Atlético?", korea: "North or South?" };
+
+// { ok: true, spelt }   right; spelt when it was only close
+// { ok: false, other }  wrong; other is the answer that was named, if it is one we know
+// { ask }               can't tell: nothing is marked, the page asks for more
+export function judge(typed, card) {
+  const q = norm(typed);
+  if (!q) return { ask: "Type an answer, or press Don't know." };
+  if (card.alt.includes(q)) return { ok: true };
+  if (HALF[q]) return { ask: HALF[q] };
+  if (known.has(q)) return { ok: false, other: known.get(q) };
+  const grace = /\d/.test(q) || q.length <= 4 ? 0 : q.length <= 8 ? 1 : 2;
+  if (!grace) return { ok: false };
+  const mine = Math.min(...card.alt.map((s) => edits(q, s, grace)));
+  let near = grace + 1, other;
+  for (const [s, a] of known) { if (a === card.a || card.alt.includes(s)) continue; const d = edits(q, s, grace); if (d < near) { near = d; other = a; } }
+  if (mine <= grace && mine < near) return { ok: true, spelt: true };
+  if (mine <= grace && mine === near) return { ask: "That is close to two answers. Check the spelling." };
+  return { ok: false, other };
+}
+
+// ---- Days ----
+// A day runs from 4 in the morning, so a session past midnight still counts as the evening's.
+const SHIFT = 4 * 3600e3;
+export function dayKey(ms) {
+  const d = new Date(ms - SHIFT);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function dayEnd(ms) {
+  const d = new Date(ms - SHIFT);
+  d.setHours(24, 0, 0, 0);
+  return d.getTime() + SHIFT;
+}
+// The same time of day, n days away (a day is not always 24 hours: the clocks change).
+export function daysFrom(ms, n) { const d = new Date(ms); d.setDate(d.getDate() + n); return d.getTime(); }
+
+// ---- Cards ----
+// A card that hasn't been met has no record. A record:
+//   s state (1 learning, 2 review, 3 relearning)   d due (ms)   st stability (days)   df difficulty
+//   r times answered   l times forgotten   ls learning step   sd days scheduled   lr last answered (ms)
+//   f first met (ms)   t last changed (ms): the newer record wins when two copies disagree
+//
+// FSRS-6 with its default weights: it aims for 90% of reviews to be remembered. A card that is new or was
+// forgotten comes back once the same day (10 minutes on) before it goes out to days.
+const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true, enable_short_term: true, learning_steps: ["10m"], relearning_steps: ["10m"] }));
+const toFsrs = (r) => ({ due: new Date(r.d), stability: r.st, difficulty: r.df, elapsed_days: 0, scheduled_days: r.sd, reps: r.r, lapses: r.l, learning_steps: r.ls, state: r.s, last_review: new Date(r.lr) });
+
+export const PACE = 10;
+export function emptyStore() {
+  return { cards: {}, days: {}, meta: { newPerDay: PACE, off: [], how: "mix", t: 0 } };
+}
+
+// Mark one answer. Returns what to put back if it is undone.
+export function answer(store, id, good, now) {
+  const k = dayKey(now), old = store.cards[id], before = { card: old, day: store.days[k], k };
+  const next = scheduler.next(old ? toFsrs(old) : createEmptyCard(new Date(now)), new Date(now), good ? Rating.Good : Rating.Again).card;
+  store.cards[id] = {
+    s: next.state, d: next.due.getTime(), st: next.stability, df: next.difficulty, r: next.reps, l: next.lapses,
+    ls: next.learning_steps, sd: next.scheduled_days, lr: now, f: old ? old.f : now, t: now,
+  };
+  const day = store.days[k] || { n: 0, c: 0, x: 0 };
+  store.days[k] = { n: day.n + 1, c: day.c + (good ? 1 : 0), x: day.x || 0, t: now };
+  return before;
+}
+export function undo(store, id, before) {
+  if (before.card) store.cards[id] = before.card; else delete store.cards[id];
+  if (before.day) store.days[before.k] = before.day; else delete store.days[before.k];
+}
+
+// How likely the card is to be remembered right now (0 to 1).
+export const recall = (r, now) => scheduler.get_retrievability(toFsrs(r), new Date(now), false);
+
+// Typed or picked from a list? In "mix", a card is picked until its gap has grown to a week (about two
+// right answers), then typed: recalling an answer teaches more than recognising it, but only once there is something to recall.
+export function typed(store, card) {
+  if (card.tap || store.meta.how === "tap") return false;
+  if (store.meta.how === "type") return true;
+  const r = store.cards[card.id];
+  return !!r && r.s === 2 && r.sd >= 7;
+}
+
+// Where today stands: what is waiting, and the card to show next.
+//   learning   forgotten or new today, and due back now
+//   reviews    due today
+//   fresh      not met yet, within today's allowance
+//   later      learning cards due back later today: [id, due]
+// Cards in one group (the winner and the loser of one final, a word and its meaning) never come up on the same
+// day, because one gives the other away. A deck that is switched off brings no new cards and no reviews.
+export function today(store, now) {
+  const key = dayKey(now), end = dayEnd(now), off = new Set(store.meta.off || []);
+  const learning = [], reviews = [], later = [], busy = new Set();
+  let met = 0;
+  for (const [id, r] of Object.entries(store.cards)) {
+    const c = byId.get(id);
+    if (!c) continue;
+    if (dayKey(r.f) === key) met++;
+    if (dayKey(r.lr) === key) busy.add(c.g);
+  }
+  const due = [];
+  for (const [id, r] of Object.entries(store.cards)) {
+    const c = byId.get(id);
+    if (!c || off.has(c.d)) continue;
+    if (r.s === 2) { if (r.d < end && dayKey(r.lr) !== key && !busy.has(c.g)) due.push([id, r.d]); }
+    else if (r.d <= now) learning.push(id);
+    else if (r.d < end) later.push([id, r.d]);
+  }
+  for (const [id] of due.sort((a, b) => a[1] - b[1])) { const g = byId.get(id).g; if (!busy.has(g)) { busy.add(g); reviews.push(id); } }
+  learning.sort((a, b) => store.cards[a].d - store.cards[b].d);
+  later.sort((a, b) => a[1] - b[1]);
+  const room = (store.meta.newPerDay || PACE) + (store.days[key]?.x || 0) - met, fresh = [];
+  for (const c of cards) {
+    if (fresh.length >= room) break;
+    if (store.cards[c.id] || off.has(c.d) || busy.has(c.g)) continue;
+    if (c.after && store.cards[c.after]?.s !== 2) continue;
+    busy.add(c.g); fresh.push(c.id);
+  }
+  return { learning, reviews, fresh, later, left: learning.length + reviews.length + fresh.length };
+}
+
+// The next card: what was forgotten first, then today's reviews in no order, then new ones. `ahead` also takes
+// learning cards before their ten minutes are up, for when nothing else is left. Never the card just answered,
+// unless it is the only one.
+export function pick(store, now, ahead, last) {
+  const q = today(store, now), first = (list) => list.find((id) => id !== last) ?? list[0];
+  if (q.learning.length) return first(q.learning);
+  if (q.reviews.length) return q.reviews[Math.floor(Math.random() * q.reviews.length)];
+  if (q.fresh.length) return q.fresh[0];
+  if (ahead && q.later.length) return first(q.later.map((x) => x[0]));
+  return null;
+}
+
+// The four answers offered: the right one and three wrong ones, in no order. Whole numbers go in order.
+export function choices(card) {
+  const wrong = card.w.length > 6 && !card.tap ? [...shuffle(card.w.slice(0, 5)).slice(0, 2), ...shuffle(card.w.slice(5)).slice(0, 1)] : shuffle(card.w).slice(0, 3);
+  const out = [card.a, ...wrong];
+  return out.every((x) => /^\d+$/.test(x)) ? out.sort((a, b) => a - b) : shuffle(out);
+}
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ---- Backups ----
+// Take in another copy of the progress: for each record the newer one stays.
+const okRecord = (r) => r && typeof r === "object" && Number.isFinite(r.t);
+const okCard = (r) => okRecord(r) && [1, 2, 3].includes(r.s) && ["d", "st", "df", "r", "l", "ls", "sd", "lr", "f"].every((k) => Number.isFinite(r[k]));
+const okDay = (r) => okRecord(r) && Number.isFinite(r.n) && Number.isFinite(r.c);
+export function cleanMeta(m) {
+  const base = emptyStore().meta;
+  return { newPerDay: Math.min(50, Math.max(1, m?.newPerDay | 0 || PACE)), off: Array.isArray(m?.off) ? m.off.filter((d) => decks.some((x) => x.id === d)) : base.off,
+    how: ["mix", "tap", "type"].includes(m?.how) ? m.how : base.how, t: Number.isFinite(m?.t) ? m.t : 0 };
+}
+export function merge(store, other) {
+  if (!other || typeof other !== "object" || !other.cards || typeof other.cards !== "object") throw new Error("not a backup");
+  let took = 0;
+  for (const [id, r] of Object.entries(other.cards)) if (byId.has(id) && okCard(r) && !(store.cards[id]?.t >= r.t)) { store.cards[id] = r; took++; }
+  for (const [k, r] of Object.entries(other.days || {})) if (/^\d{4}-\d\d-\d\d$/.test(k) && okDay(r) && !(store.days[k]?.t >= r.t)) { store.days[k] = r; took++; }
+  if (okRecord(other.meta) && other.meta.t > store.meta.t) { store.meta = cleanMeta(other.meta); took++; }
+  return took;
+}
+
+// ---- Counting ----
+// none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.
+export const standing = (r) => (!r ? "none" : r.s !== 2 ? "learning" : r.sd >= 21 ? "solid" : "young");
+export function summary(store, now, deck) {
+  const out = { none: 0, learning: 0, young: 0, solid: 0, total: 0, met: 0, recall: null };
+  let sum = 0, count = 0;
+  for (const c of cards) {
+    if (deck && c.d !== deck) continue;
+    const r = store.cards[c.id];
+    out.total++; out[standing(r)]++;
+    if (r) out.met++;
+    if (r?.s === 2) { sum += recall(r, now); count++; }
+  }
+  if (count) out.recall = sum / count;
+  return out;
+}
+// Days in a row with at least one answer, ending today (or yesterday, if today hasn't started).
+export function streak(store, now) {
+  let n = 0, back = store.days[dayKey(now)]?.n ? 0 : 1;
+  while (store.days[dayKey(daysFrom(now, -back))]?.n) { n++; back++; }
+  return n;
+}
