@@ -5,7 +5,8 @@
 //   tools/content/laws.mjs, playing.mjs, quiz.mjs    the same and the other kinds: true or false, pick all, order, match, slide
 //   tools/content/pictures.mjs    who and what has a picture; tools/pictures.mjs fetches them into images/
 //   tools/content/players.mjs    the profiles in Players
-// Writes data/data.js (the cards, in the order they are taught), data/players.js and sw-assets.js (the files kept for offline use,
+//   tools/content/formations.mjs    the boards and pages in Tactics, and the questions about them
+// Writes data/data.js (the cards, in the order they are taught), data/players.js, data/tactics.js and sw-assets.js (the files kept for offline use,
 // with a version that changes whenever any of them does), and stamps that version into sw.js.
 //
 // A card's id is what a learner's progress is filed under: never change or reuse one that has been published.
@@ -20,6 +21,7 @@ import * as P from "./content/playing.mjs";
 import * as Q from "./content/quiz.mjs";
 import * as I from "./content/pictures.mjs";
 import * as S from "./content/players.mjs";
+import * as B from "./content/formations.mjs";
 import { norm } from "../text.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -28,6 +30,7 @@ const parts = [{ id: "pitch", n: "On the pitch", about: "Laws, tactics, set piec
 const decks = [
   { id: "rules", p: "pitch", n: "Laws of the game" },
   { id: "tactics", p: "pitch", n: "Tactics" },
+  { id: "formations", p: "pitch", n: "Formations" },
   { id: "setpieces", p: "pitch", n: "Set pieces" },
   { id: "craft", p: "pitch", n: "Playing the game" },
   { id: "roles", p: "pitch", n: "Positions and roles" },
@@ -155,14 +158,22 @@ const KINDS = {
   match: ([q, m, x, o]) => ({ k: "match", q, a: m.map((p) => p.join(": ")).join("; "), m, w: [], x, o }),
   num: ([q, v, n, x, o]) => ({ k: "num", q, a: n.say, v, n: { lo: n.lo, hi: n.hi, st: n.st, ...(n.unit && { u: n.unit }), ...(n.tol && { tol: n.tol }) }, w: [], x, o }),
 };
-const SHORT = { rules: "ru", tactics: "ta", setpieces: "sp", craft: "cr" };
+const SHORT = { rules: "ru", tactics: "ta", setpieces: "sp", craft: "cr", formations: "fo" };
 function put(d, kind, [id, lv, ...rest]) {
   const { o = {}, ...c } = KINDS[kind](rest), full = `${SHORT[d] || d.slice(0, 2)}_${id}`;
-  add({ id: full, d, lv, g: o.g || full, ...c, ...(c.k && { tap: 1 }), ...(o.gs && { gs: o.gs }) });
+  add({ id: full, d, lv, g: o.g || full, ...c, ...(c.k && { tap: 1 }), ...(o.gs && { gs: o.gs }), ...(o.b && { b: o.b }) });
 }
 for (const [d, set] of [["rules", L], ["tactics", P.tactics], ["setpieces", P.setpieces], ["craft", P.craft]])
   for (const kind of Object.keys(KINDS)) for (const row of set[kind] || []) put(d, kind, row);
 for (const kind of ["tf", "multi", "order", "match", "num"]) for (const [d, ...row] of Q[kind]) put(d, kind, row);
+// Formations. Questions about one share a group, and one that lists several shapes belongs to all of theirs.
+for (const f of B.formations) add({ id: `fo_id-${f.id}`, d: "formations", lv: f.lv, g: "f_" + f.id, q: "Which formation is this?", a: f.n, w: B.formations.filter((x) => x !== f && !f.not.includes(x.id)).map((x) => x.n), tap: 1, b: [f.id, "paper", []],
+  x: (/^\d[–\d]+$/.test(f.n) ? `Count from the back: ${f.n.split("–").join(", ").replace(/, (\d)$/, " and $1")}. ` : "") + f.about });
+for (const kind of Object.keys(KINDS)) for (const row of B.questions[kind]) {
+  const o = row.at(-1), said = kind === "pick" || kind === "tf" ? [] : [...row[3], ...(kind === "multi" ? row[4] : [])].flat();
+  const gs = B.formations.filter((f) => f.id !== o.f && said.some((t) => t === f.n || t === f.n.split(" ").at(-1) || (f.id === "diamond" && t === "Diamond"))).map((f) => "f_" + f.id);
+  put("formations", kind, [...row.slice(0, -1), { ...o, g: "f_" + o.f, ...(gs.length && { gs }) }]);
+}
 // From the tables: these share a day with none of the rows they give away (gs).
 const ROW = { worldCups: "wc", goldenBoots: "gb", ballonDor: "bd", europeanCups: "cl", euros: "eu", premierLeague: "pl", plBoots: "pb" };
 for (const [d, id, lv, kind, q, table, col, list, x] of Q.years) {
@@ -287,11 +298,25 @@ const profiles = S.groups.flatMap(([g]) => S[g].map(({ p, job, caps, v, ...r }) 
 if (videos.size) fail(`players.mjs: nobody uses these videos: ${[...videos.keys()]}`);
 fs.writeFileSync(path.join(root, "data/players.js"), "// Written by tools/build.mjs from tools/content/players.mjs: don't edit by hand.\nexport default " + JSON.stringify({ asOf: S.asOf, groups: S.groups, pos: POS, list: profiles }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
 
+// ---- Tactics ----
+const spots = (t, f) => { const l = t.split(" ").map((p) => p.split(",").map(Number)); if (l.length !== 11 || l.some(([x, y]) => !(x >= 5 && x <= 95 && y >= 5 && y <= 97))) fail(`formations.mjs, ${f.n}: eleven players, all on the pitch`); return l; };
+const shapes = B.formations.map(({ lv, not, ...f }) => {
+  const bad = (m) => fail(`formations.mjs, ${f.n}: ${m}`), adds = (n) => n.split("–").reduce((a, b) => a + +b, 0) === 10;
+  f.who = f.who.split(" "); for (const k of ["paper", "on", "off"]) f[k] = spots(f[k], f);
+  if (f.who.length !== 11) bad("eleven labels"); if (!f.becomes.every(adds) || (/^[\d–]+$/.test(f.n) && !adds(f.n))) bad("the numbers don't add up to ten");
+  if (!B.groups.some(([g]) => g === f.g)) bad("group"); for (const x of not) if (!B.formations.some((y) => y.id === x)) bad(`no formation ${x}`);
+  if (f.jobs.some((j) => j[1].some((i) => !f.who[i]))) bad("a job for nobody"); for (const id of f.also) if (!ids.has(id)) bad(`no question ${id}`);
+  for (const t of JSON.stringify(f).match(/[^"]*\b(?:yards|metres)\b[^"]*/g) || []) if (!/yards/.test(t) || !/metres/.test(t)) bad(`metres and yards together: ${t}`);
+  return f;
+});
+for (const c of cards) if (c.b && (!shapes.some((f) => f.id === c.b[0]) || !["paper", "on", "off"].includes(c.b[1]) || c.b[2].some((i) => !(i >= 0 && i < 11)))) fail(`${c.id}: no such board`);
+fs.writeFileSync(path.join(root, "data/tactics.js"), "// Written by tools/build.mjs from tools/content/formations.mjs: don't edit by hand.\nexport default " + JSON.stringify({ groups: B.groups, list: shapes }).replace(/\},\{"id"/g, '},\n{"id"') + ";\n");
+
 // ---- Offline list ----
 // Who took each photo that is used, for Settings.
 fs.writeFileSync(path.join(root, "data/credits.js"), "// Written by tools/build.mjs from tools/picture-credits.json.\nexport default " + JSON.stringify(Object.entries(credits)
   .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
-const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "data/data.js", "data/players.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
+const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "data/data.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
   "fonts/bricolage-grotesque.woff2", "fonts/instrument-sans.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const pictures = Object.values(pics).map((p) => p.f).filter(Boolean);
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");

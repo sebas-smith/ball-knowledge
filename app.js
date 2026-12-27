@@ -1,6 +1,7 @@
-// The page: Today, the session, Progress, Players and Settings. The rules live in core.js.
+// The page: Today, the session, Progress, Tactics, Players and Settings. The rules live in core.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
+import tactics from "./data/tactics.js";
 const { cards, decks, parts, pics, byId } = core;
 
 // ---- Progress, kept on this device and in the database (see "The database" below) ----
@@ -28,10 +29,12 @@ function setMeta(change) { store.meta = { ...store.meta, ...change, t: Date.now(
 
 // ---- Small helpers ----
 const $ = (id) => document.getElementById(id);
+// A formation is never split over two lines: a joiner after each dash.
+const whole = (t) => t.replace(/\d(?:–\d){2,}/g, (f) => f.replaceAll("–", "–\u2060"));
 function el(tag, cls, ...kids) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  for (const k of kids.flat(2)) if (k != null && k !== false && k !== "") e.append(k);
+  for (const k of kids.flat(2)) if (k != null && k !== false && k !== "") e.append(typeof k === "string" ? whole(k) : k);
   return e;
 }
 function button(cls, text, press) { const b = el("button", cls, text); b.type = "button"; b.onclick = press; return b; }
@@ -82,7 +85,7 @@ function span(ms) {
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, players: viewPlayers, progress: viewProgress, settings: viewSettings };
+const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, tactics: viewTactics, players: viewPlayers, progress: viewProgress, settings: viewSettings };
 const playing = () => view === "learn" || view === "extra", asked = new Set();
 // Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
 const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
@@ -100,12 +103,12 @@ function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
   if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
   const [v, a = ""] = location.hash.slice(1).split("/");
-  if (v !== "players") playersAt = 0;
+  if (v !== "players") playersAt = 0; if (v !== "tactics" && v !== "extra") tacticsAt = 0;
   view = v === "library" ? "progress" : VIEWS[v] ? v : "today"; arg = a;
-  session = !playing() ? null : session && session.extra === (view === "extra") ? session : { extra: view === "extra", part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
+  session = !playing() ? null : session && session.extra === (view === "extra") && session.about === a ? session : { extra: view === "extra", about: a, set: view === "extra" && a ? quizOf(a) : null, part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
   if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
-  render(); scrollTo(0, view === "players" && !arg ? playersAt : 0);
+  render(); scrollTo(0, arg ? 0 : view === "players" ? playersAt : view === "tactics" ? tacticsAt : 0);
 }
 function render() {
   document.body.classList.toggle("learning", playing());
@@ -205,13 +208,15 @@ function viewLearn() {
 }
 // In extra time a miss comes round again a few questions later. Nothing here touches the store.
 function nextExtra(now) {
+  // The quiz about one formation, or all of them: each of its questions once, and the missed ones until they are right.
+  if (session.set) { const i = session.again.findIndex((x) => x.at <= session.done || !session.set.length); return i >= 0 ? session.again.splice(i, 1)[0].id : session.set.shift(); }
   const i = session.again.findIndex((x) => x.at <= session.done), id = i >= 0 ? session.again.splice(i, 1)[0].id : core.practice(store, now, session.part, asked);
   if (id) asked.add(id);
   return id;
 }
 function extraBar() {
-  const close = link("closex", icon(CROSS), "#today"); close.setAttribute("aria-label", "Stop playing");
-  return el("div", "bartop", close, el("b", "extra", "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
+  const close = link("closex", icon(CROSS), session.set ? leaveQuiz() : "#today"); close.setAttribute("aria-label", "Stop playing");
+  return el("div", "bartop", close, el("b", "extra", session.set ? quizName() : "Extra time"), el("span", "leftn", session.done ? `${session.good} of ${session.done} right` : ""));
 }
 function topBar(left) {
   const close = link("closex", icon(CROSS), "#today"), fill = el("i"), all = session.done + left;
@@ -232,7 +237,8 @@ function stage(cur, now) {
   }
   // Before the answer, who or what the question names, but never the answer. After it, the answer.
   const asked = c.face ? [c.face] : core.named(c.q, c).filter((n) => !core.named(c.a, c).includes(n)), answer = done && !["multi", "order", "match"].includes(c.k) ? core.named(c.a, c) : [], show = answer.length ? answer : asked;
-  if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
+  if (c.b) mid.append(board(c.b[0], c.b[1], { lit: c.b[2] }));
+  else if (show.length) mid.append(el("div", "pics" + (c.face ? " who" : ""), show.map((n) => picture(n, show.length > 1 ? "" : "one"))));
   if (c.big) mid.append(el("p", "ques", c.q.replace(/: .*/, "?")), el("h1", "bigword" + (done ? " word" : ""), c.big));
   else mid.append(el("h1", "ques" + (c.q.length > 75 ? " long" : ""), c.q));
   if (!done && ASK[cur.how]) mid.append(el("p", "howto", ASK[cur.how]));
@@ -273,7 +279,7 @@ function options(cur) {
   const c = cur.card, done = cur.phase === "done", long = cur.opts.some((o) => o.length > 34);
   // Pictures beside the answers when all have one. Not for a face to name, nor for nicknames: colours give those away.
   const show = !c.face && !/^(cl|na)_(?!\d)/.test(c.id) && cur.how !== "tf" ? cur.opts.map((o) => pictured(o, c)) : [], all = show.length > 0 && show.every((x) => x.length > 0), faces = all && show.every((x) => x.length === 1 && pics[x[0]].k === "face");
-  return el("div", `opts body${faces ? " faces" : ""}${c.face ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
+  return el("div", `opts body${c.b && cur.how !== "tf" ? cur.opts.every((o) => o.length < 16) ? " short" : " beside" : ""}${faces ? " faces" : ""}${c.face ? " who-is" : ""}${cur.how === "tf" ? " two" : ""}`, cur.opts.map((o, i) => {
     const right = o === c.a, b = button("opt" + (long ? " longer" : "") + (all ? " with" : ""), [all && el("span", "pics", show[i].map((n) => picture(n))), el("span", null, o)], () => {
       if (cur.how !== "out") return mark(cur, right, { chose: o });
       if (right) return mark(cur, false, { chose: null });
@@ -418,6 +424,7 @@ function mark(cur, ok, extra) {
 function viewRest(now) {
   const half = session.part, q = core.today(store, now, half), rest = half ? core.today(store, now).left : 0, day = store.days[core.dayKey(now)];
   const screen = (title, text, foot) => [topBar(q.later.length), el("div", "play ask", el("div", "pitch stage", el("div", "mid", el("h1", "bigword", title), el("p", "fact", text))), el("div", "foot", foot))];
+  if (session.set) { const all = session.done === session.good; return screen(all ? "All right" : "That's the lot", session.done ? `${session.good} of ${session.done} right. These come up in Today as well, spread out so that they stick.` : "There are no questions here.", el("div", "pair", link("btn", "Back", leaveQuiz()), button("btn go", "Go again", () => { session = null; route(); }))); }
   if (session.extra) return screen("No questions", "Every topic is switched off in Settings.", link("btn go", "Back", "#today"));
   if (q.later.length) {
     const go = button("btn go", "Finish now", () => { session.ahead = true; render(); }); go.dataset.focus = "";
@@ -479,11 +486,88 @@ const kind = (c) => (/_\d{4}/.test(c.id) ? c.id.replace(/\d{4}/, "") : "zz"), ye
 function showCard(c) {
   const d = $("detail"), r = store.cards[c.id], close = button("btn", "Close", () => d.close());
   const show = c.face ? [c.face] : [core.named(c.a, c), core.named(c.q, c)].find((l) => l.length) || [];
-  d.replaceChildren(el("div", "sheet", show.length && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.x && el("p", null, c.x), 
+  d.replaceChildren(el("div", "sheet", show.length && !c.k && el("div", "pics", show.map((n) => picture(n, "one"))), el("p", "eyebrow", c.q), el("p", "a", c.a), c.b && board(c.b[0], c.b[1], { lit: c.b[2] }), c.x && el("p", null, c.x),
     el("p", "quiet", !r ? "Not met yet." : r.s === 2 ? `Answered ${plural(r.r, "time")}. ${r.d <= Date.now() ? "Due now." : `Next in ${span(r.d - Date.now())}.`}` : "Learning now."), close));
   d.showModal();
 }
 $("detail").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+// ---- Tactics: the formations ----
+// A board is drawn from the places in data/tactics.js. Ours are counters and the other team are crosses, as on a real one.
+//   lit    the players to pick out      names    write each one's position on the counter
+//   vs     another formation, facing ours: with the ball if we are without it, and the other way round
+const shapeOf = (id) => tactics.list.find((f) => f.id === id), DEEP = 1.12;
+const place = ([x, y]) => `translate(${x}px, ${(y * DEEP).toFixed(1)}px)`, facing = ([x, y]) => [100 - x, 100 - y], other = { paper: "paper", on: "off", off: "on" };
+const PHASES = [["paper", "On paper"], ["on", "With the ball"], ["off", "Without it"]];
+function board(id, phase, { lit = [], vs = "", names = false } = {}) {
+  const f = shapeOf(id), t = document.createElement("template"), h = 100 * DEEP;
+  t.innerHTML = `<svg class="board" viewBox="-1 -1 102 ${h + 2}" role="img"><rect class="grass" width="100" height="${h}" rx="3"/><g class="chalk"><path d="M4 4h92v${h - 8}H4zM4 ${h / 2}h92M27 4v13h46V4M39 4v5h22V4M27 ${h - 4}v-13h46v13M39 ${h - 4}v-5h22v5"/><circle cx="50" cy="${h / 2}" r="11"/></g><g class="them"></g><g class="us"></g></svg>`;
+  const svg = t.content.firstChild, ours = f[phase];
+  // One of theirs standing where one of ours does is moved just far enough to be seen.
+  const clear = ([x, y]) => { for (const [a, b] of ours) { const d = Math.hypot(x - a, y - b) || 0.1; if (d < 8) { x = a + ((x - a || 0.1) / d) * 8; y = b + ((y - b) / d) * 8; } } return [Math.min(94, Math.max(6, x)), y]; };
+  svg.querySelector(".them").innerHTML = vs ? shapeOf(vs)[other[phase]].map((p) => `<g style="transform:${place(clear(facing(p)))}"><path d="M-2.6-2.6l5.2 5.2M2.6-2.6l-5.2 5.2"/></g>`).join("") : "";
+  svg.querySelector(".us").innerHTML = f[phase].map((p, i) => `<g class="${i ? "" : "gk"}${lit.includes(i) ? " lit" : ""}" style="transform:${place(p)}"><circle r="${names ? 5 : 4.7}"/>${names ? `<text y="1.35">${f.who[i]}</text>` : ""}</g>`).join("");
+  svg.setAttribute("aria-label", (names ? `${f.n}, ${PHASES.find((p) => p[0] === phase)[1].toLowerCase()}` : "A team on a tactics board") + `, keeper at the bottom. From the back: ${lines(f[phase])}.` + (lit.length ? ` Picked out: ${lit.map((i) => f.who[i]).join(", ")}.` : ""));
+  return svg;
+}
+// How many stand in each line, for anyone who can't see the board: players within a short step of each other are one line.
+function lines(spots) {
+  const ys = spots.slice(1).map((p) => p[1]).sort((a, b) => b - a), out = [];
+  let from = Infinity; for (const y of ys) { if (from - y > 9) { out.push(0); from = y; } out[out.length - 1]++; }
+  return out.join(", ");
+}
+let tacticsAt = 0, look = { id: "", phase: "paper", job: -1, vs: "" };
+const quizOf = (a) => core.shuffle(cards.filter((c) => (a === "formations" ? c.d === "formations" : (c.g === "f_" + a && !c.id.startsWith("fo_id-")) || shapeOf(a)?.also.includes(c.id))).map((c) => c.id));
+const quizName = () => shapeOf(session.about)?.n || "Formations", leaveQuiz = () => "#tactics" + (shapeOf(session.about) ? "/" + session.about : "");
+function viewTactics() {
+  const f = shapeOf(arg);
+  if (f) return formation(f);
+  const s = core.summary(store, Date.now(), ["formations"]);
+  const tile = (f) => { const a = link("tile-board", [board(f.id, "paper"), el("b", null, f.n), el("span", null, f.nick)], "#tactics/" + f.id); a.onclick = () => { tacticsAt = scrollY; }; return a; };
+  return [
+    el("section", "stack", el("h2", null, "Formations"), el("p", null, "Count from the back and leave out the keeper: a 4–3–3 is four defenders, three midfielders and three forwards. It is only the starting point, so on each board you can see where they go with the ball and without it."),
+      el("div", "between", bar(s), el("span", null, `${s.young + s.solid} of ${s.total} known`)), link("btn go", "Quiz me on all of them", "#extra/formations"),
+      el("p", "quiet", "The same questions come up in Today, a few at a time.")),
+    ...tactics.groups.map(([g, n]) => el("section", null, el("h2", null, n), el("div", "boards", tactics.list.filter((f) => f.g === g).map(tile)))),
+  ];
+}
+function formation(f) {
+  if (look.id !== f.id) look = { id: f.id, phase: "paper", job: -1, vs: "" };
+  const holder = el("div", "holder"), say = el("p", "lede shape"), seg = el("div", "seg"), jobs = el("div", "jobs"), vs = el("select"), lit = () => f.jobs[look.job]?.[1] || [];
+  // The counters slide to their new places, so the board is kept and only its players are told where to stand.
+  const move = () => {
+    const now = board(f.id, look.phase, { lit: lit(), vs: look.vs, names: true }), was = holder.firstChild;
+    if (!was) holder.append(now);
+    else {
+      for (const k of [".us", ".them"]) { const a = was.querySelector(k), b = now.querySelector(k); if (a.children.length !== b.children.length) a.replaceWith(b); else [...b.children].forEach((g, i) => { a.children[i].setAttribute("class", g.getAttribute("class") || ""); a.children[i].style.transform = g.style.transform; }); }
+      was.setAttribute("aria-label", now.getAttribute("aria-label"));
+    }
+    const i = PHASES.findIndex((p) => p[0] === look.phase);
+    say.textContent = i ? `${i === 1 ? "With the ball" : "Without the ball"}, usually ${/^[18]/.test(f.becomes[i - 1]) ? "an" : "a"} ${f.becomes[i - 1]}.` : f.nick + ".";
+    [...seg.children].forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-pressed", String(j === i)); });
+    [...jobs.children].forEach((b, j) => { b.classList.toggle("on", j === look.job); b.setAttribute("aria-pressed", String(j === look.job)); });
+  };
+  for (const [k, n] of PHASES) seg.append(button("", n, () => { look.phase = k; move(); }));
+  seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "When");
+  f.jobs.forEach(([who, , what], j) => jobs.append(button("job", [el("b", null, who), el("span", null, what)], () => { look.job = look.job === j ? -1 : j; move(); })));
+  vs.id = "against"; for (const x of [{ id: "", n: "Nobody" }, ...tactics.list.filter((x) => x.g !== "old" || x.id === look.vs)]) { const o = el("option", null, x.n); o.value = x.id; o.selected = x.id === look.vs; vs.append(o); }
+  vs.onchange = () => { look.vs = vs.value; move(); };
+  const lab = el("label", null, "Play against"); lab.htmlFor = "against"; move();
+  const list = (h, items, cls) => el("section", "stack", el("h2", null, h), el("ul", "points " + cls, items.map((t) => el("li", null, icon(cls === "plus" ? TICK : CROSS), el("span", null, t))))), next = tactics.list[(tactics.list.indexOf(f) + 1) % tactics.list.length], n = quizOf(f.id).length;
+  const team = ([t, boss, when, note]) => el("li", null, el("span", "pics", pics[t] ? picture(t) : ""), el("div", null, el("b", null, t), el("small", null, `${boss}, ${when[0].toLowerCase() + when.slice(1)}`), el("p", null, note)), pics[boss]?.f && el("span", "pics", picture(boss)));
+  return [
+    link("back", [icon(LEFT), "All formations"], "#tactics"),
+    el("section", "pitch hero tactic", el("h1", "bigword", f.n), say, holder, seg),
+    el("section", "stack", el("p", "why", f.about), el("div", "field", lab, vs), el("p", "quiet", "The other team are the crosses. These are the usual places: every coach bends them.")),
+    el("section", "stack", el("h2", null, "Who does what"), el("p", "quiet", "Tap one to find them on the board."), jobs),
+    list("Strengths", f.good, "plus"), list("Weaknesses", f.bad, "minus"),
+    el("section", "stack", el("h2", null, "How to beat it"), el("p", null, f.beat), el("h2", null, f.g === "old" ? "Today" : "Play it if"), el("p", null, f.fits)),
+    el("section", "stack", el("h2", null, "Who used it"), el("ul", "teams", f.used.map(team))),
+    el("section", "stack", el("h2", null, "Worth knowing"), el("p", null, f.more)),
+    link("btn go", `Quiz me: ${plural(n, "question")}`, "#extra/" + f.id),
+    link("btn", ["Next: ", next.n], "#tactics/" + next.id),
+  ];
+}
 
 // ---- Players: who to know about ----
 // Nothing here is marked or saved. A video plays in the page, so nothing may redraw the page behind it (see sync).
@@ -672,7 +756,7 @@ async function sync(now) {
     const took = core.merge(store, { cards: c || {}, days, meta });
     save(); await push();
     state.at = Date.now(); state.failed = false;
-    if (took && view !== "learn" && view !== "players" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
+    if (took && view !== "learn" && view !== "players" && view !== "tactics" && !$("detail").open && document.activeElement?.tagName !== "INPUT") render();
   } catch { state.failed = code === store.code; }
   state.busy = false; paintSync();
   if (state.again) { state.again = false; sync(true); }
