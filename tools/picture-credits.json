@@ -59,6 +59,12 @@
   "licence": "CC BY 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Alex_Ferguson.jpg"
  },
+ "alexander-isak": {
+  "n": "Alexander Isak",
+  "by": "Mikael Hervestad",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Alexander_Isak_-_Sweden_-_Greece21_%28cropped%29.jpg"
+ },
  "alexia-putellas": {
   "n": "Alexia Putellas",
   "by": "Pedro J Pacheco",
@@ -70,6 +76,12 @@
   "by": "Unknown authorUnknown author",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Alfredo_Di_Stefano_River_Plate.jpg"
+ },
+ "alisson": {
+  "n": "Alisson",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Alisson_Becker_Brazil_V_Morocco_13_June_2026-117_%28cropped%29.jpg"
  },
  "allan-simonsen": {
   "n": "Allan Simonsen",
@@ -136,6 +148,12 @@
   "by": "Антон Зайцев",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:FRA-ARG_(10)_(cropped).jpg"
+ },
+ "arda-guler": {
+  "n": "Arda Güler",
+  "by": "beIN SPORTS Türkiye",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Derbide_Fenerbah%C3%A7e_Yedek_Oyuncu_Arda_G%C3%BCler_%282021-22_S%C3%BCper_Lig_-_Cropped%29.jpg"
  },
  "arrigo-sacchi": {
   "n": "Arrigo Sacchi",
@@ -221,6 +239,12 @@
   "licence": "CC0",
   "page": "https://commons.wikimedia.org/wiki/File:Aankomst_Nottingham_Forrest_op_Schiphol,_Ajax_1_tegenstanders_voor_de_Europa_Cup,_Bestanddeelnr_930-7831.jpg"
  },
+ "bruno-fernandes": {
+  "n": "Bruno Fernandes",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bruno_Fernandes_USMNT_v_Portugal_Mar_31_2026-27_%28cropped%29.jpg"
+ },
  "bryan-robson": {
   "n": "Bryan Robson",
   "by": "Government of Thailand",
@@ -275,6 +299,12 @@
   "licence": "CC BY 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Pibe_Valderrama_2022.jpg"
  },
+ "cavan-sullivan": {
+  "n": "Cavan Sullivan",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cavan_Sullivan_Philadelphia_Union_New_York_City_FC_Nov_23_2025-016_%28cropped%29.jpg"
+ },
  "cesc-fabregas": {
   "n": "Cesc Fàbregas",
   "by": "Web Summit",
@@ -304,6 +334,12 @@
   "by": "Sandrino 14",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Ranieri2023_(cropped).png"
+ },
+ "cole-palmer": {
+  "n": "Cole Palmer",
+  "by": "The White House",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Cole_Palmer_2025_FIFA_Club_World_Cup_Final.jpg"
  },
  "coritiba-crest": {
   "n": "Coritiba (crest)",
@@ -353,6 +389,12 @@
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Football_against_poverty_2014_-_Davor_%C5%A0uker_(cropped).jpg"
  },
+ "dean-huijsen": {
+  "n": "Dean Huijsen",
+  "by": "AFC Bournemouth",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dean_Huijsen_2024.jpg"
+ },
  "declan-rice": {
   "n": "Declan Rice",
   "by": "Bryan Berlin",
@@ -370,6 +412,12 @@
   "by": "Kieran Clarke",
   "licence": "CC BY 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Dennis_Bergkamp_2014_(cropped).jpg"
+ },
+ "desire-doue": {
+  "n": "Désiré Doué",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Desire_Doue_France_v_Norway_26_June_26-032.jpg"
  },
  "dida": {
   "n": "Dida",
@@ -449,6 +497,18 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Van_der_Sar.png"
  },
+ "emiliano-martinez": {
+  "n": "Emiliano Martínez",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Emiliano_Martinez_Argentina_v_Spain_19_July_2026-269.jpg"
+ },
+ "endrick": {
+  "n": "Endrick",
+  "by": "YantsImages",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Team_Brazil_at_2026_FIFA_World_Cup_by_YantsImages_%28Endrick%29.jpg"
+ },
  "enzo-fernandez": {
   "n": "Enzo Fernández",
   "by": "Bryan Berlin",
@@ -472,6 +532,12 @@
   "by": "Priwo",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Ernst-Happel-01_(cropped).jpg"
+ },
+ "estevao": {
+  "n": "Estêvão",
+  "by": "NullReason",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Estevao-Palmeiras-Liverpool-abr24_%28cropped%29.jpg"
  },
  "ethan-nwaneri": {
   "n": "Ethan Nwaneri",
@@ -508,6 +574,12 @@
   "by": "Unknown authorUnknown author",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Paulo_Roberto_Falc%C3%A3o,_Roma_1983-84.jpg"
+ },
+ "federico-valverde": {
+  "n": "Federico Valverde",
+  "by": "Real Madrid",
+  "licence": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Federico_Valverde_2021_%28cropped%29.jpg"
  },
  "ferenc-puskas": {
   "n": "Ferenc Puskás",
@@ -587,6 +659,12 @@
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Franco_baresi_panini_card_1979.jpg"
  },
+ "franco-mastantuono": {
+  "n": "Franco Mastantuono",
+  "by": "Crispybeatle",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Franco_Mastantuono_in_2025_%28cropped%29.jpg"
+ },
  "frank-lampard": {
   "n": "Frank Lampard",
   "by": "Mehdi Bolourian",
@@ -610,6 +688,12 @@
   "by": "Roberto Vicario",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Omar_Batistuta_(2).jpg"
+ },
+ "gabriel-magalhaes": {
+  "n": "Gabriel Magalhães",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gabriel_Magalhaes_Brazil_V_Morocco_13_June_2026-132_%28cropped%29.jpg"
  },
  "gareth-bale": {
   "n": "Gareth Bale",
@@ -694,6 +778,12 @@
   "by": "Italian House of Representatives",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Rivera.jpg"
+ },
+ "gilberto-mora": {
+  "n": "Gilberto Mora",
+  "by": "Selección Nacional de México",
+  "licence": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gilberto_Mora_2.png"
  },
  "giorgio-chiellini": {
   "n": "Giorgio Chiellini",
@@ -797,6 +887,12 @@
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Jairzinho_1970s.jpg"
  },
+ "jamal-musiala": {
+  "n": "Jamal Musiala",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Jamal_Musiala_Ecuador_v_Germany_25_June_2026-174_%28cropped%29.jpg"
+ },
  "james-rodriguez": {
   "n": "James Rodríguez",
   "by": "jmmuguerza",
@@ -832,6 +928,12 @@
   "by": "Granada",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:20180602_FIFA_Friendly_Match_Austria_vs._Germany_Jogi_L%C3%B6w_850_1386.jpg"
+ },
+ "joao-neves": {
+  "n": "João Neves",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Joao_Neves_Croatia_v_Portugal_2_July_2026-102_%28cropped%29.jpg"
  },
  "jock-stein": {
   "n": "Jock Stein",
@@ -875,6 +977,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Josef_Masopust_official_photo.jpg"
  },
+ "joshua-kimmich": {
+  "n": "Joshua Kimmich",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Joshua_Kimmich_Ecuador_v_Germany_25_June_2026-149.jpg"
+ },
  "juan-roman-riquelme": {
   "n": "Juan Román Riquelme",
   "by": "Todo Noticias",
@@ -886,6 +994,12 @@
   "by": "Bryan Berlin",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Jude_Bellingham_England_v_Ghana_23_June_2026-061_(cropped).jpg"
+ },
+ "julian-alvarez": {
+  "n": "Julián Alvarez",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Julian_Alvarez_Argentina_v_Spain_19_July_2026-052_%28cropped%29.jpg"
  },
  "juninho-pernambucano": {
   "n": "Juninho Pernambucano",
@@ -947,6 +1061,12 @@
   "licence": "CC BY-SA 3.0 de",
   "page": "https://commons.wikimedia.org/wiki/File:2015-02-06_Rummenigge_0370_(cropped).JPG"
  },
+ "kenan-yildiz": {
+  "n": "Kenan Yıldız",
+  "by": "mlsz.hu, the Hungarian Football Federation",
+  "licence": "Attribution",
+  "page": "https://commons.wikimedia.org/wiki/File:Kenan_Y%C4%B1ld%C4%B1z_in_the_international_match_%28March_2025%29_%28cropped%29.jpg"
+ },
  "kenny-dalglish": {
   "n": "Kenny Dalglish",
   "by": "Saw from Singapore",
@@ -977,6 +1097,12 @@
   "licence": "CC0",
   "page": "https://commons.wikimedia.org/wiki/File:Kvaratskhelia_asse_psg_2425.png"
  },
+ "kobbie-mainoo": {
+  "n": "Kobbie Mainoo",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kobbie_Mainoo_England_v_Ghana_23_June_2026-042.jpg"
+ },
  "kylian-mbappe": {
   "n": "Kylian Mbappé",
   "by": "Bryan Berlin",
@@ -994,6 +1120,18 @@
   "by": "Bryan Berlin",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Lamine_Yamal_France_v_Spain_7.24.26-142.jpg"
+ },
+ "lautaro-martinez": {
+  "n": "Lautaro Martínez",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lautaro_Martinez_Argentina_v_Spain_19_July_2026-049_%28cropped%29.jpg"
+ },
+ "leny-yoro": {
+  "n": "Leny Yoro",
+  "by": "Supporterhéninois",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:RC_Lens_-_Lille_OSC_%2808-10-2023%29_12_%28cropped1%29.jpg"
  },
  "leonardo-bonucci": {
   "n": "Leonardo Bonucci",
@@ -1151,6 +1289,12 @@
   "licence": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:O%E2%80%99Neill,_Martin.jpg"
  },
+ "martin-odegaard": {
+  "n": "Martin Ødegaard",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Martin_Odegaard_France_v_Norway_26_June_26-014.jpg"
+ },
  "matt-busby": {
   "n": "Matt Busby",
   "by": "Eskil Malmberg",
@@ -1186,6 +1330,18 @@
   "by": "Lorie Shaull from St Paul, United States",
   "licence": "CC BY-SA 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Megan_Rapinoe_(48675274817)_(cropped).jpg"
+ },
+ "mia-hamm": {
+  "n": "Mia Hamm",
+  "by": "Johnmaxmena (talk) John Mena",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Mia_Hamm_corner_%28cropped%29.jpg"
+ },
+ "michael-olise": {
+  "n": "Michael Olise",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Michael_Olise_France_v_Senegal_16_June_2026-307_%28cropped%29.jpg"
  },
  "michael-owen": {
   "n": "Michael Owen",
@@ -1229,6 +1385,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Mohamed_Salah_Argentina_v_Egypt_7_July_2026-163_(cropped).jpg"
  },
+ "myles-lewis-skelly": {
+  "n": "Myles Lewis-Skelly",
+  "by": "Chensiyuan",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Myles_Lewis-Skelly_2026_%28cropped%29.jpg"
+ },
  "nandor-hidegkuti": {
   "n": "Nándor Hidegkuti",
   "by": "Nationaal Archief, Den Haag, Rijksfotoarchief: Fotocollectie Algemeen Nederlands",
@@ -1253,6 +1415,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Neymar_Junior_Brazil_V_Morocco_13_June_2026-40.jpg"
  },
+ "nico-o-reilly": {
+  "n": "Nico O'Reilly",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Nico_O%27Reilly_England_v_Ghana_23_June_2026-043_%28cropped%29.jpg"
+ },
  "nicolas-anelka": {
   "n": "Nicolas Anelka",
   "by": "Amarhgil",
@@ -1270,6 +1438,12 @@
   "by": "Whassuo",
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Nigel_Pearson_2013.jpg"
+ },
+ "nuno-mendes": {
+  "n": "Nuno Mendes",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Nuno_Mendes_Croatia_v_Portugal_2_July_2026-135_%28cropped%29.jpg"
  },
  "oldrich-nejedly": {
   "n": "Oldřich Nejedlý",
@@ -1343,6 +1517,12 @@
   "licence": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Patrick_Vieira_NYCFC_(cropped).JPG"
  },
+ "pau-cubarsi": {
+  "n": "Pau Cubarsí",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pau_Cubarsi_Argentina_v_Spain_19_July_2026-181_%28cropped%29.jpg"
+ },
  "paul-gascoigne": {
   "n": "Paul Gascoigne",
   "by": "James English",
@@ -1397,6 +1577,12 @@
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Peter_Shilton.png"
  },
+ "phil-foden": {
+  "n": "Phil Foden",
+  "by": "Steffen Prößdorf",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2023-10-04_Fu%C3%9Fball%2C_M%C3%A4nner%2C_UEFA_Champions_League%2C_RB_Leipzig_-_Manchester_City_FC_1DX_2613%2C_Phil_Foden.jpg"
+ },
  "philipp-lahm": {
   "n": "Philipp Lahm",
   "by": "Elena Ternovaja",
@@ -1420,6 +1606,12 @@
   "by": "Дмитрий Журавель",
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Shahter-Reak_M_2015_(2).jpg"
+ },
+ "raphinha": {
+  "n": "Raphinha",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Raphinha_Brazil_V_Morocco_13_June_2026-133_%28cropped%29.jpg"
  },
  "raul": {
   "n": "Raúl",
@@ -1715,6 +1907,12 @@
   "licence": "CC BY-SA 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Teddy_Sheringham_-_53492983124_(original).jpg"
  },
+ "thibaut-courtois": {
+  "n": "Thibaut Courtois",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Thibaut_Courtois_Belgium_v_USA_6_July_2026-076_%28cropped%29.jpg"
+ },
  "thierry-henry": {
   "n": "Thierry Henry",
   "by": "Web Summit",
@@ -1775,6 +1973,12 @@
   "licence": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Vicente_del_Bosque_Euro_2012_final.jpg"
  },
+ "victor-osimhen": {
+  "n": "Victor Osimhen",
+  "by": "Fédération Guinéenne Football",
+  "licence": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Victor-osimhen-nigeria-2024-3-4.jpg"
+ },
  "vinicius-junior": {
   "n": "Vinícius Júnior",
   "by": "Bryan Berlin",
@@ -1787,11 +1991,23 @@
   "licence": "CC BY-SA 3.0 at",
   "page": "https://commons.wikimedia.org/wiki/File:20160604_AUT_NED_8876_(cropped).jpg"
  },
+ "vitinha": {
+  "n": "Vitinha",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vitinha_Croatia_v_Portugal_2_July_2026-183.jpg"
+ },
  "vittorio-pozzo": {
   "n": "Vittorio Pozzo",
   "by": "Unknown",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Vittorio_Pozzo_allenatore.jpg"
+ },
+ "warren-zaire-emery": {
+  "n": "Warren Zaïre-Emery",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Warren_Zaire-Emery_France_v_Senegal_16_June_2026-279.jpg"
  },
  "wayne-rooney": {
   "n": "Wayne Rooney",
@@ -1804,6 +2020,12 @@
   "by": "Unknown authorUnknown author",
   "licence": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:SV-Werder-Bremen-Logo.svg"
+ },
+ "william-saliba": {
+  "n": "William Saliba",
+  "by": "Bryan Berlin",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:William_Saliba_France_v_Paraguay_4_July_2026-183.jpg"
  },
  "xabi-alonso": {
   "n": "Xabi Alonso",
