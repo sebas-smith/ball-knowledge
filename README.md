@@ -74,9 +74,12 @@ Ballon d'Or also from news reports. The other quiz questions were written from m
 in two passes, which corrected about 20. Not every note could be confirmed against a page: treat a surprising one with
 care, and correct it in `tools/content/`.
 
-**Laws**: written against the 2026/27 texts of IFAB and the FA. They change every July: read IFAB's list of changes and
-go through `laws.mjs`. **Tactics, set pieces and craft**: coaching knowledge, with the jobs and figures checked against
-Coaches' Voice, FIFA's training centre, Opta and the FA. The rest are general knowledge, not sourced one by one. Coaches differ, so these ask for the usual answer.
+**Laws**: each question was checked against the text of the 2026/27 laws on the FA's site (which is IFAB's), law by law,
+and IFAB's list of changes. They change every July: read that list and go through `laws.mjs`. `ru_beach-ball` was
+wrong and is retired for `ru_beach-goal`. **Tactics, set pieces, craft and roles**: compared with the FA Boot Room,
+FIFA's training centre, Coaches' Voice, Opta and others. Those pages back most of the main ideas and contradict none,
+but some of the smaller advice (which foot to pass to, where to stand) is common coaching knowledge with no page behind
+it. Coaches differ, so these ask for the usual answer.
 
 These go out of date and need looking at each summer and autumn: the laws, the tables, and in `facts.mjs` the Kopa and
 Yashin winners and the Camp Nou question. The 2025 Africa Cup of Nations is left out on purpose: Senegal won the final,

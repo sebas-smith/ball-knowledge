@@ -1,5 +1,5 @@
-// The laws of the game: the parts a casual fan gets wrong. Checked against the 2026/27 laws (in force from
-// 1 July 2026) as published by IFAB and the FA. They change every summer: go through this file each July.
+// The laws of the game: the parts a casual fan gets wrong. Each one was checked on 27 December 2026 against the
+// text of the 2026/27 laws that the FA publishes for IFAB. They change every summer: go through this file each July.
 // The kinds of question (see "Kinds" in README.md):
 //   pick   [id, level, question, answer, [wrong answers], what to remember, options]
 //   tf     [id, level, statement, true or false, what to remember, options]
@@ -15,7 +15,7 @@ export const pick = [
   ["own-goal-fk", 1, "You pass a free kick back to your keeper, who misses it, and it rolls straight into your own net. What is given?", "A corner", ["An own goal", "A retaken free kick", "An indirect free kick"], "No restart can score straight into your own goal. It is a corner every time: free kick, goal kick, throw-in, kick-off."],
   ["drop-box", 2, "Play is stopped for a dropped ball inside a penalty area. Who gets it?", "The defending goalkeeper", ["The team that had it last", "One player from each side", "The attacking team"], "Even if the attackers had it. Anywhere else, one player of the team that had the ball, or would have won it, gets it."],
   ["drop-goal", 3, "From a dropped ball, a player shoots straight into the opponents' goal. What is given?", "A goal kick", ["A goal", "A retaken drop", "An indirect free kick"], "The ball has to touch at least two players before a goal can count."],
-  ["beach-ball", 2, "A beach ball thrown on by a fan deflects a shot into the net. What should be given?", "A dropped ball", ["A goal", "A retaken shot", "A corner"], "It counts as an \"outside agent\". In 2009 Sunderland beat Liverpool with just such a goal, and it should not have stood."],
+  ["beach-goal", 2, "Your shot clips a beach ball thrown on by a fan and goes in. It didn't stop any defender getting to the ball. What is given?", "A goal", ["A dropped ball", "A retaken shot", "A corner"], "Outside interference only cancels a goal if it stops a defender playing the ball. If it does, it is a dropped ball. A beach ball helped Sunderland beat Liverpool in 2009, and under the law then it should not have stood."],
   ["throw-bounce", 2, "A throw-in hits the ground outside before it comes onto the pitch. What happens?", "The same team throws again", ["The other team gets the throw", "Play goes on", "An indirect free kick"], "But if the throw was taken wrongly, with a foot lifted for example, it goes to the other side."],
   ["throw-back", 2, "At a throw-in you bounce the ball off an opponent's back and run on with it. Is that allowed?", "Yes, if it isn't thrown hard or recklessly", ["No, it is unsporting and a yellow card", "No, the other team gets the throw", "Yes, but only if they are facing you"], "The same goes for playing a free kick or corner off an opponent."],
   ["corner-post", 2, "Your corner hits the near post and comes straight back to you. You cross it again. What is given?", "An indirect free kick", ["Nothing, play goes on", "A retaken corner kick", "A goal kick to them"], "You can't touch it twice before somebody else does, and the post is not somebody. The same is true of every restart."],
@@ -75,7 +75,7 @@ export const tf = [
   ["arm-off", 2, "Your outstretched arm can put you offside.", false, "Only the parts you can score with count: head, body and feet. The same goes for the defenders' arms.", { g: "ru_armpit" }],
   ["step-off", 3, "An attacker may step off the pitch to show they are not involved.", true, "The referee won't book them for it. If they come back into the move, they count as being on the goal line."],
   ["goal-kick-off", 2, "You can be offside from a goal kick.", false, "Goal kick, corner and throw-in: never. That is why some teams leave a striker very high for goal kicks.", { g: "ru_no-offside" }],
-  ["captain", 2, "The laws give the captain a right to argue decisions.", false, "The captain has no special status, only some responsibility for the team. Many competitions now let only the captain go to the referee."],
+  ["captain", 2, "The laws give the captain a right to argue decisions.", false, "The captain has no special status, only some responsibility for the team. Many competitions let only the captain go to the referee, and from July 2027 all of them must."],
   ["backheel-pen", 2, "You may take a penalty with a backheel.", true, "As long as the ball goes forward."],
   ["shoot-yellow", 3, "A player booked in the match who is booked again in the shoot-out is sent off.", false, "Yellow cards from the match don't carry into the shoot-out. Red cards do."],
   ["shoot-all", 2, "In a shoot-out, everyone has to take a penalty, keeper too, before anyone takes a second.", true, "After that the order can change."],
@@ -103,9 +103,9 @@ export const multi = [
   ["backpass-ok", 1, "Which of these may your keeper pick up?", ["A header from a teammate", "A chest pass from a teammate", "A teammate's sliced clearance"], ["A teammate's throw-in", "A teammate's pass with the foot"], "It has to be kicked, and on purpose, to be a back-pass. A throw-in counts too.", { g: "backpass" }],
   ["pen-players", 2, "At a penalty, where must everyone but the taker and the keeper be?", ["Outside the penalty area", "Behind the penalty spot", "10 yards (9.15 m) from the ball"], ["In their own half", "Outside the centre circle"], "The arc on the edge of the box is there only to show the 10 yards (9.15 m)."],
   ["dogso-red", 1, "Denying a clear chance in your own box: which of these is still a red card?", ["Pulling a shirt", "Pushing from behind", "A deliberate handball"], ["A mistimed tackle for the ball", "An accidental handball"], "If you made no attempt to play the ball, a penalty isn't enough punishment.", { g: "dogso-box" }],
-  ["dogso-factors", 2, "What does the referee weigh up to decide if it was a clear scoring chance?", ["Distance from goal", "Direction of play", "Control of the ball", "Where the defenders are"], ["The score", "How long is left"], "The initials are DOGSO: denying an obvious goal-scoring opportunity.", { g: "tdogso" }],
+  ["dogso-factors", 2, "What does the referee weigh up to decide if it was a clear scoring chance?", ["Distance from goal", "Direction of play", "Control of the ball", "Where the other players are"], ["The score", "How long is left"], "The initials are DOGSO: denying an obvious goal-scoring opportunity. Since 2026 supporting attackers count as well as defenders.", { g: "tdogso" }],
   ["idfk", 1, "Which of these are indirect free kicks?", ["Offside", "A high boot that touches nobody", "Stopping a keeper releasing the ball", "Blocking a run without contact"], ["Holding", "Tripping"], "The rule of thumb: contact with an opponent makes it direct."],
-  ["stay-on", 2, "Who may be treated and stay on the pitch?", ["The goalkeeper", "The player taking the penalty just won", "A player whose fouler was carded, if quick"], ["The captain", "A player who is bleeding"], "Everyone else goes off.", { g: "treated" }],
+  ["stay-on", 2, "Who may be treated and stay on the pitch?", ["The goalkeeper", "The player taking the penalty just won", "A player whose fouler was carded, if quick"], ["The captain", "A player who is bleeding"], "So may teammates who collided, anyone who collided with a keeper, and a player with a serious injury. Everyone else goes off.", { g: "treated" }],
 ];
 
 export const match = [

@@ -18,7 +18,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), chunks = (a, n) => (
 // address together: go slowly, and when it says how long to wait, wait that long.
 async function get(url, file) {
   const out = file || path.join(raw, "answer"), head = path.join(raw, "head");
-  for (let n = 0; n < 25; n++) {
+  for (let n = 0; n < 60; n++) {
     await wait(1100);
     const code = String(execFileSync("curl", ["-sSL", "-m", "150", "-A", "ball-knowledge-build/1.0 (static site build script)", "-D", head, "-o", out, "-w", "%{http_code}", url]));
     if (code === "200") return file ? null : fs.readFileSync(out);
