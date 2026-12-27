@@ -1,4 +1,4 @@
-// The page: Today, the session, Look up, Players, Progress and Settings. The rules live in core.js.
+// The page: Today, the session, Progress, Players and Settings. The rules live in core.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
 const { cards, decks, parts, pics, byId } = core;
@@ -82,7 +82,7 @@ function span(ms) {
 
 // ---- Which view ----
 let view = "today", arg = "", session = null, reloadWhenIdle = false;
-const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, library: viewLibrary, players: viewPlayers, progress: viewProgress, settings: viewSettings };
+const VIEWS = { today: viewToday, learn: viewLearn, extra: viewLearn, players: viewPlayers, progress: viewProgress, settings: viewSettings };
 const playing = () => view === "learn" || view === "extra", asked = new Set();
 // Which half is being played: "" for both. Kept on this device; a half with every topic off can't be chosen.
 const halves = () => parts.filter((p) => inPart(p).some((d) => !store.meta.off.includes(d.id)));
@@ -101,7 +101,7 @@ function route() {
   if (location.hash.startsWith("#sync=")) { const code = core.readCode(location.hash); history.replaceState(null, "", location.pathname + location.search + "#today"); if (code) useCode(code); }
   const [v, a = ""] = location.hash.slice(1).split("/");
   if (v !== "players") playersAt = 0;
-  view = VIEWS[v] ? v : "today"; arg = a;
+  view = v === "library" ? "progress" : VIEWS[v] ? v : "today"; arg = a;
   session = !playing() ? null : session && session.extra === (view === "extra") ? session : { extra: view === "extra", part: part(), ahead: false, last: null, cur: null, done: 0, good: 0, again: [] };
   if (reloadWhenIdle && !playing() && !location.hash.startsWith("#players/")) { location.reload(); return; }
   if ($("detail").open) $("detail").close();
@@ -143,11 +143,7 @@ function viewToday() {
       }) || "");
   }
   const out = [choosePart(), hero, week(now)];
-  if (!started) out.push(el("section", "stack", el("h2", null, "How it works"),
-    el("p", "quiet", "You get about ten new questions a day, plus the old ones you are about to forget. Get one right and it stays away longer each time. Miss one and it is back within minutes."),
-    el("p", "quiet", "Half of the new ones make you better on the pitch, half are general knowledge. Some you pick, some you put in order, match up or slide to. Once you know a fact, you spell it out. When the day is done you can keep playing for as long as you like.")));
-  else out.push(installHint());
-  out.push(...parts.map((p) => partBox(p, now, inPart(p).filter((d) => !store.meta.off.includes(d.id)))));
+  if (started) out.push(installHint());
   if (DB) out.push(el("p", "quiet sync", syncText()));
   if (TEST) out.push(el("p", "quiet", "Test mode: nothing here counts. Leave it in Settings."));
   return out;
@@ -175,7 +171,7 @@ function partBox(p, now, list = inPart(p)) {
 }
 function deckRow(d, now) {
   const s = core.summary(store, now, [d.id]);
-  return link("deck", [el("b", null, d.n), el("span", null, `${s.young + s.solid} of ${s.total} known`), bar(s)], "#library/" + d.id);
+  return link("deck", [el("b", null, d.n), el("span", null, `${s.young + s.solid} of ${s.total} known`), bar(s)], "#progress/" + d.id);
 }
 
 // Putting it on the home screen: the browser's own prompt where there is one, or how to do it on an iPhone.
@@ -440,26 +436,44 @@ addEventListener("keydown", (e) => {
   if (b) { e.preventDefault(); b.click(); }
 });
 
-// ---- Look up ----
+// ---- Progress: how it is going, and every question by topic ----
 let find = "";
 const rowOf = (c) => { const b = button("rowb", [el("span", null, c.q), el("b", null, c.a), el("i", "dot " + core.standing(store.cards[c.id]))], () => showCard(c)); return b; };
-function viewLibrary() {
+function viewProgress() {
   const now = Date.now(), deck = decks.find((d) => d.id === arg);
   if (deck) {
     const list = cards.filter((c) => c.d === deck.id && !/^t_.*_w$/.test(c.id)).sort((a, b) => kind(a).localeCompare(kind(b)) || (yearOf(b) - yearOf(a)));
-    return [link("back", [icon(LEFT), "All topics"], "#library"), el("h2", null, deck.n), el("section", null, bar(core.summary(store, now, [deck.id]), true)), el("section", null, el("div", "rows", list.map(rowOf)))];
+    return [link("back", [icon(LEFT), "All topics"], "#progress"), el("h2", null, deck.n), el("section", null, bar(core.summary(store, now, [deck.id]), true)), el("section", null, el("div", "rows", list.map(rowOf)))];
   }
-  const input = el("input"), out = el("div", "found");
+  const input = el("input"), out = el("div", "found"), rest = standing(now);
   Object.assign(input, { type: "search", placeholder: "Search every question", value: find, autocomplete: "off" }); input.setAttribute("aria-label", "Search every question");
   const fill = () => {
     const q = core.norm(find).split(" ").filter(Boolean);
-    if (!q.length) { out.replaceChildren(...parts.map((p) => partBox(p, now))); return; }
+    if (!q.length) { out.replaceChildren(...parts.map((p) => partBox(p, now)), ...rest); return; }
     const hits = cards.filter((c) => !/^t_.*_w$/.test(c.id)).filter((c) => { const t = core.norm(`${c.q} ${c.a} ${c.x || ""}`); return q.every((w) => t.includes(w)); });
     out.replaceChildren(hits.length ? el("section", null, el("div", "rows", hits.slice(0, 60).map(rowOf))) : el("p", "quiet", "Nothing matches that."));
   };
   input.oninput = () => { find = input.value; fill(); };
   fill();
-  return [input, out];
+  const s = core.summary(store, now), n = core.streak(store, now), tile = (b, t) => el("div", "tile", el("b", null, b), el("span", null, t));
+  return [el("section", "tiles", tile(String(n), n === 1 ? "day in a row" : "days in a row"), tile(String(s.young + s.solid), `of ${s.total} known`), tile(s.recall == null ? "–" : Math.round(s.recall * 100) + "%", "you'd get right now")), input, out];
+}
+function standing(now) {
+  const s = core.summary(store, now), end = core.dayEnd(now), wk = Array(7).fill(0);
+  for (const [id, r] of Object.entries(store.cards)) {
+    if (!byId.has(id) || store.meta.off.includes(byId.get(id).d)) continue;
+    const i = Math.max(0, Math.ceil((r.d - end) / 86400e3)); if (i < 7) wk[i]++;
+  }
+  const top = Math.max(1, ...wk), KINDS = [["solid", "Solid: three weeks or more between reviews"], ["young", "Known"], ["learning", "Learning"], ["none", "Not met yet"]];
+  const hard = Object.entries(store.cards).filter(([id, r]) => byId.has(id) && r.l >= 2).sort((a, b) => b[1].l - a[1].l).slice(0, 10);
+  return [
+    el("section", "stack", el("h2", null, "Everything"), bar(s, true), el("div", "key", KINDS.flatMap(([k, t]) => [el("i", "dot " + k), el("span", null, t), el("b", null, String(s[k]))]))),
+    el("section", "stack", el("h2", null, "Reviews coming up"), wk.map((v, i) => {
+      const f = el("i"); f.style.width = (v / top) * 100 + "%"; if (!v) f.style.visibility = "hidden";
+      return el("div", "dayrow", el("span", null, i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(core.daysFrom(now - 4 * 3600e3, i)).toLocaleDateString("en-GB", { weekday: "long" })), f, el("b", null, String(v)));
+    }), el("p", "quiet", "New questions come on top.")),
+    hard.length && el("section", null, el("h2", null, "The ones that keep slipping"), el("div", "rows", hard.map(([id]) => rowOf(byId.get(id))))),
+  ].filter(Boolean);
 }
 const kind = (c) => (/_\d{4}/.test(c.id) ? c.id.replace(/\d{4}/, "") : "zz"), yearOf = (c) => +(/_(\d{4})/.exec(c.id)?.[1] || 0);
 function showCard(c) {
@@ -541,27 +555,6 @@ function film(p) {
   start.setAttribute("aria-label", `Play highlights of ${p.n}${away ? " on YouTube" : ""}`); box.append(start);
   return el("section", "stack", el("div", "between", el("h2", null, "Watch"), el("span", null, length)), box,
     el("p", "quiet", `From ${by} on YouTube.`, how.includes("fan") && " Made by a fan: we found no official one.", how.includes("uk") && " It plays only in the UK and Ireland.", away ? " It opens there, because its owner doesn't let it play here." : " ", !away && out(link("", "Open in YouTube", url))));
-}
-
-// ---- Progress ----
-function viewProgress() {
-  const now = Date.now(), s = core.summary(store, now), n = core.streak(store, now), end = core.dayEnd(now), wk = Array(7).fill(0);
-  const tile = (b, t) => el("div", "tile", el("b", null, b), el("span", null, t));
-  for (const [id, r] of Object.entries(store.cards)) {
-    if (!byId.has(id) || store.meta.off.includes(byId.get(id).d)) continue;
-    const i = Math.max(0, Math.ceil((r.d - end) / 86400e3)); if (i < 7) wk[i]++;
-  }
-  const top = Math.max(1, ...wk), KINDS = [["solid", "Solid: three weeks or more between reviews"], ["young", "Known"], ["learning", "Learning"], ["none", "Not met yet"]];
-  const hard = Object.entries(store.cards).filter(([id, r]) => byId.has(id) && r.l >= 2).sort((a, b) => b[1].l - a[1].l).slice(0, 10);
-  return [
-    el("section", "tiles", tile(String(n), n === 1 ? "day in a row" : "days in a row"), tile(String(s.young + s.solid), `of ${s.total} known`), tile(s.recall == null ? "–" : Math.round(s.recall * 100) + "%", "you'd get right now")),
-    el("section", "stack", el("h2", null, "Everything"), bar(s, true), el("div", "key", KINDS.flatMap(([k, t]) => [el("i", "dot " + k), el("span", null, t), el("b", null, String(s[k]))]))),
-    el("section", "stack", el("h2", null, "Reviews coming up"), wk.map((v, i) => {
-      const f = el("i"); f.style.width = (v / top) * 100 + "%"; if (!v) f.style.visibility = "hidden";
-      return el("div", "dayrow", el("span", null, i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(core.daysFrom(now - 4 * 3600e3, i)).toLocaleDateString("en-GB", { weekday: "long" })), f, el("b", null, String(v)));
-    }), el("p", "quiet", "New questions come on top.")),
-    hard.length && el("section", null, el("h2", null, "The ones that keep slipping"), el("div", "rows", hard.map(([id]) => rowOf(byId.get(id))))),
-  ];
 }
 
 // ---- Settings ----

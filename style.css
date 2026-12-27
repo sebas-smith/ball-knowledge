@@ -245,7 +245,7 @@ html.low .done :is(.opt.longer, .opt.with, .who-is .opt):not(.right, .wrong, .mi
 html.low .many .opt { min-height: 42px; padding-block: 4px; } html.low .half { min-height: 48px; }
 html.low { --ctl: 50px; } html.low .opt { min-height: 48px; } html.low .stage { padding: 10px 16px; } html.low .fact { font-size: 1rem; } html.low .play { gap: 10px; }
 
-/* ---- Look up ---- */
+/* ---- Progress: the topics and every question ---- */
 .rows { display: flex; flex-direction: column; }
 .rowb { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
 .rowb:first-child { border-top: 0; }

@@ -146,7 +146,7 @@ for (const [deck, list] of [["moments", F.moments], ["people", F.people], ["club
 for (const [id, lv, q, a, w, x, o = {}] of F.history) add({ id: `ru_${id}`, d: "moments", lv, g: o.g || `ru_${id}`, q, a, w, x, ...(o.tap && { tap: 1 }), alt: o.alt });
 
 // ---- The other kinds ----
-// k says which: tf, multi, order, match or num. None of them is ever typed. `a` is the answer in words, for Look up.
+// k says which: tf, multi, order, match or num. None of them is ever typed. `a` is the answer in words, for Progress.
 const KINDS = {
   pick: ([q, a, w, x, o = {}]) => ({ q, a, w, x, ...(!o.type && { tap: 1 }), alt: o.alt, o }),
   tf: ([q, yes, x, o]) => ({ k: "tf", q, a: yes ? "True" : "False", w: [yes ? "False" : "True"], x, o }),
