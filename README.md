@@ -44,7 +44,13 @@ Coaches' Voice, FourFourTwo, UEFA, FIFA's training centre and Wikipedia.
 
 ## Pictures
 
-Photos, flags and crests come from Wikimedia Commons, free licences only, credited in Settings. The page shows the photos of people.
+Photos, flags and crests come from Wikimedia Commons, free licences only, credited in Settings. Clubs whose crest isn't free
+get a shield in their colours (`tools/content/pictures.mjs`).
+
+**Winners**: each tournament has a picture (`tools/content/events.mjs`), its logo or poster where that is free and a photo where it isn't.
+Checked on Wikipedia on 28 December 2026: the World Cup logos or posters of 1930 to 1954, 1970, 1974, 1978 and 1994 are free, and the
+1999 Women's World Cup logo. Those of 1958, 1962, 1966, 1982, 1986, 1990 and 1998 to 2026, the other Women's World Cups, every Euros and
+every Copa América since 2011 are not. The build stops if a tournament has no picture, so a new row in `tables.mjs` needs one.
 
 ## Players
 
@@ -84,6 +90,7 @@ lines say how a row is written, and the build checks dates, years, positions, fl
 | `tools/content/laws.mjs`, `playing.mjs`, `terms.mjs`, `facts.mjs` | What Learn shows, and the explanations a question can borrow (`"=ru_boot"`) |
 | `tools/build.mjs`, `people.mjs` | Turn them into `data/`, and write the offline list and version |
 | `tools/test.mjs` | Checks the rules and every question, and plays through months of use |
+| `tools/content/events.mjs` | The picture beside each tournament in Winners |
 | `tools/pictures.mjs`, `tools/crop.py`, `tools/icons.mjs` | Fetch the pictures, cut them to size, draw the app icons |
 
 ## Changing it

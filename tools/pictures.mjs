@@ -1,5 +1,6 @@
 // Fetches the pictures named in tools/content/pictures.mjs that aren't here yet, from Wikipedia and Wikimedia Commons.
 //   people   the lead picture of their English Wikipedia article (or a file named in OWN below)
+//   events   the logos, posters and photos named in tools/content/events.mjs
 //   crests   the club's crest, only where Commons holds it, which means it is free to copy
 // Only files on Commons under a free licence are taken. Who made each one, and the licence, goes into
 // tools/picture-credits.json, which Settings shows: the licences ask for it. The files land in raw/ (not published);
@@ -9,6 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import * as I from "./content/pictures.mjs";
+import { events } from "./content/events.mjs";
 import { norm } from "../text.js";
 const root = path.resolve(import.meta.dirname, ".."), raw = path.join(root, "raw");
 const slug = (n) => norm(n).replace(/ /g, "-"), creditsFile = path.join(root, "tools/picture-credits.json");
@@ -53,6 +55,7 @@ const has = (kind, n) => fs.existsSync(path.join(raw, kind, slug(n) + ".img")) |
 const jobs = [];
 for (const [n, , , wiki] of I.people) if (!has("people", n)) jobs.push({ kind: "people", n, wiki: wiki || n, file: I.files[n] });
 for (const [n, , wiki] of I.crestPages) if (!has("crests", n)) jobs.push({ kind: "crests", n, wiki: wiki || n, file: I.files[n + " crest"] });
+for (const [n, [file]] of Object.entries(events)) if (!has("events", n)) jobs.push({ kind: "events", n, file });
 console.log(jobs.length, "to fetch");
 
 const named = jobs.filter((j) => !j.file), article = await lookUp("en.wikipedia.org", named.map((j) => j.wiki), { redirects: "1", prop: "pageimages|description", piprop: "name", pilimit: "50", pilicense: "any" });
@@ -68,6 +71,7 @@ for (const j of jobs) {
   fs.mkdirSync(path.join(raw, j.kind), { recursive: true });
   const f = path.join(raw, j.kind, slug(j.n) + ".img");
   try { await get(small(j.info), f + ".part"); fs.renameSync(f + ".part", f); } catch { console.log("couldn't fetch", j.n); continue; }
-  credits[slug(j.n) + (j.kind === "crests" ? "-crest" : "")] = { n: j.n + (j.kind === "crests" ? " (crest)" : ""), by: text(m.Artist?.value).slice(0, 80) || "Unknown", licence, page: j.info.descriptionurl.replace(/^\/\//, "https://") };
+  const [end, name] = { crests: ["-crest", j.n + " (crest)"], events: ["-event", j.file.replace(/\.\w+$/, "")] }[j.kind] || ["", j.n];
+  credits[slug(j.n) + end] = { n: name, by: text(m.Artist?.value).slice(0, 80) || "Unknown", licence, page: j.info.descriptionurl.replace(/^\/\//, "https://") };
   fs.writeFileSync(creditsFile, JSON.stringify(Object.fromEntries(Object.entries(credits).sort()), null, 1) + "\n");
 }
