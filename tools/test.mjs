@@ -35,6 +35,12 @@ for (const c of cards) {
   assert.ok(cards.filter((c) => c.s).length >= 30);
   for (let i = 0; i < 200; i++, t += 15e3) { const id = core.next(s, t, { scene: true, recent }); assert.ok(byId.get(id).s); assert.ok(!recent.slice(-3).includes(id)); recent.push(id); core.answer(s, id, Math.random() < 0.7, t); }
   for (let i = 0; i < 60; i++, t += 15e3) { const id = core.next(s, t); assert.ok(!byId.get(id).s); core.answer(s, id, true, t); }
+  // One topic or one position only, for longer than it has questions: never anything else, and never the same one twice running.
+  for (const [scene, only] of [[true, (c) => c.pos === "gk"], [true, (c) => c.pos === "wing"], [false, (c) => c.d === "words"], [false, (c) => c.d === "winners"]]) {
+    const one = core.emptyStore(), list = []; let u = t;
+    for (let i = 0; i < 120; i++, u += 15e3) { const id = core.next(one, u, { scene, only, recent: list }); assert.ok(only(byId.get(id)) && !!byId.get(id).s === scene); assert.notEqual(id, list.at(-1)); list.push(id); core.answer(one, id, Math.random() < 0.7, u); }
+    if (scene) assert.equal(new Set(list).size, cards.filter(only).length);
+  }
 }
 // A question never holds its own answer, nor offers a team it has just named as the loser
 for (const c of cards) if (!c.k && !c.s && c.d === "winners") { assert.ok(!c.q.includes(c.a), c.q + c.a); for (const w of c.w) assert.ok(!new RegExp(`(^|beat |Did |did |The |the )${w}( |$)`).test(c.q) || /World Cup, with|for /.test(c.q), `${c.q} offers ${w}`); }
