@@ -2,10 +2,10 @@
 // The rules live in core.js, the boards in boards.js, the first version's progress in old.js.
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
-import { sceneBoard, playScene, shapeBoard, moveShape, pickOut, shapeOf } from "./boards.js";
+import { sceneBoard, leadIn, playScene, positions, shapeBoard, moveShape, pickOut, shapeOf } from "./boards.js";
 import { readOld, settled, settle, saveOld } from "./old.js";
 import tactics from "./data/tactics.js";
-const { decks, pics, byId } = core;
+const { pics, byId } = core;
 
 // ---- Progress, kept on this device and in the database (see "The database" below) ----
 // ?test on the address is a second, throwaway copy that is never sent anywhere.
@@ -64,8 +64,8 @@ let toastTimer;
 function toast(text) { $("toast").textContent = text; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000); }
 
 // ---- Which screen ----
-const VIEWS = { train: viewTrain, play: viewPlay, situations: viewPlay, learn: viewLearn, players: viewPlayers, player: viewPlayer, tactics: viewTactics, shape: viewShape, moves: viewMoves, laws: viewLaws, words: viewWords, winners: viewWinners, you: viewYou, settings: viewSettings };
-const TAB = { train: "train", you: "you", settings: "you" }, places = new Map();   // places: how far down each page was
+const VIEWS = { train: viewTrain, play: viewPlay, situations: viewSituations, learn: viewLearn, players: viewPlayers, player: viewPlayer, tactics: viewTactics, shape: viewShape, moves: viewMoves, laws: viewLaws, words: viewWords, winners: viewWinners, you: viewYou, settings: viewSettings };
+const TAB = { train: "train", situations: "train", you: "you", settings: "you" }, places = new Map();   // places: how far down each page was
 let view = "train", arg = "", session = null, reloadWhenIdle = false, here = "";
 function route() {
   // A sync link opened here: take the code from it, and the code out of the address.
@@ -73,8 +73,8 @@ function route() {
   places.set(here, main.scrollTop); here = location.hash;
   const [v, a = ""] = location.hash.slice(1).split("/");
   view = VIEWS[v] ? v : "train"; arg = decodeURIComponent(a);
-  const playing = view === "play" || view === "situations";
-  if (!playing) session = null; else if (session?.view !== view) session = { view, scene: view === "situations", n: 0, asked: 0, right: 0, missed: new Set(), again: [], since: 99, cur: null, over: false };
+  const what = playable(), playing = !!what, name = `${view}/${arg}`;
+  if (!playing) session = null; else if (session?.name !== name) session = { name, ...what, n: 0, asked: 0, right: 0, missed: new Set(), again: [], since: 99, cur: null, over: false };
   if (reloadWhenIdle && !playing) { location.reload(); return; }
   render(); main.scrollTop = playing ? 0 : places.get(here) || 0;
 }
@@ -83,7 +83,8 @@ function render() {
   app.classList.toggle("playing", !!session);
   const tab = TAB[view] || "learn";
   for (const a of $("nav").children) if (a.hash === "#" + tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  main.replaceChildren(...VIEWS[view]().flat().filter(Boolean));
+  main.replaceChildren(...(session ? viewPlay : VIEWS[view])().flat().filter(Boolean));
+  if (session?.cur?.card.s && !session.over) leadIn(main.querySelector(".board svg"), session.cur.card.s);
 }
 
 // ---- The first time after the first version: its progress is saved before anything new is asked ----
@@ -105,10 +106,28 @@ async function firstSave() {
 }
 
 // ---- Train ----
+// What can be played: everything, one topic, or match situations for one position or all of them.
+const topicOf = (...ds) => (c) => ds.includes(c.d) && !c.s;
+const TOPICS = [["players", "Players", topicOf("players")], ["tactics", "Tactics", topicOf("tactics", "formations", "setpieces", "craft")], ["laws", "Laws", topicOf("laws")], ["words", "Football words", topicOf("words")], ["winners", "Winners and history", topicOf("winners", "history")]];
+function playable() {
+  if (view === "play") { const t = TOPICS.find((x) => x[0] === arg); return t ? { title: t[1], only: t[2], home: "train" } : { title: "All topics", mix: true, home: "train" }; }
+  if (view !== "situations") return null;
+  const p = positions.find((x) => x[0] === arg);
+  return p ? { title: p[1], scene: true, only: (c) => c.pos === arg, home: "situations" } : arg === "all" ? { title: "Match situations", scene: true, home: "situations" } : null;
+}
 function viewTrain() {
-  const go = link("go", "Play", "#play");
-  return [el("div", "whole grass", halfway(), brand(), el("div", null, el("h1", null, "Daily session"), el("p", null, "A mix of everything, for as long as you like.")), el("div", null, go)),
-    link("second", [el("span", "pic", sceneBoard("short-corner", "slice")), el("span", null, el("b", null, "Match situations"), el("span", null, "Decide on the board, then watch it play out")), icon(RIGHT)], "#situations")];
+  const pic = { players: () => photo("Lionel Messi"), tactics: () => shapeBoard(shapeOf("433"), "paper", { r: 8, view: "-3 8 106 106" }), laws: () => draw(CARDS), words: () => draw(MOVE), winners: () => draw(CUP) };
+  const tile = (href, art, name) => link("", [el("span", "pic", art), el("b", null, name)], href);
+  return [el("div", "whole grass", halfway(), brand(), el("div", null, el("h1", null, "All topics"), el("p", null, "A mix of everything, for as long as you like.")), el("div", null, link("go", "Play", "#play"))),
+    el("div", "topics", el("h2", null, "Or choose one"), el("div", null, TOPICS.map(([id, name]) => tile(`#play/${id}`, pic[id](), name)), tile("#situations", sceneBoard("cutback", "slice"), "Match situations")))];
+}
+const SHOW = "cutback";   // plays by itself above the list
+function viewSituations() {
+  const board = sceneBoard(SHOW, "slice"), many = (id) => core.cards.filter((c) => c.s && (!id || c.pos === id)).length;
+  setTimeout(() => { if (board.isConnected) playScene(board, SHOW); }, 500);
+  return [page(back("train", "Train"), el("h1", null, "Match situations"), el("div", "full demo", board), el("p", "soft", "The play stops at a decision. You decide, then watch how it goes."),
+    link("go", "Play all positions", "#situations/all"),
+    part("Or decide as one position", el("div", "rows", positions.map(([id, name]) => link("go-to", [el("div", null, el("b", null, name), el("span", null, plural(many(id), "situation"))), icon(RIGHT)], `#situations/${id}`)))))];
 }
 // Putting it on the home screen: the browser's own prompt where there is one, or how to do it on an iPhone.
 let installer = null;
@@ -122,15 +141,15 @@ function installBox() {
 }
 
 // ---- Playing ----
-// Neither way ends. In the daily session every fifth question is a match situation. One that was missed is back four
+// Nothing here ends. In All topics every fourth question is a match situation. One that was missed is back four
 // questions later, and after that it comes round when the memory timing in core.js says so. Nothing on screen says so.
 const recent = { true: [], false: [] };   // what has been asked since the page opened: situations, and the rest
 function nextCard() {
   const s = session, now = Date.now(), due = s.again.findIndex((m) => m.at <= s.n);
   if (due >= 0) return byId.get(s.again.splice(due, 1)[0].id);
-  const scene = s.scene || s.n % 5 === 2, list = recent[scene], waiting = new Set(s.again.map((m) => m.id));
-  let id = core.next(store, now, { scene, recent: list, since: s.since });
-  if (waiting.has(id)) id = core.next(store, now, { scene, recent: [...list, ...waiting], since: 99 });
+  const { only } = s, scene = s.scene || !!s.mix && s.n % 4 === 2, list = recent[scene], waiting = new Set(s.again.map((m) => m.id));
+  let id = core.next(store, now, { scene, only, recent: list, since: s.since });
+  if (waiting.has(id)) id = core.next(store, now, { scene, only, recent: [...list, ...waiting], since: 99 });
   return byId.get(id);
 }
 function viewPlay() {
@@ -141,8 +160,8 @@ function viewPlay() {
     session.cur = { card, how, fresh: !store.cards[card.id] }; SETUP[how](session.cur, card);
   }
   const { cur } = session, c = cur.card, q = el("h1", "q" + (c.q.length > 60 ? " long" : ""), c.path ? "Whose career is this?" : c.q);
-  const bar = el("div", "bar", button("fin", "Finish", () => { if (session.n) { session.over = true; render(); } else location.hash = "train"; }), el("span", null, el("b", null, String(session.n)), " answered"));
-  const top = c.s ? [el("div", "board", sceneBoard(c.s)), q] : c.b ? [el("div", "board", shapeBoard(shapeOf(c.b[0]), c.b[1], { label: "A team on a board" })), q] : c.face ? [photo(c.face, "face", "The player in question"), q]
+  const bar = el("div", "bar", button("fin", "Finish", () => { if (session.n) { session.over = true; render(); } else location.hash = session.home; }), el("span", null, `${session.title}: `, el("b", null, String(session.n)), " answered"));
+  const top = c.s ? [el("div", "board", sceneBoard(c.s, "meet", { start: "from" })), el("p", "sides", el("span", "ours", "Your team"), el("span", "others", "Opponents"), el("span", null, "↑ You attack")), el("p", "role", `You are the ${c.role}`), q] : c.b ? [el("div", "board", shapeBoard(shapeOf(c.b[0]), c.b[1], { label: "A team on a board" })), q] : c.face ? [photo(c.face, "face", "The player in question"), q]
     : [el("div", "alone grass", halfway(), q, c.path && el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, n)))))];
   return [bar, el("div", "ask", top), BODY[cur.how](cur)];
 }
@@ -246,15 +265,15 @@ function mark(cur, ok) {
   if (!ok) { cur.first = !s.missed.has(c.id); s.missed.add(c.id); s.again.push({ id: c.id, at: s.n + 4 }); navigator.vibrate?.(40); }
   main.querySelector(".bar b").textContent = s.n;
   for (const b of main.querySelectorAll(".opts button, .opts input")) b.disabled = true;
-  if (c.s) playScene(main.querySelector(".board svg"), c.s);
-  setTimeout(() => { if (session === s && s.cur === cur) tell(cur, ok); }, c.s ? 1100 : ["pick", "tf", "match"].includes(cur.how) ? 450 : 100);
+  const long = c.s && playScene(main.querySelector(".board svg"), c.s);
+  setTimeout(() => { if (session === s && s.cur === cur) tell(cur, ok); }, c.s ? Math.min(long + 200, 2100) : ["pick", "tf", "match"].includes(cur.how) ? 450 : 100);
 }
 function tell(cur, ok) {
   const c = cur.card, [why, more] = (c.x || "").split("\n"), known = pics[c.a]?.k === "face" && !c.face;
   const answer = c.k === "order" ? el("ol", "a", c.r.map((x) => el("li", null, x))) : c.k === "multi" ? el("ul", "a", c.r.map((x) => el("li", null, x))) : c.k === "match" ? !ok && el("dl", "a", c.m.map(([l, r]) => el("div", null, el("dt", null, l), el("dd", null, r)))) : el("p", "a", c.a);
   const next = button("go", "Continue", () => { session.cur = null; render(); main.scrollTop = 0; });
   const box = el("div", "told" + (ok ? "" : " miss"), el("div", "why", el("div", null, el("h2", null, ok ? "Correct" : "Not quite"), answer, cur.said && !ok && el("p", "said", `You said ${cur.said}.`), cur.spelt && el("p", "said", "Right, but check the spelling.")), known && photo(c.a), el("div", "x", why && el("p", null, why), more && el("small", null, more))),
-    c.s && button("again", "Watch it again", () => playScene(main.querySelector(".board svg"), c.s)),
+    c.s && el("div", "agains", button("again", "Watch again", () => playScene(main.querySelector(".board svg"), c.s)), button("again", "In slow motion", () => playScene(main.querySelector(".board svg"), c.s, 2.5))),
     !ok && cur.how === "type" && cur.said && button("again", "I was right", () => {
       core.undo(store, c.id, cur.before); core.answer(store, c.id, true, cur.at);
       // Stamped now: the first marking may already be in the database, and only a later one replaces it.
@@ -266,13 +285,14 @@ function tell(cur, ok) {
   const board = main.querySelector(".board"), opts = main.querySelector(".opts");
   if (board) box.style.top = board.getBoundingClientRect().bottom - app.getBoundingClientRect().top + "px"; else box.style.minHeight = opts.offsetHeight + "px";
   main.append(box);
-  if (box.scrollHeight > box.clientHeight + 1) { box.style.top = "auto"; box.style.maxHeight = "100%"; }
+  if (c.s) box.classList.add("under");   // the board stays in view, so a long explanation scrolls
+  else if (box.scrollHeight > box.clientHeight + 1) { box.style.top = "auto"; box.style.maxHeight = "100%"; }
   next.focus({ preventScroll: true });
 }
 function viewEnd() {
   const s = session, n = core.streak(store, Date.now());
   return [el("div", "end grass", halfway(), el("h1", null, "Good session"), el("p", null, `${plural(s.asked, "question")}, ${s.right} right first time.`), el("p", null, n > 1 ? `That makes ${n} days in a row.` : "Day one of a new streak.")),
-    el("div", "foot", link("go", "Done", "#train"), button("plain", "Keep going", () => { s.over = false; s.cur = null; render(); }))];
+    el("div", "foot", link("go", "Done", "#" + s.home), button("plain", "Keep going", () => { s.over = false; s.cur = null; render(); }))];
 }
 // On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
@@ -381,7 +401,7 @@ function week(now) {
 function viewYou() {
   const now = Date.now(), n = core.streak(store, now);
   return [brand(), el("div", "streak grass", el("h1", null, String(n), el("span", null, n === 1 ? "day in a row" : "days in a row")), week(now)), page(
-    part("What you know", el("div", "known", decks.map((d) => { const s = core.summary(store, now, [d.id]), k = s.young + s.solid, i = el("i"); i.style.setProperty("--p", (100 * k) / s.total + "%"); return el("div", null, el("span", null, d.n), el("b", null, `${k} of ${s.total}`), i); }))),
+    part("What you know", el("div", "known", [...TOPICS, ["", "Match situations", (c) => c.s]].map(([, name, only]) => { const s = core.summary(store, now, only), k = s.young + s.solid, i = el("i"); i.style.setProperty("--p", (100 * k) / s.total + "%"); return el("div", null, el("span", null, name), el("b", null, `${k} of ${s.total}`), i); }))),
     el("div", "rows", link("go-to", [el("div", null, el("b", null, "Settings"), el("span", null, "Your other devices, backups and how you answer")), icon(RIGHT)], "#settings")))];
 }
 let sure = false, copies = null;   // copies: the database's backups, once asked for
