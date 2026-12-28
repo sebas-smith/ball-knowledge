@@ -206,4 +206,4 @@ The database's rules:
 }}}}
 ```
 
-Scheduler: ts-fsrs 5.4.2, MIT. Flags: flagcdn.com, by way of the flags repo. Font: Archivo, SIL Open Font License.
+Scheduler: ts-fsrs 5.4.2, MIT. Flags: flagcdn.com, by way of the flags repo. Fonts: Sofia Sans and Sofia Sans Extra Condensed, SIL Open Font License.
