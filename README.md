@@ -1,7 +1,7 @@
 # Ball Knowledge
 
-A phone app for serious players who want to know football better than their teammates. **Train** has a daily session that never
-ends and match situations to decide on a board. **Learn** is to read and look things up: 336 players, tactics, the laws, football
+A phone app for serious players who want to know football better than their teammates. **Train** never ends: all topics
+mixed, one topic, or match situations to decide on a board, for one position or all. **Learn** is to read and look things up: 336 players, tactics, the laws, football
 words and winners. **You** has the streak and what you know. It is a website that installs to the home screen and works with no
 signal.
 
@@ -25,7 +25,8 @@ This is the second version (27 December 2026). The first one is at the end, unde
   default weights, aiming for 9 in 10 remembered), then new questions taking turns with earlier ones, two about playing for each one
   about players, winners and history. None of this is ever shown: no due counts, no daily set, no limit.
 - **A missed question is back four questions later** (`app.js`), and after that when the timing says.
-- **Every fifth question is a match situation.** "Match situations" asks only those. Both record progress in the same way.
+- **In "All topics" about every fourth question is a match situation.** A topic or a position asks only its own (`TOPICS` and
+  `playable` in `app.js`, `only` in `core.next`). All of them record progress in the same way.
 - **Easy repeats don't add up**: right before half the wait is over moves nothing. A miss always counts.
 - **Questions that give each other away keep off each other's days**: they share a group, `g`, or list others in `gs`.
 - **Answers** are picked, true or false, all that are right, in order, matched, or a number on a slider. A name that has stuck is
@@ -33,8 +34,15 @@ This is the second version (27 December 2026). The first one is at the end, unde
 
 ## Match situations
 
-`tools/content/scenes.mjs`. A board to scale, a question, and moves that play out after the answer. The build checks that
-everybody starts where they stand and stays on the part of the pitch that is shown. Look at each new one, before and after.
+`tools/content/scenes.mjs`. A board to scale. The last second before the decision is played (`from`), the play stops, and after
+the answer the board shows what happens (`play`) and the space it was about (`zone`). `pos` is for the position filter.
+
+- **A decision question needs a board.** Without one there is too little to go on, and several answers can be right. In
+  `session.mjs` only ask what has one answer in words: a law, a fact, a reason, a principle.
+- **Always clear whose team.** Ours is white, the opponents red, "You" has a ring, and everyone has a position on the counter. In
+  the text "your" is our team and "the opponents'" the other, never "they" or "their". The build stops on those.
+- The build checks that everybody starts where they stand and stays on the part of the pitch that is shown. Look at each new one,
+  before and after.
 
 ## Tactics in Learn
 

@@ -24,7 +24,7 @@ import { events } from "./content/events.mjs";
 import * as S from "./content/players.mjs";
 import * as B from "./content/formations.mjs";
 import * as N from "./content/session.mjs";
-import { scenes } from "./content/scenes.mjs";
+import { scenes, positions } from "./content/scenes.mjs";
 import { norm } from "../text.js";
 import { clubCard, careerCard } from "./people.mjs";
 
@@ -89,7 +89,7 @@ const person = d === "history" && !c.k && /^(Who|Which (coach|player|midfielder|
   add({ id, d, lv, g, ...(about && { gs: ["f_" + about] }), ...c, x, tap: person ? 0 : 1, ...(person && { p: 1 }) });
 }
 // Match situations: `s` is the name of the board. They are asked on their own, or one every few questions.
-for (const [s, c] of Object.entries(scenes)) add({ id: `sc_${s}`, d: c.d, lv: c.lv, g: `sc_${s}`, q: c.q, a: c.a, w: c.w, x: c.x, tap: 1, s });
+for (const [s, c] of Object.entries(scenes)) add({ id: `sc_${s}`, d: c.d, lv: c.lv, g: `sc_${s}`, q: c.q, a: c.a, w: c.w, x: c.x, tap: 1, s, pos: c.pos, role: c.role });
 // Football words: what happens, and the word for it.
 for (const [kind, list] of Object.entries(N.terms)) for (const [id, q] of Object.entries(list)) {
   const row = W[kind].find((r) => r[0] === id) || fail(`no term ${id}`), [, lv, word, def, note, o = {}] = row;
@@ -275,7 +275,8 @@ const lines = ["pitch", "game"].map((part) => {
 });
 const order = [], [pitch, game] = lines;
 while (pitch.length || game.length) order.push(...pitch.splice(0, 2), ...game.splice(0, 1));
-order.push(...cards.filter((c) => c.s).sort((a, b) => a.lv - b.lv));
+const mixed = (c) => crypto.createHash("sha256").update(c.id).digest("hex");   // so the positions take turns
+order.push(...cards.filter((c) => c.s).sort((a, b) => a.lv - b.lv || (mixed(a) < mixed(b) ? -1 : 1)));
 if (order.length !== cards.length) fail("some questions have no place in the order");
 
 const write = (file, from, value, split = /\},\{"id"/g, by = '},\n{"id"') => fs.writeFileSync(path.join(root, "data", file), `// Written by tools/build.mjs${from && " from tools/content/" + from}: don't edit by hand.\nexport default ${JSON.stringify(value).replace(split, by)};\n`);
@@ -296,10 +297,16 @@ const shapes = B.formations.map(({ lv, not, ...f }) => {
   return f;
 });
 for (const c of cards) if (c.b && (!shapes.some((f) => f.id === c.b[0]) || !["paper", "on", "off"].includes(c.b[1]) || c.b[2].some((i) => !(i >= 0 && i < 11)))) fail(`${c.id}: no such board`);
-write("tactics.js", "formations.mjs, scenes.mjs", { groups: B.groups, list: shapes, scenes: Object.fromEntries(Object.entries(scenes).map(([k, { view, alt, p, play }]) => [k, { view, alt, p, play }])) });
+write("tactics.js", "formations.mjs, scenes.mjs", { groups: B.groups, list: shapes, scenes: Object.fromEntries(Object.entries(scenes).map(([k, { view, alt, p, from, zone, play }]) => [k, { view, alt, p, from, ...(zone && { zone }), play }])), positions });
 
 // ---- Match situations ----
+// Which team is meant must always be clear, so none of these words. "Who can't" or a noun says it better.
+const VAGUE = /\b(they|their|theirs|(?<!\b(?:one|both|two|every one|each|front|all) of )(?<!in front of )them)\b/i;
 for (const [n, s] of Object.entries(scenes)) {
+  if (!positions[s.pos] || !s.role) fail(`scene ${n}: whose decision is it?`);
+  for (const t of [s.q, s.a, ...s.w, s.x]) if (VAGUE.test(t)) fail(`scene ${n}: who is "${VAGUE.exec(t)[0]}"? ${t}`);
+  for (const [k, v] of Object.entries(s.p)) if (k !== "ball" && !v[3]) fail(`scene ${n}: ${k} has no label`);
+  for (const k of Object.keys(s.from)) if (!s.p[k]) fail(`scene ${n}: nobody called ${k}`);
   const at = Object.fromEntries(Object.entries(s.p).map(([k, v]) => [k, [v[1], v[2]]])), [x, y, w, h] = s.view, inside = ([a, b]) => a >= x && a <= x + w && b >= y && b <= y + h;
   if (!s.p.ball || Object.values(s.p).filter((v) => v[0] === "you").length !== 1) fail(`scene ${n}: one ball and one of you`);
   for (const [who, points] of s.play) { if (!at[who] || at[who].join() !== points[0].join()) fail(`scene ${n}: ${who} doesn't start where it stands`); at[who] = points.at(-1); if (points.length > 3) fail(`scene ${n}: at most three points`); }

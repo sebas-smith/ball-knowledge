@@ -137,20 +137,20 @@ export function start(card) {
 // When none of those is left the rules give way, in that order of harm: so there is always an answer.
 // Cards in one group (the winner and the loser of one final, a word and its meaning) keep off each other's days, because
 // one gives the other away. A question made from several others (put these four winners in order) is in all their groups.
-//   scene    match situations only, or everything but them        recent   what this session has asked, oldest first
-//   since    how many questions since a new one
+//   scene    match situations only, or everything but them        only     a test each question has to pass: a topic, a position
+//   recent   what this session has asked, oldest first        since    how many questions since a new one
 export const LOAD = 8;
 const REST = 10 * 60e3, partOf = new Map(decks.map((d) => [d.id, d.p])), groupsOf = (c) => (c.gs ? [c.g, ...c.gs] : [c.g]);
 const asked = (r) => (r ? Math.max(r.lr, r.a || 0) : 0);
 const every = (n) => (n < 10 ? 1 : n < 25 ? 2 : n < 50 ? 3 : 4);   // earlier ones between two new ones, after n new ones today
-export function next(store, now, { scene = false, recent = [], since = 99 } = {}) {
-  const key = dayKey(now), end = dayEnd(now), mine = cards.filter((c) => !!c.s === scene);
+export function next(store, now, { scene = false, only = () => true, recent = [], since = 99 } = {}) {
+  const key = dayKey(now), end = dayEnd(now), ours = (c) => !!c.s === scene && only(c), mine = cards.filter(ours);
   const last = recent.at(-1), just = new Set(recent.slice(-4)), lately = new Set(recent.slice(-30)), seen = new Map(), met = {};
   for (const [id, r] of Object.entries(store.cards)) {
     const c = byId.get(id);
     if (!c) continue;
     if (dayKey(asked(r)) === key) for (const g of groupsOf(c)) seen.set(g, seen.has(g) && seen.get(g) !== id ? "both" : id);
-    if (dayKey(r.f) === key && !!c.s === scene) met[partOf.get(c.d)] = (met[partOf.get(c.d)] || 0) + 1;
+    if (dayKey(r.f) === key && ours(c)) met[partOf.get(c.d)] = (met[partOf.get(c.d)] || 0) + 1;
   }
   const free = (c) => groupsOf(c).every((g) => !seen.has(g) || seen.get(g) === c.id), rec = (c) => store.cards[c.id];
   const some = (list) => { const other = list.filter((c) => c.d !== byId.get(last)?.d), from = other.length ? other : list; return from[Math.floor(Math.random() * from.length)]?.id; };
@@ -252,12 +252,12 @@ export function joinOld(mine, theirs) {
 // ---- Counting ----
 // none: not met; learning: met or missed lately; young: learnt; solid: three weeks or more between reviews.
 export const standing = (r) => (!r ? "none" : r.s !== 2 ? "learning" : r.sd >= 21 ? "solid" : "young");
-// One topic or several, or everything.
-export function summary(store, now, deck) {
+// Everything, or the questions that pass a test.
+export function summary(store, now, only = () => true) {
   const out = { none: 0, learning: 0, young: 0, solid: 0, total: 0, met: 0, recall: null };
   let sum = 0, count = 0;
   for (const c of cards) {
-    if (deck && !deck.includes(c.d)) continue;
+    if (!only(c)) continue;
     const r = store.cards[c.id];
     out.total++; out[standing(r)]++;
     if (r) out.met++;
