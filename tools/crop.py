@@ -25,13 +25,15 @@ def face(im):
             if best is None or score > best[0]: best = (score, x + a / 2, y, a)
     return best and best[1:]
 for f in sorted(glob.glob(os.path.join(root, "raw/*/*.img"))):
-    kind, name = f.split(os.sep)[-2], os.path.basename(f)[:-4]; out = os.path.join(root, "images", kind, name + ".webp")
+    kind, name = f.split(os.sep)[-2], os.path.basename(f)[:-4]; out = os.path.join(root, "images", kind, name + ".webp"); os.makedirs(os.path.dirname(out), exist_ok=True)
     if name in hand and hand[name] is None: continue
     if os.path.exists(out) and "--all" not in sys.argv: continue
     try: im = ImageOps.exif_transpose(load(f))
     except Exception: print("not a picture, removed so that it is fetched again:", name); os.remove(f); continue
     if kind == "crests":
         im = im.convert("RGBA"); im = im.crop(im.getbbox()); im.thumbnail((160, 160), Image.LANCZOS); im.save(out, quality=88, method=6); continue
+    if kind == "events":   # kept whole, on white where it is see-through: the page crops the small one
+        im = im.convert("RGBA"); im = im.crop(im.getbbox()); im.thumbnail((720, 720), Image.LANCZOS); flat = Image.new("RGB", im.size, "white"); flat.paste(im, mask=im.getchannel("A")); flat.save(out, quality=74, method=6); continue
     im = im.convert("RGB"); im.thumbnail((1800, 1800)); w, h = im.size
     if name in hand: cx, top, cw = hand[name][0] * w, hand[name][1] * h, hand[name][2] * w
     else:

@@ -134,6 +134,21 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 30px; height:
 .told .why { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; } .told .x { grid-column: 1 / -1; } .told .why img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: top; } .told .x:empty { display: none; } .told .said { font-size: 15.5px; margin-top: 2px; opacity: 0.85; }
 .told ul.a, .told ol.a { padding-left: 20px; } .told dl.a div { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; padding: 3px 0; } .told dl.a dd { font-weight: 400; }
 
+/* Winners */
+.wins { list-style: none; } .wins li { border-top: 1px solid var(--line); } .wins li:last-child { border-bottom: 1px solid var(--line); }
+.wins.club li, .wins.person li, .wins summary { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 11px 0; } .wins.person li { grid-template-columns: 60px 1fr 40px; }
+.wins summary { grid-template-columns: 76px 1fr 44px; list-style: none; cursor: pointer; } .wins summary::-webkit-details-marker { display: none; }
+.wins figure { margin: 0 0 18px; } .wins figure > img { width: 100%; border-radius: 12px; } .wins figure.logo > img { width: auto; max-width: 100%; max-height: 380px; margin: 0 auto; padding: 14px; background: #fff; } .wins figcaption { margin-top: 10px; display: grid; gap: 4px; } .wins figcaption .soft { font-size: 15px; }
+.wins .when { display: block; font-size: 15px; line-height: 1.3; color: var(--soft); font-variant-numeric: tabular-nums; } .wins b { display: block; font-size: 18px; font-weight: 700; line-height: 1.25; } .wins small { display: block; font-size: 15px; line-height: 1.35; color: var(--soft); margin-top: 2px; }
+.badge { display: grid; place-items: center; } .badge img { width: auto; height: auto; max-width: 52px; max-height: 52px; } .badge.flag img { width: 48px; max-height: 34px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); } .wins.person .badge.flag img { width: 36px; max-height: 26px; }
+.badge.logo, .badge.scene { width: 76px; height: 76px; border-radius: 10px; overflow: hidden; } .badge.logo { padding: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); } .badge.logo img { max-width: 64px; max-height: 64px; } .badge.scene img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: 50% 30%; }
+.wins.nation .badge.flag:not(.tiny) img { width: 42px; max-height: 30px; }
+.badge.crest img { filter: drop-shadow(0 0 1px light-dark(transparent, #fff)) drop-shadow(0 0 1px light-dark(transparent, #fff)); }
+.badge.tiny { display: inline-grid; vertical-align: -3px; margin-right: 6px; } .badge.tiny.flag img { width: 21px; max-height: 15px; border-radius: 2px; } .badge.tiny.crest img { max-width: 18px; max-height: 18px; } .badge.tiny .shield { width: 15px; height: 18px; } .badge.tiny .shield text { display: none; }
+.shield { width: 42px; height: 50px; } .shield text { font: 800 13px Archivo, sans-serif; text-anchor: middle; } .shield .slim { font-size: 10.500px; } .shield .rim { fill: none; stroke: light-dark(rgb(12 31 22 / 0.35), rgb(238 244 239 / 0.45)); stroke-width: 1.5; }
+.wins .face, .rows .with-pic .face { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; object-position: top; } .rows .with-pic .face { width: 52px; height: 52px; }
+.rows > a.go-to.with-pic { grid-template-columns: 56px 1fr 22px; gap: 14px; min-height: 72px; } .with-pic > .face { justify-self: center; } .rows .with-pic .badge { display: grid; }
+
 /* More of Learn and You */
 .noface { display: grid; place-items: center; background: var(--well); color: var(--soft); } .rows .person .noface { width: 52px; height: 52px; border-radius: 50%; }
 .found { display: grid; gap: 26px; align-content: start; } .part > .rows, .part > .shelf { margin-top: 4px; }

@@ -383,11 +383,34 @@ function viewWords() {
   fill();
   return page(back("learn", "Learn"), el("h1", null, "Football words"), search("Search the words", word, (v) => { word = v; fill(); }), out);
 }
+// A club whose crest isn't free to use gets a shield in its colours: `c` is [pattern, colour, colour, letters' colour].
+let shields = 0;
+function shield(name, [pattern, a, b, ink]) {
+  const id = "sh" + shields++, words = name.split(/[ -]/), text = (words.length > 1 ? words.map((w) => w[0]).join("") : name.slice(0, 3)).toUpperCase().slice(0, 3);
+  const bars = (vertical) => [0, 2, 4].map((n) => (vertical ? `<path d="M${n * 8} 0h8v48h-8z"/>` : `<path d="M0 ${n * 9.6}h40v9.6H0z"/>`)).join("");
+  const over = { stripes: bars(true), hoops: bars(false), halves: '<path d="M0 0h20v48H0z"/>', band: '<path d="M0 14h40v18H0z"/>', pale: '<path d="M12 0h16v48H12z"/>', sash: '<path d="M0 0h13l27 34v14h-5L0 6z"/>', sleeves: '<path d="M0 0h8v48H0zM32 0h8v48h-8z"/>', plain: "" }[pattern];
+  const [under, on] = ["stripes", "hoops", "halves"].includes(pattern) ? [b, a] : [a, b], busy = !["plain", "sleeves", "pale"].includes(pattern);
+  return draw(`<svg class="shield" viewBox="0 0 40 48" aria-hidden="true"><clipPath id="${id}"><path d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></clipPath><g clip-path="url(#${id})"><path fill="${under}" d="M0 0h40v48H0z"/><g fill="${on}">${over}</g>${busy ? `<path fill="${ink === "#ffffff" ? "#10231a" : "#ffffff"}" d="M0 15h40v15H0z"/>` : ""}<text x="20" y="27" fill="${ink}"${pattern === "sleeves" || pattern === "pale" ? ' class="slim"' : ""}>${text}</text></g><path class="rim" d="M3 3q17 5 34 0v22q0 14-17 20Q3 39 3 25z"/></svg>`);
+}
+function badge(L, name, cls = "") {
+  const p = L.pics[name]; if (!p) return null;
+  if (!p.f) return el("span", "badge club " + cls, shield(name, p.c));
+  const i = el("img"); i.alt = ""; i.decoding = "async"; i.loading = "lazy"; i.src = p.f; return el("span", `badge ${p.k} ${cls}`, i);
+}
+// A list of winners. The cups for countries have a picture for each tournament, and open to show it large.
+function winner(L, k, [y, w, note, other, event, more]) {
+  const about = el("div", null, el("span", "when", String(y)), el("b", null, w), note && el("small", null, k !== "person" && badge(L, other, "tiny"), note));
+  if (k === "person") return el("li", null, photo(w, "face"), about, badge(L, other));
+  if (k === "club") return el("li", null, badge(L, w), about);
+  const { f, t } = L.pics[event], d = el("details", null, el("summary", null, badge(L, event), about, badge(L, w)));
+  d.ontoggle = () => { if (!d.open || d.children.length > 1) return; const i = el("img"); i.alt = ""; i.src = f; d.append(el("figure", L.pics[event].k, i, el("figcaption", null, more && el("p", null, more), L.pics[event].k === "scene" && el("p", "soft", `Picture: ${t}.`)))); };
+  return el("li", null, d);
+}
 function viewWinners() {
   const L = need("learn"); if (!L) return waiting("learn", "Learn");
   const t = arg && L.winners[+arg];
-  if (t) return page(back("winners", "Winners"), el("h1", null, t[0]), facts(t[1].map(([y, w, note]) => [String(y), w, note])));
-  return page(back("learn", "Learn"), el("h1", null, "Winners"), el("div", "rows", L.winners.map(([n, l], i) => link("go-to", [el("div", null, el("b", null, n), el("span", null, `${l.at(-1)[0]} to ${l[0][0]}`)), icon(RIGHT)], "#winners/" + i))));
+  if (t) return page(back("winners", "Winners"), el("h1", null, t.n), t.k === "nation" && el("p", "soft", "Tap a tournament to see its picture large."), el("ol", "wins " + t.k, t.l.map((r) => winner(L, t.k, r))));
+  return page(back("learn", "Learn"), el("h1", null, "Winners"), el("div", "rows", L.winners.map(({ n, k, l }, i) => link("go-to with-pic", [k === "person" ? photo(l[0][1], "face") : badge(L, l[0][1]), el("div", null, el("b", null, n), el("span", null, `${l.at(-1)[0]} to ${l[0][0]}`)), icon(RIGHT)], "#winners/" + i))));
 }
 
 // ---- You ----
@@ -425,7 +448,7 @@ function creditsBox() {
   d.ontoggle = async () => {
     if (!d.open || d.children.length > 1) return;
     const { default: list } = await import("./data/credits.js");
-    d.append(el("div", "credits", el("p", null, "From Wikimedia Commons, cropped and made smaller."), el("ul", null, list.map((c) => el("li", null, away(link("", c.n, c.page)), `: ${c.by}, ${c.licence}`)))));
+    d.append(el("div", "credits", el("p", null, "From Wikimedia Commons, cropped and made smaller. Shields in club colours are our own drawing, used where a crest isn't free to use. Logos are trademarks of their owners, who have no part in this app."), el("ul", null, list.map((c) => el("li", null, away(link("", c.n, c.page)), `: ${c.by}, ${c.licence}`)))));
   };
   return el("div", "rows", d);
 }

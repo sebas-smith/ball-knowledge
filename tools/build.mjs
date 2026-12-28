@@ -20,6 +20,7 @@ import * as F from "./content/facts.mjs";
 import * as L from "./content/laws.mjs";
 import * as P from "./content/playing.mjs";
 import * as I from "./content/pictures.mjs";
+import { events } from "./content/events.mjs";
 import * as S from "./content/players.mjs";
 import * as B from "./content/formations.mjs";
 import * as N from "./content/session.mjs";
@@ -323,21 +324,35 @@ for (const [id, c] of library) if (id.startsWith("ru_") && c.lv < 3 && !F.histor
 const moves = [["Team tactics", "ta_"], ["Set pieces", "sp_"], ["On the ball and off it", "cr_"]].map(([n, p]) => [n, [...library].filter(([id, c]) => id.startsWith(p) && !["order", "match"].includes(c.k)).map(([, c]) => plain(c))]);
 const words = [["How teams play", W.tactics], ["Positions and roles", W.positions], ["Words everyone uses", W.words], ["Skills and moves", W.skills]].map(([n, l]) => [n, l.map(([, , w, def, note]) => [w, def + ".", note]).sort((a, b) => a[0].localeCompare(b[0]))]);
 const last = (l) => [...l].reverse(), score = (s) => s.replace(" after extra time", " (extra time)").replace(/^(\S+), then (\S+) on penalties$/, "$1 ($2 on penalties)");
+// A row: [when, who won, about it, the other side, the event, what to remember]. The other side and the event are there for their pictures.
 const winners = [
-  ["World Cup", last(T.worldCups).map(([y, w, l, s]) => [y, w, y === 1950 ? "Won the final group, ahead of Brazil" : `v ${l}, ${score(s)}`])], ["Champions League and European Cup", last(T.europeanCups).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])],
-  ["Ballon d'Or", last([...T.ballonDor, [2020, "Not given", ""]].sort((a, b) => a[0] - b[0])).map(([y, n, c]) => [y, n, c])], ["Premier League", last(T.premierLeague).map(([y, w, l]) => [season(y), w, `Ahead of ${l}`])],
-  ["Euros", last(T.euros).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])], ["Copa América, since 2011", last(T.copas).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])],
-  ["Women's World Cup", last(T.womensWorldCups).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`])], ["Women's Ballon d'Or", last(T.ballonWomen).map(([y, n, c]) => [y, n, c])],
+  { n: "World Cup", k: "nation", l: last(T.worldCups).map(([y, w, l, s, , note]) => [y, w, y === 1950 ? "Won the final group, ahead of Brazil" : `v ${l}, ${score(s)}`, l, `world-cup-${y}`, note]) },
+  { n: "Champions League and European Cup", k: "club", l: last(T.europeanCups).map(([y, w, s, l]) => [y, w, `v ${l}, ${score(s)}`, l]) },
+  { n: "Ballon d'Or", k: "person", l: last([...T.ballonDor, [2020, "Not given", ""]].sort((a, b) => a[0] - b[0])).map(([y, n, c, from]) => [y, n, c, from]) },
+  { n: "Premier League", k: "club", l: last(T.premierLeague).map(([y, w, l]) => [season(y), w, `Ahead of ${l}`, l]) },
+  { n: "Euros", k: "nation", l: last(T.euros).map(([y, w, s, l, note]) => [y, w, `v ${l}, ${score(s)}`, l, `euro-${y}`, note]) },
+  { n: "Copa América, since 2011", k: "nation", l: last(T.copas).map(([y, w, s, l, note]) => [y, w, `v ${l}, ${score(s)}`, l, `copa-america-${y}`, note]) },
+  { n: "Women's World Cup", k: "nation", l: last(T.womensWorldCups).map(([y, w, s, l, note]) => [y, w, `v ${l}, ${score(s)}`, l, `womens-world-cup-${y}`, note]) },
+  { n: "Women's Ballon d'Or", k: "person", l: last(T.ballonWomen).map(([y, n, c, from]) => [y, n, c, from]) },
 ];
-write("learn.js", "", { laws, moves, words, winners }, /\],\[/g, "],\n[");
+// The pictures beside them. Faces are in data.js already. An event has one only where its logo or poster is free to use.
+const shown = {}, whole = (what) => /^(The logo|The official poster|A poster)/.test(what);
+for (const { n, k, l } of winners) for (const [y, w, , other, event] of l) {
+  for (const x of k === "person" ? [other] : [w, other]) if (x) shown[x] = pics[x] || fail(`${n} ${y}: no picture for ${x}`);
+  if (k === "person" && w !== "Not given" && !pics[w]?.f) fail(`${n} ${y}: no photo of ${w}`);
+  const e = event && events[event], f = e && credits[event + "-event"] && shot(`events/${event}.webp`);
+  if (event && !f) fail(`${n} ${y}: no picture, or nobody credited for it`);
+  if (f) shown[event] = { f, k: whole(e[1]) ? "logo" : "scene", t: e[1] };
+}
+write("learn.js", "", { laws, moves, words, winners, pics: shown }, /\],\[/g, "],\n[");
 
 // ---- Offline list ----
 // Who took each photo that is used, for Settings.
 fs.writeFileSync(path.join(root, "data/credits.js"), "// Written by tools/build.mjs from tools/picture-credits.json.\nexport default " + JSON.stringify(Object.entries(credits)
-  .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
+  .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : k.endsWith("-event") ? `images/events/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
 const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "boards.js", "old.js", "data/data.js", "data/learn.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
   "fonts/archivo.woff2", "fonts/archivo-ext.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
-const pictures = Object.values(faces).map((p) => p.f).filter(Boolean);
+const pictures = [...new Set([...Object.values(faces), ...Object.values(shown)].map((p) => p.f).filter(Boolean))];
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");
 const hash = crypto.createHash("sha256");
 for (const f of files) hash.update(f).update(fs.readFileSync(path.join(root, f)));
