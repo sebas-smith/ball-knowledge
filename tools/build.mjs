@@ -20,6 +20,7 @@ import * as F from "./content/facts.mjs";
 import * as L from "./content/laws.mjs";
 import * as P from "./content/playing.mjs";
 import * as I from "./content/pictures.mjs";
+import * as K from "./content/kits.mjs";
 import { events } from "./content/events.mjs";
 import * as S from "./content/players.mjs";
 import * as B from "./content/formations.mjs";
@@ -122,7 +123,7 @@ T.goldenBalls.forEach((r, i) => {
 });
 T.ballonDor.forEach((r, i) => {
   const [y, n, club, c, note] = r; if (["Lionel Messi", "Cristiano Ronaldo"].includes(n) || y >= 2022) return;
-  add({ id: `bd_${y}`, d: "winners", lv: lv(y, 1988, 2018), g: "bd" + y, q: `Who won the ${y} Ballon d'Or as a ${club} player?`, a: n, w: near(T.ballonDor, i, (x) => x[1]), p: 1, x: join(`He played for ${the(c)}.`, note) });
+  add({ id: `bd_${y}`, d: "winners", lv: lv(y, 1988, 2018), g: "bd" + y, q: `Who won the ${y} Ballon d'Or as ${/^[AEIO]/.test(club) ? "an" : "a"} ${club} player?`, a: n, w: near(T.ballonDor, i, (x) => x[1]), p: 1, x: join(`He played for ${the(c)}.`, note) });
 });
 T.ballonWomen.forEach((r, i) => {
   const [y, n, club, c, note] = r;
@@ -282,6 +283,7 @@ if (order.length !== cards.length) fail("some questions have no place in the ord
 const write = (file, from, value, split = /\},\{"id"/g, by = '},\n{"id"') => fs.writeFileSync(path.join(root, "data", file), `// Written by tools/build.mjs${from && " from tools/content/" + from}: don't edit by hand.\nexport default ${JSON.stringify(value).replace(split, by)};\n`);
 fs.mkdirSync(path.join(root, "data"), { recursive: true });
 const faces = Object.fromEntries(Object.entries(pics).filter(([, p]) => p.k === "face"));   // the page shows only these
+write("kits.js", "kits.mjs and pictures.mjs", { ...I.clubs, ...K.clubs, ...K.nations, ...K.also }, /\],"/g, '],\n"');
 write("data.js", "", { decks, pics: faces, cards: order });
 write("players.js", "players.mjs", { asOf: S.asOf, groups: S.groups, pos: POS, list: profiles });
 
@@ -350,8 +352,8 @@ write("learn.js", "", { laws, moves, words, winners, pics: shown }, /\],\[/g, "]
 // Who took each photo that is used, for Settings.
 fs.writeFileSync(path.join(root, "data/credits.js"), "// Written by tools/build.mjs from tools/picture-credits.json.\nexport default " + JSON.stringify(Object.entries(credits)
   .filter(([k]) => fs.existsSync(path.join(root, k.endsWith("-crest") ? `images/crests/${k.slice(0, -6)}.webp` : k.endsWith("-event") ? `images/events/${k.slice(0, -6)}.webp` : `images/people/${k}.webp`))).map(([, c]) => c)).replace(/\},\{/g, "},\n{") + ";\n");
-const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "boards.js", "old.js", "data/data.js", "data/learn.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
-  "fonts/archivo.woff2", "fonts/archivo-ext.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const files = ["index.html", "style.css", "app.js", "core.js", "text.js", "config.js", "boards.js", "kits.js", "haptics.js", "old.js", "data/data.js", "data/kits.js", "data/learn.js", "data/players.js", "data/tactics.js", "data/credits.js", "vendor/ts-fsrs.js", "manifest.webmanifest",
+  "fonts/sofia.woff2", "fonts/sofia-ext.woff2", "fonts/sofia-tight.woff2", "fonts/sofia-tight-ext.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 const pictures = [...new Set([...Object.values(faces), ...Object.values(shown)].map((p) => p.f).filter(Boolean))];
 const swPath = path.join(root, "sw.js"), sw = fs.readFileSync(swPath, "utf8");
 const hash = crypto.createHash("sha256");

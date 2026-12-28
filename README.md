@@ -12,12 +12,34 @@ This is the second version (27 December 2026). The first one is at the end, unde
 
 ## What it is like
 
-- **Calm.** Three tabs, one thing at a time, one orange button. No scores, levels, coins or characters.
+- **Calm.** Three tabs, one thing at a time, one main button. No scores, levels, coins or characters.
 - **High level.** The reader is a good player: no basics, and every wrong answer is one a good player might choose. Known-by-all
   facts (the last World Cup winner, Messi's face) are left out or come last.
 - **An explanation says what it looks like on the pitch and why**, in plain words. Trivia goes after `\n`, which shows it smaller.
 - **Nothing jumps.** The explanation covers the answers and leaves the question, or the board, where it was.
 - **Yards always come with metres.** The build stops if they don't.
+
+## How it looks
+
+A kit room. The app is claret with sky; every question wears its own shirt (`kits.js`, drawn as SVG, no pictures).
+
+- **A question that names a club or a country wears its colours** (`tools/content/kits.mjs`, and the shields in `pictures.mjs`), laws
+  get referees' shirts, and the rest take turns with twenty designs, shown four ways. Only what the question says is used, so a
+  shirt can't give the answer away. The number is which question of the session it is. Colours only: no badges. A club whose
+  colours aren't listed gets a grey shirt.
+- **Match situations and formations keep the green board**, white against red with an orange ring for "You".
+- **After an answer**: the colour spreads from the finger, then the shirt jumps and paper in its colours falls, or it swings on its
+  peg. The sheet comes after 0.7 seconds, with the run from three right in a row. "Reduce motion" turns all of it off.
+- Sofia Sans and Sofia Sans Extra Condensed (`fonts/`, SIL Open Font License). Designed for an iPhone 15 first. From 700 px wide
+  (iPad) the sections go down the side, and sideways the answers are next to the question.
+
+### Vibration
+
+`haptics.js`. Android has `navigator.vibrate`. Safari has nothing like it, but its own switch (`<input type="checkbox" switch>`) ticks when
+tapped, so an invisible one lies over the answer buttons. Up to iOS 26.4 a script could set it off too, so right and wrong can feel
+different there; since 26.5 only a real tap does, so there is one tick for every answer. iPads have no motor for it. From
+[haptics-web](https://haptics-web.vercel.app), [flarum#4694](https://github.com/flarum/framework/issues/4694) and
+[dotfight#7](https://github.com/beejsbj/dotfight/pull/7), read on 28 December 2026. Not yet felt on a real iPhone.
 
 ## How it teaches
 
