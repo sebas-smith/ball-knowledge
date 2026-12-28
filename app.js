@@ -3,6 +3,8 @@
 import * as core from "./core.js";
 import { DB as REAL_DB } from "./config.js";
 import { sceneBoard, leadIn, playScene, positions, shapeBoard, moveShape, pickOut, shapeOf } from "./boards.js";
+import { dress, picture, oneShirt, kitOf, colours, shirt, GREY } from "./kits.js";
+import { feel, buzz, canFeel, isOn, setFeel } from "./haptics.js";
 import { readOld, settled, settle, saveOld } from "./old.js";
 import tactics from "./data/tactics.js";
 const { pics, byId } = core;
@@ -46,9 +48,11 @@ function link(cls, kids, href) { const a = el("a", cls, kids); a.href = href; re
 const away = (a) => { a.target = "_blank"; a.rel = "noopener"; return a; };
 const draw = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; };
 const icon = (path, cls = "") => draw(`<svg viewBox="0 0 24 24" aria-hidden="true" class="ico ${cls}"><path d="${path}"/></svg>`);
-const TICK = "M5 12.5l4.5 4.5L19 7.5", LEFT = "M14.5 5l-7 7 7 7", RIGHT = "M9.5 5l7 7-7 7", SHIRT = "M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z";
+const TICK = "M5 12.5l4.5 4.5L19 7.5", CROSS = "M6.5 6.5l11 11M17.5 6.5l-11 11", LEFT = "M14.5 5l-7 7 7 7", RIGHT = "M9.5 5l7 7-7 7", SHIRT = "M8.5 4L3 7l2 4.5 2.5-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z";
 const logo = () => draw('<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#0b5236" d="M0 0h40v40H0z"/><path fill="#0e5d3e" d="M0 0h8v40H0zM16 0h8v40h-8zM32 0h8v40h-8z"/><g fill="none" stroke="#f4f9f4" stroke-width="1.7"><path d="M0 20h40"/><circle cx="20" cy="20" r="10.7"/></g><circle cx="20" cy="20" r="2.1" fill="#f4f9f4"/></svg>');
-const halfway = () => draw('<svg class="lines" viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#f4f9f4" stroke-opacity="0.28" stroke-width="0.6"><path d="M-60 75h220"/><circle cx="50" cy="75" r="27"/><circle cx="50" cy="75" r="0.9" fill="#f4f9f4" fill-opacity="0.4"/></svg>');
+// The app's own shirt, claret with sky sleeves, and the ones that hang on the first page, which change every day.
+const HOME = ["sleeves", "#8a1f4b", "#8ecdf2", "#ffffff"], RAIL = [["stripes", "#2b6cb0", "#f2efe6", "#0f2747"], ["sash", "#f2efe6", "#c22a2e", "#1b1b1f"], ["hoops", "#157a55", "#f2efe6", "#0d3b2a"], ["halves", "#e8b51e", "#20407f", "#ffffff"], ["chevron", "#e9e4d4", "#27408b", "#27408b"], ["pins", "#e2553c", "#ffffff", "#ffffff"], ["checks", "#e6e2d6", "#2f7f8c", "#12343b"]];
+const rail = (kits) => draw(`<svg class="rail" viewBox="${-20 - 95 * (kits.length - 1)} -52 ${240 + 190 * (kits.length - 1)} 268" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M-3000 -44H3000" stroke="#fff" stroke-opacity="0.3" stroke-width="5"/>${kits.map((k, i) => `<g transform="translate(${190 * i - 95 * (kits.length - 1)} 0)"><g class="hang"><path d="M100 -34q9-7 5-14t-11-2M100 -34v12L62 8M100 -22L138 8" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${shirt(k)}</g></g>`).join("")}</svg>`);
 const brand = () => el("div", "brand", logo(), el("span", null, "Ball Knowledge"));
 const back = (to, name) => link("back", [icon(LEFT), name], "#" + to);
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -79,13 +83,21 @@ function route() {
   render(); main.scrollTop = playing ? 0 : places.get(here) || 0;
 }
 function render() {
-  if (starting) { app.classList.add("playing"); main.replaceChildren(...viewStart()); return; }
+  if (starting) { app.classList.add("playing"); main.replaceChildren(...viewStart()); main.dataset.view = "end"; crown(); return; }
   app.classList.toggle("playing", !!session);
   const tab = TAB[view] || "learn";
   for (const a of $("nav").children) if (a.hash === "#" + tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  main.replaceChildren(...(session ? viewPlay : VIEWS[view])().flat().filter(Boolean));
+  main.replaceChildren(...(session ? viewPlay : VIEWS[view])().flat().filter(Boolean)); main.dataset.view = session ? (session.over ? "end" : "play") : view; crown();
   if (session?.cur?.card.s && !session.over) leadIn(main.querySelector(".board svg"), session.cur.card.s);
 }
+
+// The strip behind the clock takes the colour of what is under it.
+function crown() {
+  const top = session?.cur && !session.over ? session.cur.look.field : ["end", "train", "you"].includes(main.dataset.view) ? "#5b1230" : "";
+  app.style.setProperty("--top", top || "var(--bg)"); app.style.setProperty("--field", top || "#5b1230");
+  $("theme").content = top || getComputedStyle(document.body).backgroundColor;
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", crown);
 
 // ---- The first time after the first version: its progress is saved before anything new is asked ----
 let starting = old && Object.keys(old.cards).length && !disk.get(KEY) ? { step: "saving" } : null;
@@ -96,7 +108,7 @@ function viewStart() {
     saved: ["A fresh start", `Your old progress is saved: ${plural(n, "question")}.${days ? ` Your streak of ${plural(days, "day")} carries on.` : ""} The questions are new, and harder.`],
     failed: ["No connection", "Your old progress couldn't be copied to the database yet. It is still safe on this device, and nothing will delete it. The copy will be made as soon as there is a connection."],
   }[starting.step];
-  return [el("div", "end grass", halfway(), el("h1", null, say[0]), el("p", null, say[1])),
+  return [el("div", "end", oneShirt(HOME, {}, "big"), el("h1", null, say[0]), el("p", null, say[1])),
     el("div", "foot", starting.step === "saved" ? begin("Start") : starting.step === "failed" ? [button("go", "Try again", firstSave), Object.assign(begin("Start anyway"), { className: "plain" })] : Object.assign(button("go", "Saving"), { disabled: true }))];
 }
 async function firstSave() {
@@ -118,7 +130,8 @@ function playable() {
 function viewTrain() {
   const pic = { players: () => photo("Lionel Messi"), tactics: () => shapeBoard(shapeOf("433"), "paper", { r: 8, view: "-3 8 106 106" }), laws: () => draw(CARDS), words: () => draw(MOVE), winners: () => draw(CUP) };
   const tile = (href, art, name) => link("", [el("span", "pic", art), el("b", null, name)], href);
-  return [el("div", "whole grass", halfway(), brand(), el("div", null, el("h1", null, "All topics"), el("p", null, "A mix of everything, for as long as you like.")), el("div", null, link("go", "Play", "#play"))),
+  const day = Math.floor((Date.now() - 4 * 3600e3) / 864e5);
+  return [el("div", "whole", brand(), rail([0, 1, 2].map((i) => RAIL[(day * 3 + i) % RAIL.length])), el("div", "lead", el("h1", null, "All topics"), el("p", null, "A mix of everything, for as long as you like.")), feel(button("go", "Play", () => { location.hash = "#play"; }))),
     el("div", "topics", el("h2", null, "Or choose one"), el("div", null, TOPICS.map(([id, name]) => tile(`#play/${id}`, pic[id](), name)), tile("#situations", sceneBoard("cutback", "slice"), "Match situations")))];
 }
 const SHOW = "cutback";   // plays by itself above the list
@@ -134,7 +147,7 @@ let installer = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installer = e; if (view === "you") render(); });
 addEventListener("appinstalled", () => { installer = null; if (view === "you") render(); });
 function installBox() {
-  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
+  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (inApp || !(installer || ios)) return null;
   return el("div", "part", el("h2", null, "Put it on your home screen"), el("p", "soft", installer ? "It opens like an app and works with no signal." : "In Safari, tap Share, then Add to Home Screen. The app starts with its own progress: copy your sync link below first, and paste it into the app's settings."),
     installer && button("line", "Install", async () => { const p = installer; installer = null; await p.prompt(); render(); }));
@@ -152,18 +165,19 @@ function nextCard() {
   if (waiting.has(id)) id = core.next(store, now, { scene, only, recent: [...list, ...waiting], since: 99 });
   return byId.get(id);
 }
+const BACK = { laws: "LAWS", tactics: "TACTICS", formations: "SHAPE", setpieces: "SET PIECES", craft: "CRAFT", words: "WORDS", players: "PLAYERS", winners: "WINNERS", history: "HISTORY" };   // the name over the number
 function viewPlay() {
   if (session.over) return viewEnd();
   if (!session.cur) {
     const card = nextCard(), list = recent[!!card.s], how = core.format(store, card);
     list.push(card.id); if (list.length > 60) list.shift();
-    session.cur = { card, how, fresh: !store.cards[card.id] }; SETUP[how](session.cur, card);
+    session.cur = { card, how, fresh: !store.cards[card.id], look: card.s || card.b ? { field: "#07382a", kit: HOME } : dress(card) }; SETUP[how](session.cur, card);
   }
-  const { cur } = session, c = cur.card, q = el("h1", "q" + (c.q.length > 60 ? " long" : ""), c.path ? "Whose career is this?" : c.q);
+  const { cur } = session, c = cur.card, q = el("h1", "q" + (c.q.length > 60 ? " long" : ""), c.path ? "Whose career is this?" : c.q.replace(/(?<=[\p{L}\d])[-–](?=[\p{L}\d])/gu, "$&\u2060"));
   const bar = el("div", "bar", button("fin", "Finish", () => { if (session.n) { session.over = true; render(); } else location.hash = session.home; }), el("span", null, `${session.title}: `, el("b", null, String(session.n)), " answered"));
-  const top = c.s ? [el("div", "board", sceneBoard(c.s, "meet", { start: "from" })), el("p", "sides", el("span", "ours", "Your team"), el("span", "others", "Opponents"), el("span", null, "↑ You attack")), el("p", "role", `You are the ${c.role}`), q] : c.b ? [el("div", "board", shapeBoard(shapeOf(c.b[0]), c.b[1], { label: "A team on a board" })), q] : c.face ? [photo(c.face, "face", "The player in question"), q]
-    : [el("div", "alone grass", halfway(), q, c.path && el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, n)))))];
-  return [bar, el("div", "ask", top), BODY[cur.how](cur)];
+  const top = c.s ? [el("div", "board", sceneBoard(c.s, "meet", { start: "from" })), el("p", "sides", el("span", "ours", "Your team"), el("span", "others", "Opponents"), el("span", null, "↑ You attack")), el("p", "role", `You are the ${c.role}`), q] : c.b ? [el("div", "board", shapeBoard(shapeOf(c.b[0]), c.b[1], { label: "A team on a board" })), q] : c.face ? [q, photo(c.face, "face", "The player in question")]
+    : [q, c.path ? el("dl", "path", c.path.map(([y, n]) => el("div", null, el("dt", null, y), el("dd", null, oneShirt(kitOf(n) || GREY), n)))) : picture(cur.look, session.n + 1, BACK[c.d])];
+  return [bar, el("div", "ask " + (c.s || c.b ? "on-board" : c.face ? "with-face" : c.path ? "career" : "worn"), top), BODY[cur.how](cur)];
 }
 // SETUP deals a question out once; BODY draws what is pressed. While it is being answered only its body is redrawn.
 const SETUP = {
@@ -181,54 +195,58 @@ function redo(cur) {
   const was = main.querySelector(".opts"), at = [...was.querySelectorAll("button")].indexOf(document.activeElement), now = BODY[cur.how](cur);
   was.replaceWith(now); if (at >= 0) now.querySelectorAll("button")[at]?.focus({ preventScroll: true });
 }
+const grade = (b, ok) => { b.classList.add(ok ? "ok" : "no"); b.append(icon(ok ? TICK : CROSS, "verdict")); };
 const skip = (cur) => button("plain", "Show me", () => mark(cur, false));
-const check = (ready, press) => Object.assign(button("go", "Check", press), { disabled: !ready });
+const check = (ready, press) => Object.assign(feel(button("go", "Check", press)), { disabled: !ready });
 function options(cur) {
   const c = cur.card, two = cur.how === "tf" || cur.opts.every((o) => o.length < 15);
-  const box = el("div", "opts" + (two ? " two" : ""), cur.opts.map((o) => button("", o, (e) => {
-    const ok = o === c.a;
-    [...box.children].forEach((b, i) => { b.disabled = true; if (cur.opts[i] === c.a) b.classList.add("ok"); });
-    if (!ok) e.currentTarget.classList.add("no");
-    mark(cur, ok);
-  })));
+  const box = el("div", "opts" + (two ? " two" : ""), cur.opts.map((o) => {
+    const b = feel(button("", el("span", null, o), (e) => {
+      const ok = o === c.a, at = b.getBoundingClientRect(), x = e.clientX ? e.clientX - at.left : at.width / 2, y = e.clientX ? e.clientY - at.top : at.height / 2;
+      b.style.setProperty("--x", x + "px"); b.style.setProperty("--y", y + "px"); b.classList.add("hit");   // the colour spreads from the finger
+      [...box.children].forEach((other, i) => { other.disabled = true; if (cur.opts[i] === c.a) grade(other, true); else if (other === b) grade(b, false); else other.classList.add("rest"); });
+      mark(cur, ok);
+    })); return b;
+  }));
   return box;
 }
 function multiBody(cur) {
   const { r } = cur.card;
   return el("div", "opts", el("p", "how", "Pick every right one"), cur.opts.map((o) => {
-    const on = cur.chosen.includes(o), b = button("tickable" + (on ? " sel" : ""), [el("i", null, on && icon(TICK)), el("span", null, o)], () => { cur.chosen = on ? cur.chosen.filter((x) => x !== o) : [...cur.chosen, o]; redo(cur); });
+    const on = cur.chosen.includes(o), b = feel(button("tickable" + (on ? " sel" : ""), [el("i", null, on && icon(TICK)), el("span", null, o)], () => { cur.chosen = on ? cur.chosen.filter((x) => x !== o) : [...cur.chosen, o]; redo(cur); }));
     b.setAttribute("aria-pressed", on); return b;
   }), check(cur.chosen.length, () => mark(cur, core.right.multi({ r }, cur.chosen))));
 }
 function orderBody(cur) {
   const c = cur.card;
   return el("div", "opts", el("p", "how", "Tap them in order"), cur.opts.map((o) => {
-    const at = cur.placed.indexOf(o), b = button("tickable" + (at >= 0 ? " sel" : ""), [el("i", null, at >= 0 ? String(at + 1) : ""), el("span", null, o)], () => {
+    const at = cur.placed.indexOf(o), b = feel(button("tickable" + (at >= 0 ? " sel" : ""), [el("i", null, at >= 0 ? String(at + 1) : ""), el("span", null, o)], () => {
       cur.placed = at >= 0 ? cur.placed.filter((x) => x !== o) : [...cur.placed, o];
       if (at < 0 && cur.placed.length === c.r.length - 1) cur.placed.push(cur.opts.find((x) => !cur.placed.includes(x)));   // the last can only go in one place
       redo(cur);
-    });
+    }));
     b.setAttribute("aria-label", at >= 0 ? `${o}, number ${at + 1}` : o); return b;
   }), check(cur.placed.length === c.r.length, () => mark(cur, core.right.order(c, cur.placed))));
 }
 // Two that go together stay marked as soon as they are found. One slip and the question counts as missed.
 function matchBody(cur) {
   const c = cur.card, held = [null, null], box = el("div", "opts two");
-  const cell = (side, text) => button("", text, (e) => {
-    const b = e.currentTarget; held[side]?.classList.remove("sel"); b.classList.add("sel"); held[side] = b;
+  const cell = (side, text) => { const b = feel(button("", el("span", null, text), () => {
+    held[side]?.classList.remove("sel"); b.classList.add("sel"); held[side] = b;
     if (!held[0] || !held[1]) return;
     const pair = [...held], ok = c.m.some(([l, r]) => l === pair[0].textContent.replaceAll("\u2060", "") && r === pair[1].textContent.replaceAll("\u2060", "")); held[0] = held[1] = null;
     for (const x of pair) { x.classList.remove("sel"); x.classList.add(ok ? "ok" : "no"); if (ok) x.disabled = true; else setTimeout(() => x.classList.remove("no"), 500); }
+    if (!ok) buzz(false);
     if (ok) cur.found.push(1); else cur.slips++;
     if (cur.found.length === c.m.length) mark(cur, !cur.slips);
-  });
+  })); return b; };
   box.append(...cur.left.flatMap((l, i) => [cell(0, l), cell(1, cur.opts[i])])); return box;
 }
 function numBody(cur) {
   const { lo, hi, st, u } = cur.card.n, out = el("output", "readout"), range = el("input"), paint = () => { out.replaceChildren(String(cur.value), u ? el("small", null, " " + u) : ""); range.style.setProperty("--at", ((cur.value - lo) / (hi - lo)) * 100 + "%"); };
   Object.assign(range, { type: "range", min: lo, max: hi, step: st, value: cur.value }); range.setAttribute("aria-label", "Your answer");
   range.oninput = () => { cur.value = +range.value; paint(); };
-  const nudge = (d, sign, name) => { const b = button("step", sign, () => { cur.value = Math.min(hi, Math.max(lo, cur.value + d)); range.value = cur.value; paint(); }); b.setAttribute("aria-label", name); return b; };
+  const nudge = (d, sign, name) => { const b = feel(button("step", sign, () => { cur.value = Math.min(hi, Math.max(lo, cur.value + d)); range.value = cur.value; paint(); })); b.setAttribute("aria-label", name); return b; };
   paint();
   return el("div", "opts", el("div", "dial", nudge(-st, "–", "Less"), out, nudge(st, "+", "More")), range, check(true, () => { cur.said = `${cur.value}${u ? " " + u : ""}`; mark(cur, core.right.num(cur.card, cur.value)); }));
 }
@@ -237,10 +255,10 @@ function tilesBody(cur) {
   const slots = el("div", "slots", words.map((w) => el("div", null, [...w].map(() => { const i = k++, b = button(i === now.length ? "here" : "", now[i] || "", () => { cur.used.splice(i, 1); redo(cur); }); b.disabled = i >= now.length; b.setAttribute("aria-label", now[i] ? `Take back ${now[i]}` : "Empty"); return b; }))));
   slots.style.setProperty("--n", Math.max(...words.map((w) => w.length)));
   return el("div", "opts spell", slots, el("div", "bank", cur.bank.map((l, i) => {
-    const b = button("", l, () => {
+    const b = feel(button("", l, () => {
       cur.used.push(i); if (cur.used.length < size) return redo(cur);
       const text = cur.used.map((j) => cur.bank[j]).join(""), ok = core.right.tiles(c, text); redo(cur); cur.said = text.toUpperCase(); mark(cur, ok);
-    });
+    }));
     b.disabled = cur.used.includes(i); return b;
   })), skip(cur));
 }
@@ -262,17 +280,28 @@ function mark(cur, ok) {
   cur.before = core.answer(store, c.id, ok, now); cur.at = now; save(); pushSoon();
   s.n++; s.since = cur.fresh ? 0 : s.since + 1;
   if (!s.missed.has(c.id)) { s.asked++; if (ok) s.right++; }
-  if (!ok) { cur.first = !s.missed.has(c.id); s.missed.add(c.id); s.again.push({ id: c.id, at: s.n + 4 }); navigator.vibrate?.(40); }
-  main.querySelector(".bar b").textContent = s.n;
+  s.run = ok ? (s.run || 0) + 1 : 0; cur.run = s.run;
+  if (!ok) { cur.first = !s.missed.has(c.id); s.missed.add(c.id); s.again.push({ id: c.id, at: s.n + 4 }); }
+  const count = main.querySelector(".bar b"); count.textContent = s.n; count.classList.add("up"); react(cur, ok); buzz(ok);
   for (const b of main.querySelectorAll(".opts button, .opts input")) b.disabled = true;
   const long = c.s && playScene(main.querySelector(".board svg"), c.s);
-  setTimeout(() => { if (session === s && s.cur === cur) tell(cur, ok); }, c.s ? Math.min(long + 200, 2100) : ["pick", "tf", "match"].includes(cur.how) ? 450 : 100);
+  setTimeout(() => { if (session === s && s.cur === cur) tell(cur, ok); }, c.s ? Math.min(long + 200, 2100) : 700);
+}
+// How the question takes it. Right: the shirt jumps and paper in its colours comes down. Wrong: it swings on its peg.
+function react(cur, ok) {
+  const c = cur.card, ask = main.querySelector(".ask"), box = main.querySelector(".opts"); ask.classList.add(ok ? "yes" : "nope");
+  if (cur.how === "multi" || cur.how === "order") [...box.querySelectorAll(".tickable")].forEach((b, i) => { const o = cur.opts[i]; if (cur.how === "multi" ? c.r.includes(o) : c.r[cur.placed.indexOf(o)] === o) b.classList.add("ok"); else if (cur.how === "order" || cur.chosen.includes(o)) b.classList.add("no"); });
+  else if (!["pick", "tf", "match"].includes(cur.how)) box.classList.add(ok ? "got" : "lost");
+  if (!ok || c.s || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const paint = colours(cur.look.kit), any = (a, b) => a + Math.random() * (b - a), tape = el("div", "tape", Array.from({ length: 34 }, (_, i) => {
+    const p = el("i"); p.style.cssText = `left:${any(-2, 100)}%;width:${any(5, 11)}px;height:${any(12, 30)}px;background:${paint[i % paint.length]};--d:${any(0, 240)}ms;--t:${any(900, 1500)}ms;--s:${any(-60, 60)}px;--r:${any(-540, 540)}deg`; return p;
+  })); tape.setAttribute("aria-hidden", "true"); tape.style.setProperty("--h", ask.clientHeight + 70 + "px"); ask.append(tape); setTimeout(() => tape.remove(), 1900);
 }
 function tell(cur, ok) {
   const c = cur.card, [why, more] = (c.x || "").split("\n"), known = pics[c.a]?.k === "face" && !c.face;
   const answer = c.k === "order" ? el("ol", "a", c.r.map((x) => el("li", null, x))) : c.k === "multi" ? el("ul", "a", c.r.map((x) => el("li", null, x))) : c.k === "match" ? !ok && el("dl", "a", c.m.map(([l, r]) => el("div", null, el("dt", null, l), el("dd", null, r)))) : el("p", "a", c.a);
-  const next = button("go", "Continue", () => { session.cur = null; render(); main.scrollTop = 0; });
-  const box = el("div", "told" + (ok ? "" : " miss"), el("div", "why", el("div", null, el("h2", null, ok ? "Correct" : "Not quite"), answer, cur.said && !ok && el("p", "said", `You said ${cur.said}.`), cur.spelt && el("p", "said", "Right, but check the spelling.")), known && photo(c.a), el("div", "x", why && el("p", null, why), more && el("small", null, more))),
+  const next = feel(button("go", "Continue", () => { session.cur = null; render(); main.scrollTop = 0; }));
+  const box = el("div", "told" + (ok ? "" : " miss"), el("div", "why", el("div", null, el("h2", null, icon(ok ? TICK : CROSS, "verdict"), ok ? "Correct" : "Not quite", cur.run > 2 && el("span", "run", `${cur.run} in a row`)), answer, cur.said && !ok && el("p", "said", `You said ${cur.said}.`), cur.spelt && el("p", "said", "Right, but check the spelling.")), known && photo(c.a), el("div", "x", why && el("p", null, why), more && el("small", null, more))),
     c.s && el("div", "agains", button("again", "Watch again", () => playScene(main.querySelector(".board svg"), c.s)), button("again", "In slow motion", () => playScene(main.querySelector(".board svg"), c.s, 2.5))),
     !ok && cur.how === "type" && cur.said && button("again", "I was right", () => {
       core.undo(store, c.id, cur.before); core.answer(store, c.id, true, cur.at);
@@ -283,16 +312,19 @@ function tell(cur, ok) {
   box.setAttribute("role", "status");
   // The sheet covers whole things only: all the answers, or everything under the board.
   const board = main.querySelector(".board"), opts = main.querySelector(".opts");
-  if (board) box.style.top = board.getBoundingClientRect().bottom - app.getBoundingClientRect().top + "px"; else box.style.minHeight = opts.offsetHeight + "px";
+  const edge = app.getBoundingClientRect(), beside = opts.getBoundingClientRect().left - edge.left;
+  if (beside > 200) { box.classList.add("beside"); box.style.left = beside + "px"; box.style.top = opts.getBoundingClientRect().top - edge.top + "px"; }   // a wide screen: the answers are next to the question
+  else if (board) box.style.top = board.getBoundingClientRect().bottom - app.getBoundingClientRect().top + "px"; else box.style.minHeight = opts.offsetHeight + "px";
   main.append(box);
-  if (c.s) box.classList.add("under");   // the board stays in view, so a long explanation scrolls
+  if (beside > 200) { /* it has the whole side to itself, and scrolls if it must */ }
+  else if (c.s) box.classList.add("under");   // the board stays in view, so a long explanation scrolls
   else if (box.scrollHeight > box.clientHeight + 1) { box.style.top = "auto"; box.style.maxHeight = "100%"; }
   next.focus({ preventScroll: true });
 }
 function viewEnd() {
   const s = session, n = core.streak(store, Date.now());
-  return [el("div", "end grass", halfway(), el("h1", null, "Good session"), el("p", null, `${plural(s.asked, "question")}, ${s.right} right first time.`), el("p", null, n > 1 ? `That makes ${n} days in a row.` : "Day one of a new streak.")),
-    el("div", "foot", link("go", "Done", "#" + s.home), button("plain", "Keep going", () => { s.over = false; s.cur = null; render(); }))];
+  return [el("div", "end", oneShirt(HOME, { number: s.n, name: "ANSWERED" }, "big"), el("h1", null, "Good session"), el("p", null, `${plural(s.asked, "question")}, ${s.right} right first time.`), el("p", null, n > 1 ? `That makes ${n} days in a row.` : "Day one of a new streak.")),
+    el("div", "foot", feel(button("go", "Done", () => { location.hash = "#" + s.home; })), button("plain", "Keep going", () => { s.over = false; s.cur = null; render(); }))];
 }
 // On a keyboard, a number presses that answer.
 addEventListener("keydown", (e) => {
@@ -305,9 +337,9 @@ const shelf = (rows) => el("div", "shelf", rows.map(([href, pic, name, about]) =
 const rows = (list) => el("div", "rows", list.map(([q, a, x]) => { const [why, more] = (x || "").split("\n"); return el("details", "", el("summary", null, q), el("div", null, el("p", "a", a), why && el("p", null, why), more && el("p", null, more))); }));
 const part = (name, ...kids) => el("div", "part", el("h2", null, name), ...kids);
 const points = (list) => el("ul", null, list.map((t) => el("li", null, t)));
-const CARDS = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><rect x="42" y="22" width="38" height="54" rx="4" fill="#d8392c" transform="rotate(14 61 49)"/><rect x="27" y="28" width="38" height="54" rx="4" fill="#ffd23f" transform="rotate(-8 46 55)"/></svg>';
-const MOVE = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><g fill="none" stroke="#f4f9f4" stroke-width="3"><circle cx="24" cy="78" r="8"/><circle cx="52" cy="28" r="8"/><circle cx="82" cy="62" r="8" fill="#ff7a3d"/><path d="M28 71l20-36M59 33l17 22" stroke-dasharray="6 5"/></g></svg>';
-const CUP = '<svg viewBox="0 0 104 104" aria-hidden="true"><path fill="#0e5d3e" d="M0 0h104v104H0z"/><g fill="none" stroke="#f4f9f4" stroke-width="3.500"><path d="M36 26h32v18c0 12-7 19-16 19s-16-7-16-19zM36 32H24c0 12 5 18 14 19M68 32h12c0 12-5 18-14 19M52 63v12M38 80h28"/></g><circle cx="52" cy="42" r="5" fill="#ff7a3d"/></svg>';
+const CARDS = '<svg viewBox="0 0 104 104" aria-hidden="true"><rect x="42" y="22" width="38" height="54" rx="4" fill="#d8392c" transform="rotate(14 61 49)"/><rect x="27" y="28" width="38" height="54" rx="4" fill="#ffd23f" transform="rotate(-8 46 55)"/></svg>';
+const MOVE = '<svg viewBox="0 0 104 104" aria-hidden="true"><g fill="none" stroke="#f4f9f4" stroke-width="3"><circle cx="24" cy="78" r="8"/><circle cx="52" cy="28" r="8"/><circle cx="82" cy="62" r="8" fill="#ff7a3d"/><path d="M28 71l20-36M59 33l17 22" stroke-dasharray="6 5"/></g></svg>';
+const CUP = '<svg viewBox="0 0 104 104" aria-hidden="true"><g fill="none" stroke="#f4f9f4" stroke-width="3.500"><path d="M36 26h32v18c0 12-7 19-16 19s-16-7-16-19zM36 32H24c0 12 5 18 14 19M68 32h12c0 12-5 18-14 19M52 63v12M38 80h28"/></g><circle cx="52" cy="42" r="5" fill="#ff7a3d"/></svg>';
 function viewLearn() {
   return [brand(), page(el("h1", null, "Learn"), shelf([
     ["#players", photo("Lionel Messi"), "Players", "Legends, current greats and wonderkids: what makes each one special"],
@@ -339,7 +371,7 @@ function viewPlayer() {
   const P = need("players"); if (!P) return waiting("players", "Players");
   const p = P.list.find((x) => x.id === arg); if (!p) return viewPlayers();
   const years = (y) => (y.endsWith("–") ? y + "now" : y.startsWith("–") ? "to " + y.slice(1) : y), upper = (t) => t && t[0].toUpperCase() + t.slice(1);
-  return [pics[p.n]?.f && photo(p.n, "portrait", p.n), page(back("players", "Players"),
+  return [page(back("players", "Players"), pics[p.n]?.f && el("div", "portrait", photo(p.n, "", p.n)),
     el("div", null, el("h1", null, p.n), el("p", "soft", `${p.p}, ${p.c}`)), el("p", null, p.why), p.see && film(p, p.see, true),
     part("What to copy", points(p.good)), film(p, p.v),
     part("Career", facts([...p.job.map(([y, c, note]) => [years(y), c, upper(note)]), ...p.caps.map(([t, a, b, n, goals]) => [`${a}–${b || "now"}`.replace(/^(\d+)–\1$/, "$1"), t, `${plural(n, "game")}, ${plural(goals, "goal")}`])])),
@@ -423,7 +455,7 @@ function week(now) {
 }
 function viewYou() {
   const now = Date.now(), n = core.streak(store, now);
-  return [brand(), el("div", "streak grass", el("h1", null, String(n), el("span", null, n === 1 ? "day in a row" : "days in a row")), week(now)), page(
+  return [el("div", "streak", brand(), oneShirt(HOME, { number: n, name: n === 1 ? "DAY" : "DAYS" }, "big"), el("h1", null, n ? `${plural(n, "day")} in a row` : "Play today to start a streak"), week(now)), page(
     part("What you know", el("div", "known", [...TOPICS, ["", "Match situations", (c) => c.s]].map(([, name, only]) => { const s = core.summary(store, now, only), k = s.young + s.solid, i = el("i"); i.style.setProperty("--p", (100 * k) / s.total + "%"); return el("div", null, el("span", null, name), el("b", null, `${k} of ${s.total}`), i); }))),
     el("div", "rows", link("go-to", [el("div", null, el("b", null, "Settings"), el("span", null, "Your other devices, backups and how you answer")), icon(RIGHT)], "#settings")))];
 }
@@ -436,6 +468,7 @@ function viewSettings() {
   };
   return page(back("you", "You"), el("h1", null, "Settings"),
     part("How you answer", tabs([["mix", "Spell and type some"], ["tap", "Always choose"]], store.meta.how, (how) => { store.meta = { ...store.meta, how, t: Date.now() }; store.dirty.meta = 1; save(); pushSoon(); }, "How you answer"), el("p", "soft", "Once you know a name, writing it yourself makes it stick better than picking it.")),
+    canFeel && part("Vibration", tabs([["on", "On"], ["off", "Off"]], isOn() ? "on" : "off", (v) => setFeel(v === "on"), "Vibration"), el("p", "soft", "A light tap you can feel when you press an answer.")),
     installBox(), DB && syncBox(),
     part("Backups", DB && el("p", "soft", "There is a copy from each of the last seven days you played."), DB && backupBox(), el("div", "pair", button("line", "Save a file", exportFile), button("line", "Load a file", () => file.click())), file),
     (old || disk.get("ball-saved")) && DB && part("The first version", el("p", "soft", settled(disk, store.code) ? "Your progress from the first version is saved separately. Nothing here changes it." : "Your progress from the first version is on this device. It will be copied to the database when there is a connection.")),
