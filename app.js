@@ -192,6 +192,7 @@ $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+// #lawsopen, #leagueopen and #formationsopen do nothing yet: Seb wants the buttons there first.
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b); };
 $("playerback").onclick = () => { $("profile").innerHTML = ""; show("players"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
