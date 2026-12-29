@@ -176,6 +176,7 @@ function closePanel() {
   from = null;
 }
 
+// #filter beside Play does nothing yet: Seb wants it there first, its choices come later.
 $("start").onclick = () => play(null, $("start"), "home");
 $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
 $("quit").onclick = () => leave();
