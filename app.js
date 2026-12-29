@@ -1,5 +1,7 @@
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { CHAMPIONS } from "./champions.js";
+import { SEASONS } from "./seasons.js";
+import { MANAGERS } from "./managers.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
@@ -46,7 +48,28 @@ function drawWinners() {
 }
 
 function drawChampions() {
-  $("titles").innerHTML = CHAMPIONS.map(([year, club]) => `<li><h2>${year}–${String(year + 1).slice(2)}</h2><div class="champion">${badge(club)}<b>${club}</b></div></li>`).join("");
+  $("titles").innerHTML = CHAMPIONS.map(([year, club]) => `<li><h2>${seasonName(year)}</h2><button class="champion" data-season="${year}" aria-label="Winner: ${club}. See the season">${badge(club)}<b>${club}</b></button></li>`).join("");
+}
+const seasonName = (year) => `${year}–${String(year + 1).slice(2)}`;
+
+// A winning season, opened from the club on the timeline
+const STAR = `<svg class="star" viewBox="0 0 24 24" role="img" aria-label="In the PFA Team of the Year"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>`;
+function openSeason(button) {
+  const year = +button.dataset.season, [, club] = CHAMPIONS.find(([y]) => y === year);
+  const [id, scorer, goals, players] = SEASONS[year], [manager, by, cc, file] = MANAGERS[id];
+  const person = (text) => {
+    const [name, position, note] = text.replace("*", "").split(", ");
+    return `<span class="who"><b>${name}${text[0] === "*" ? STAR : ""}</b><span class="soft">${position}${note ? ` · ${note}` : ""}</span></span>`;
+  };
+  $("st").textContent = seasonName(year);
+  $("campaign").innerHTML = `<section class="card clubname">${badge(club)}<h2>${club}</h2></section>
+   <section class="card boss"><img src="managers/${id}.webp" alt="${manager}"><div><span class="soft">Manager</span><h2>${manager}</h2></div></section>
+   <section class="card part topscorer"><h2>Top Scorer</h2><div>${person(scorer)}<span class="count"><strong>${goals}</strong><span class="soft">league goals</span></span></div></section>
+   <section class="card part keyplayers"><h2>Key Players</h2><ul>${players.map((p) => `<li>${person(p)}</li>`).join("")}</ul></section>
+   <p class="source">${STAR} Picked in the PFA Team of the Year, voted for by the league’s players. The top scorer is the club’s own. Goals and games are Premier League only. ${credit("Manager photo", by, cc, file)}, cropped.</p>`;
+  place = $("screen").scrollTop;
+  opened = button;
+  openLearn("season", "st");
 }
 
 // The final, opened from the winner on the timeline
@@ -139,6 +162,7 @@ setOnAnswer(() => { draw(); cloud.syncSoon(); });
 function drawCredits() {
   $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("playercredits").innerHTML = everyLegend.map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
+  $("managercredits").innerHTML = Object.values(MANAGERS).map((m) => `<li>${credit(...m)}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
 }
 
@@ -204,6 +228,8 @@ $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-y
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 // #lawsopen and #formationsopen do nothing yet: Seb wants the buttons there first.
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
+$("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(b); };
+$("seasonback").onclick = () => { show("champions"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };
@@ -236,7 +262,7 @@ if ("serviceWorker" in navigator) {
     if ($("home").hidden) updated = true; else location.reload();
   });
   // Fetches the quiz photos in the background, so that they show offline too.
-  navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: [...Object.keys(PHOTOS).map((p) => `photos/${p}.webp`), ...Object.keys(PLAYER_PHOTOS).map((p) => `players/${p}.webp`)] }), 4000));
+  navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: [...Object.keys(PHOTOS).map((p) => `photos/${p}.webp`), ...Object.keys(PLAYER_PHOTOS).map((p) => `players/${p}.webp`), ...Object.keys(MANAGERS).map((m) => `managers/${m}.webp`)] }), 4000));
 }
 
 // A sync link opened in the browser: fill it in, and let the person press Connect.

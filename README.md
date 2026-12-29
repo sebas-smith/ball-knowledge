@@ -17,6 +17,8 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `worldcups.js`: the World Cup winners timeline in Learn, with the ball photo credits. No tournament logos or posters
 - `finals.js`: score, scorers, date and stadium of each final, opened by pressing the winner
 - `champions.js`: the Premier League winners timeline in Learn, from 1992–93. Add a row when a season ends
+- `seasons.js`: each winning season: manager, top scorer and key players, opened by pressing the winner. Add one with each new champion
+- `managers.js` and `managers/`: the managers’ photos from Wikimedia Commons, with their credits
 - `players.js`: Legends in Learn: 60 players by position. Clubs and caps of those still playing go out of date, so check them again now and then
 - `badges.js`: club badges for the Legends pages and the Premier League winners, all our own drawings in each club's colours. Never trace a real badge, copy its layout or draw its emblem
 - `playermedia.js` and `players/`: each player's photo, with its credit, and highlights video on YouTube
