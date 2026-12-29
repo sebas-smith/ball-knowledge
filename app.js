@@ -1,6 +1,6 @@
 import { QUESTIONS } from "./questions.js";
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
-import { FINALS } from "./finals.js";
+import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { record, summary, dayKey } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,12 +43,14 @@ let place = 0, opened;
 function openFinal(button) {
   const year = +button.dataset.year, [, winner, flag] = WORLD_CUPS.find(([y]) => y === year);
   const [other, otherFlag, score, date, stadium, city, goals, otherGoals, { aet, pens, note } = {}] = FINALS[year];
+  const [video, length] = HIGHLIGHTS[year];
   const team = (name, file) => `<div class="team"><img src="flags/${file}.svg" alt=""><b>${name}</b></div>`;
   const scorers = (list) => `<ul>${list.map((g) => `<li>${g.replace(/ (?=\d)/, " <span>")}</span></li>`).join("")}</ul>`;
   $("ft").textContent = year === 1950 ? "1950 Deciding Match" : `${year} Final`;
   $("match").innerHTML = `<section class="card score">${team(winner, flag)}<div class="goals"><strong>${score.join("–")}</strong></div>${team(other, otherFlag)}
    ${pens || aet ? `<p>${pens ? `${winner} won ${pens.join("–")} on penalties` : "After extra time"}</p>` : ""}${goals.length + otherGoals.length ? scorers(goals) + scorers(otherGoals) : ""}</section>
    ${note ? `<p class="soft note">${note}</p>` : ""}
+   <a class="card watch" href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#cbfa4f"/><path d="M19 14.500v19l16-9.500z" fill="#07160f"/></svg><span><b>Watch Highlights</b><span class="soft">${length} on YouTube</span></span></a>
    <section class="card facts"><div class="row"><span class="soft">Date</span><b>${date}</b></div><div class="row"><span class="soft">Stadium</span><b>${stadium}</b></div><div class="row"><span class="soft">City</span><b>${city}</b></div></section>`;
   place = $("screen").scrollTop;
   opened = button;

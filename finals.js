@@ -25,3 +25,14 @@ export const FINALS = {
   1934: ["Czechoslovakia", "cz", [2, 1], "10 June 1934", "Stadio Nazionale PNF", "Rome", ["Raimundo Orsi 81′", "Angelo Schiavio 95′"], ["Antonín Puč 71′"], { aet: true }],
   1930: ["Argentina", "ar", [4, 2], "30 July 1930", "Estadio Centenario", "Montevideo", ["Pablo Dorado 12′", "Pedro Cea 57′", "Santos Iriarte 68′", "Héctor Castro 89′"], ["Carlos Peucelle 20′", "Guillermo Stábile 37′"]],
 };
+
+// FIFA's own highlights of each final on YouTube: video id and length. FIFA blocks its videos from playing inside other
+// websites (all checked on 29 December 2026), so the app links to them instead.
+export const HIGHLIGHTS = {
+  2026: ["6HaHNYjnghE", "1:58"], 2022: ["zhEWqfP6V_w", "2:08"], 2018: ["0rtw9uCevMg", "12:14"], 2014: ["Go75btfNyew", "10:00"],
+  2010: ["lo8_Ox0YkWI", "10:13"], 2006: ["cfRkHzhM4vE", "13:51"], 2002: ["rL9JCz7S8Jg", "12:29"], 1998: ["fE8AEnbvn9s", "10:22"],
+  1994: ["nHa7rvmBprI", "10:01"], 1990: ["EpEPMlkpUyQ", "25:45"], 1986: ["Fw1zBZC--AY", "11:18"], 1982: ["Tv4SDyOBB9E", "1:03"],
+  1978: ["g4v4GlEA2yQ", "10:01"], 1974: ["oIQaqzVKz0c", "10:00"], 1970: ["xZRdegSdrBI", "22:49"], 1966: ["FMDuHPvNtgg", "2:50"],
+  1962: ["FnV_ezpSMI0", "3:15"], 1958: ["JE2xPzeSiBc", "1:03"], 1954: ["7KQc2W8DNog", "1:03"], 1950: ["Pu1WanatiAM", "2:12"],
+  1938: ["dbJIqjny2Jk", "1:39"], 1934: ["EBwZv0eFrCM", "0:57"], 1930: ["3gELBavbzWQ", "2:41"],
+};
