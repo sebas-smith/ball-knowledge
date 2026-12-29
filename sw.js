@@ -1,7 +1,7 @@
 // Keeps the app on the device so it opens with no connection. Change VERSION whenever any file changes.
-const VERSION = "2026-12-29-23";
+const VERSION = "2026-12-29-24";
 const CACHE = "ball-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "legendsquiz.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "champions.js", "players.js", "badges.js", "playermedia.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "legendsquiz.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "champions.js", "laws.js", "players.js", "badges.js", "playermedia.js", "manifest.webmanifest",
   "fonts/saira-normal.woff2", "fonts/saira-italic.woff2", "fonts/saira-normal-ext.woff2", "fonts/saira-italic-ext.woff2",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/trophy.svg", "icons/shirt-10.svg", "icons/cards.svg", "icons/league-trophy.svg", "icons/tactics.svg",
   ...["ar", "br", "ca", "ci", "cl", "cm", "cz", "de", "es", "fr", "gb-eng", "gb-nir", "gh", "hr", "it", "jp", "kr", "lr", "mx", "ng", "nl", "pt", "qa", "ru", "se", "sn", "us", "uy", "za"].map((f) => `flags/${f}.svg`),
