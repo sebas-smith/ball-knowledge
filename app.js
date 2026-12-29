@@ -1,5 +1,5 @@
 import { QUESTIONS } from "./questions.js";
-import { WORLD_CUPS, badge } from "./worldcups.js";
+import { WORLD_CUPS } from "./worldcups.js";
 import { record, summary, dayKey } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,10 +30,7 @@ function show(id) {
 
 // Learn
 function drawWinners() {
-  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, real]) => `<li class="card cup">
-   <div class="logo${real ? "" : " real"}">${real ? badge(year) : `<img src="worldcup/${year}.webp" alt="Official ${year < 1954 ? "poster" : "logo"}, ${year} World Cup" loading="lazy" decoding="async">`}</div>
-   <div class="won"><h2>${year}</h2><img class="flag" src="flags/${flag}.svg" alt=""><b>${winner}</b>
-   ${real ? `<a href="https://en.wikipedia.org/wiki/File:${real}" target="_blank" rel="noopener" aria-label="See the real ${year} logo on Wikipedia">See the real logo</a>` : `<span class="soft">Official ${year < 1954 ? "poster" : "logo"}</span>`}</div></li>`).join("");
+  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag]) => `<li><h2>${year}</h2><img src="flags/${flag}.svg" alt=""><b>${winner}</b></li>`).join("");
 }
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
