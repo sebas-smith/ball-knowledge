@@ -1,4 +1,4 @@
-// Club badges for the Legends pages. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
+// Club badges for the Legends pages and the Premier League winners. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
 // pattern, and a three-letter code. Clubs own their real badges, so never trace one, copy its layout or draw its emblem.
 // Each club: code, outline (S shield, P pointed shield, C circle, O oval), rim, colour of the code, then the layers from back to front:
 //   #colour fills it · v/h stripes down or across: v,how many,colour · b band behind the code · t top part: t,colour,height
@@ -112,6 +112,7 @@ const CLUBS = {
   "Bologna": ["BOL", "O", W, W, "#a5182f", "v,4,#1a2f5f", "b,#1a2f5f"],
   "Southampton": ["SOU", "S", K, R, W, `v,5,${R}`, "b,#fff"],
   "Blackburn Rovers": ["BLB", "C", G, "#1650a8", "#1650a8", "d,#fff", "b,#fff", "r,#1650a8"],
+  "Leicester City": ["LEI", "C", G, W, "#0a48b0", "r,#fff", "y,1884,#fff"],
   "Sporting CP": ["SCP", "S", G, W, "#0b7a45", "h,7,#fff", "b,#0b7a45"],
   "Cruzeiro": ["CRU", "C", W, W, "#1440a0", "r,#fff"],
   "New York Red Bulls": ["NYR", "S", N, R, W, `f,${N},48`, `l,${Y},47`],

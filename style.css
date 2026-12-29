@@ -145,6 +145,15 @@ dialog .round{background:#1a3d32}
 .winner img{width:72px;aspect-ratio:4/3;border-radius:8px}
 .winner b{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:8px}
 button.winner{transition:transform .12s}button.winner:active{transform:scale(.97)}
+/* Premier League winners: the season, a dot on the line, then the club with its badge */
+#titles{list-style:none;margin:0 auto;padding:4px 0 0;max-width:760px}
+#titles li{position:relative;display:grid;grid-template-columns:112px 1fr;column-gap:36px;align-items:center;min-height:96px}
+#titles li::before{content:"";position:absolute;left:128.5px;top:0;bottom:0;width:3px;background:var(--line)}
+#titles li:first-child::before{top:50%}#titles li:last-child::before{bottom:50%}
+#titles li::after{content:"";position:absolute;left:122px;top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 6px var(--bg)}
+#titles h2{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.champion{display:flex;align-items:center;gap:14px;min-height:80px;padding:10px 14px;background:var(--play);border:2px solid var(--lime);border-radius:20px}
+.champion .badge{width:48px;height:54px}.champion b{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 /* The final */
 #match{display:grid;gap:14px;max-width:760px;margin:auto;padding-top:4px}
 .score{display:grid;grid-template-columns:1fr auto 1fr;gap:18px 4px;align-items:center;padding:22px 8px 20px;background:var(--play)}
@@ -203,6 +212,8 @@ summary::-webkit-details-marker{display:none}
 .when h2{font-size:48px}.hosts img{width:42px;border-radius:6px}.hosts button{padding:13px 3.500px}#tip{font-size:21px;padding:10px 18px}
 .ball{width:124px;height:124px;box-shadow:0 0 0 9px var(--bg)}
 .winner{border-radius:26px;padding:20px 12px 16px}.winner img{width:104px;border-radius:11px}.winner b{font-size:29px;margin-top:11px}
+#titles li{grid-template-columns:210px 1fr;column-gap:80px;min-height:132px}#titles li::before{left:248.5px}#titles li::after{left:239px;top:calc(50% - 11px);width:22px;height:22px;box-shadow:0 0 0 9px var(--bg)}
+#titles h2{font-size:42px}.champion{gap:24px;min-height:110px;padding:14px 28px;border-radius:26px}.champion .badge{width:69px;height:78px}.champion b{font-size:30px}
 details{font-size:16px;max-width:680px;margin-inline:auto}
 #squad{grid-template-columns:repeat(4,1fr);gap:16px}#squad h2{font-size:26px}.face b{font-size:20px}
 #profile{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.portrait{height:0;min-height:100%;aspect-ratio:auto}.film,.source{grid-column:1/-1}.part .badge{width:43px;height:48px}.facts .club{font-size:20px}.part{padding:20px 24px;height:100%}.film{height:auto}.part h2{font-size:24px}#profile{font-size:17px}

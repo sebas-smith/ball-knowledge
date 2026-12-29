@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100">
+<defs>
+<linearGradient id="s" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#d3dce4"/><stop offset="1" stop-color="#7d8b99"/></linearGradient>
+<linearGradient id="g" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="#ffe98a"/><stop offset=".4" stop-color="#f6c636"/><stop offset="1" stop-color="#b87a0c"/></linearGradient>
+<linearGradient id="p" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="#b06cf2"/><stop offset=".4" stop-color="#8238cc"/><stop offset="1" stop-color="#4c1787"/></linearGradient>
+</defs>
+<path fill="none" stroke="#8c9aa8" stroke-width="5.500" stroke-linecap="round" d="M14 37C1 33 1 53 17 56M46 37c13-4 13 16-3 19"/>
+<path fill="none" stroke="#e8eef3" stroke-width="2.200" stroke-linecap="round" d="M14 36.500C2 33 2 52 17 55.500M46 36.500c12-3.500 12 15.500-3 19"/>
+<path fill="url(#g)" d="M17.500 24L14 9.500l8.500 5.500L30 5l7.500 10L46 9.500 42.500 24z"/>
+<g fill="url(#g)"><circle cx="14" cy="8.500" r="2.600"/><circle cx="30" cy="4.500" r="2.900"/><circle cx="46" cy="8.500" r="2.600"/></g>
+<path fill="none" stroke="#9a6206" stroke-width="1.800" stroke-linecap="round" d="M20 20.500h20"/>
+<path fill="url(#s)" d="M15 24h30c1.500 0 2.500 1 2.500 2.500S46.500 29 45 29H15c-1.500 0-2.500-1-2.500-2.500S13.500 24 15 24z"/>
+<path fill="url(#s)" d="M13.500 30.500h33C47 46 44 58 34 63l1.500 9c.5 3 3 5 6.500 6H18c3.500-1 6-3 6.500-6l1.500-9C16 58 13 46 13.500 30.500z"/>
+<path fill="none" stroke="#6d7b89" stroke-width="2" stroke-linecap="round" d="M25.500 63.500h9M20 43c1 6 3 10 6 13M40 43c-1 6-3 10-6 13"/>
+<path fill="url(#p)" d="M16 79.500h28l2.500 13h-33z"/>
+<path fill="url(#s)" d="M12.500 92.500h35l1 6h-37z"/>
+</svg>
