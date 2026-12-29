@@ -69,9 +69,10 @@ button.card:active,.go:active{transform:scale(.98)}
 #legend span{position:absolute;inset:auto 10px 10px;min-height:44px;border-radius:14px;background:var(--lime);color:#07160f;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;gap:2px;opacity:0;transition:opacity .3s .2s}
 #legend.open span{opacity:1}#legend svg{stroke-width:2.8}
 .haslegend #q{margin-top:0;font-size:26px}
-/* The picture above a Premier League question: a badge or the trophy, then the season's photo, which opens the season */
+/* The picture above a Premier League question: the season's photo, blurred if it gives the answer away, which opens the season once answered */
 #plate{position:relative;align-self:center;height:min(27cqh,66cqw);aspect-ratio:4/3;margin:0 0 -12px;border-radius:26px;overflow:hidden;background:var(--play);flex:none;display:grid;grid-template:100%/100%;place-items:center;transition:transform .12s}.nb{white-space:nowrap}
-#plate.open:active{transform:scale(.98)}#plate>img{display:block;width:100%;height:100%;object-fit:cover}#plate>.cup{width:auto;height:78%}#plate>.badge{width:auto;height:72%}
+#plate.open:active{transform:scale(.98)}#plate>img{display:block;width:100%;height:100%;object-fit:cover}
+#plate>img{transition:filter .5s,transform .5s}#plate.blur>img,#plate.grey>img{--b:blur(max(2.6cqh,3cqw));filter:var(--b);transform:scale(1.2)}#plate.grey>img{filter:var(--b) grayscale(1)}
 .corner{position:absolute;top:9px;left:10px}.corner .badge{width:44px;height:50px;filter:drop-shadow(0 2px 6px #000a)}
 .see{position:absolute;inset:auto 9px 9px auto;min-height:44px;padding:0 10px 0 16px;border-radius:14px;background:var(--lime);color:#07160f;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;gap:2px}.see svg{stroke-width:2.8}
 .hasplate #q{margin-top:0;font-size:24px}

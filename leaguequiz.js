@@ -1,7 +1,7 @@
 // The Premier League Winners quiz: who won each season, how many titles each club has, and who managed them. The facts come from
 // champions.js and seasons.js, so a new season there brings its own questions. bank.js adds them to the quizzes and to Unlimited Play.
-// plate is the picture above the question: a club's badge, the trophy when a badge would give the answer away, or a season's photo.
-// Once answered it shows the photo of plate.season, and opens that season's screen.
+// plate is the season's photo above the question. Where it would give the answer away it is blurred until answered: "grey" also takes
+// out the colours, for questions about which club it was. Once answered, pressing it opens that season's screen.
 import { CHAMPIONS } from "./champions.js";
 import { SEASONS } from "./seasons.js";
 import { MANAGERS } from "./managers.js";
@@ -11,6 +11,8 @@ export const seasonName = (year) => `${year}–${String(year + 1).slice(2)}`;
 const YEARS = CHAMPIONS.map(([y]) => y).sort((a, b) => a - b), WINNER = Object.fromEntries(CHAMPIONS);
 const CLUBS = [...new Set(CHAMPIONS.map(([, c]) => c))], won = (club) => YEARS.filter((y) => WINNER[y] === club);
 const boss = (year) => SEASONS[year][0], bossesOf = (club) => [...new Set(won(club).map(boss))];
+// Photos that show the manager, and those with the year to be read in them
+const SHOWS_BOSS = [2009, 2013], SHOWS_YEAR = [1998, 2009, 2013, 2014, 2015, 2019, 2025];
 const slug = (club) => club.toLowerCase().replaceAll(" ", "-");
 
 // What else counts when typed, besides the full name and small slips. For managers the surname counts too.
@@ -34,31 +36,31 @@ export function leagueQuestions({ four, typed, words, any, shuffle }) {
   const trueFalse = (right, yes, no) => ({ lead: "True or false?", text: right ? yes : no, answer: right ? "True" : "False", options: [{ label: "True", right }, { label: "False", right: !right }] });
 
   const make = {
-    won: (y) => ({ text: `Who won the Premier League in ${seasonName(y)}?`, answer: WINNER[y], crest: WINNER[y], plate: { season: y },
+    won: (y) => ({ text: `Who won the Premier League in ${seasonName(y)}?`, answer: WINNER[y], crest: WINNER[y], plate: { season: y, hide: "grey" },
       ...(typed() ? { accept: [WINNER[y], ...(ALSO[WINNER[y]] || [])], hint: "Type a club" } : { options: four(club(WINNER[y]), CLUBS.filter((c) => c !== WINNER[y]).map(club)) }) }),
     boss(y) {
       const id = boss(y), name = MANAGERS[id][0];
-      return { text: `Who managed ${WINNER[y]} when they won the league in ${seasonName(y)}?`, answer: name, face: id, crest: WINNER[y], plate: { club: WINNER[y], season: y },
+      return { text: `Who managed ${WINNER[y]} when they won the league in ${seasonName(y)}?`, answer: name, face: id, crest: WINNER[y], plate: { season: y, hide: SHOWS_BOSS.includes(y) && "blur" },
         ...(typed() ? { accept: [name, name.split(" ").at(-1), ...(ALSO[id] || [])], hint: "Type a manager" } : { options: shuffle([{ ...manager(id), right: true }, ...wrongBosses(y).slice(0, 3).map(manager)]) }) };
     },
     truth(y) { // seasons take turns between a statement about the winner and one about the manager
       const right = Math.random() < .5, c = WINNER[y], s = seasonName(y);
       if (y % 2) {
         const wrong = MANAGERS[wrongBosses(y)[0]][0], name = MANAGERS[boss(y)][0];
-        return { ...trueFalse(right, `${name} managed ${c} when they won the league in ${s}.`, `${wrong} managed ${c} when they won the league in ${s}.`), more: right ? "" : `The manager was ${name}`, crest: c, plate: { club: c, season: y } };
+        return { ...trueFalse(right, `${name} managed ${c} when they won the league in ${s}.`, `${wrong} managed ${c} when they won the league in ${s}.`), more: right ? "" : `The manager was ${name}`, crest: c, plate: { season: y, hide: SHOWS_BOSS.includes(y) && "blur" } };
       }
       const wrong = any([...new Set(YEARS.filter((x) => Math.abs(x - y) < 6 && WINNER[x] !== c).map((x) => WINNER[x]))]);
-      return { ...trueFalse(right, `${c} won the Premier League in ${s}.`, `${wrong} won the Premier League in ${s}.`), more: right ? "" : `The winners were ${c}`, crest: c, plate: { club: right ? c : wrong, season: y } };
+      return { ...trueFalse(right, `${c} won the Premier League in ${s}.`, `${wrong} won the Premier League in ${s}.`), more: right ? "" : `The winners were ${c}`, crest: c, plate: { season: y, hide: "grey" } };
     },
-    photo: (y) => ({ text: `In which season did ${WINNER[y]} win this title?`, answer: seasonName(y), crest: WINNER[y], plate: { photo: true, season: y }, options: seasons(y, [y]) }),
+    photo: (y) => ({ text: `In which season did ${WINNER[y]} win this title?`, answer: seasonName(y), crest: WINNER[y], plate: { season: y }, options: seasons(y, [y]) }),
     titles(c) {
       const n = won(c).length, near = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((d) => [n - d, n + d]).filter((x) => x > 0).slice(0, 5);
-      return { text: `How many Premier League titles have ${c} won?`, answer: String(n), crest: c, plate: { club: c }, more: `${n === 1 ? "Won" : "Seasons won:"} ${n === 1 ? "in " : ""}${words(won(c).map(seasonName))}`,
+      return { text: `How many Premier League titles have ${c} won?`, answer: String(n), crest: c, plate: { season: any(won(c)) }, more: `${n === 1 ? "Won" : "Seasons won:"} ${n === 1 ? "in " : ""}${words(won(c).map(seasonName))}`,
         ...(typed() ? { accept: [String(n)], year: true, hint: "Type a number" } : { options: four({ label: String(n) }, near.map((x) => ({ label: String(x) }))) }) };
     },
     when(c) {
       const y = any(won(c));
-      return { text: `In which of these seasons did ${c} win the Premier League?`, answer: seasonName(y), crest: c, plate: { club: c, season: y }, more: others(c, y), options: seasons(y, won(c)) };
+      return { text: `In which of these seasons did ${c} win the Premier League?`, answer: seasonName(y), crest: c, plate: { season: y, hide: SHOWS_YEAR.includes(y) && "blur" }, more: others(c, y), options: seasons(y, won(c)) };
     },
     match(kind, list) {
       if (kind === "titles") return { text: "Match each club to its number of Premier League titles", crests: true, pairs: list.map((c) => [club(c), { label: String(won(c).length) }]) };

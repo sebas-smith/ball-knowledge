@@ -40,7 +40,7 @@ function prepare() {
   upcoming = { item: next, q: next.make() };
   for (const p of [upcoming.q.before, upcoming.q.after]) if (p) new Image().src = `photos/${p}.webp`;
   if (upcoming.q.player) new Image().src = `players/${upcoming.q.player}.webp`;
-  if (upcoming.q.plate?.season) new Image().src = `photos/league-${upcoming.q.plate.season}.webp`;
+  if (upcoming.q.plate) new Image().src = `photos/league-${upcoming.q.plate.season}.webp`;
 }
 
 function photo(img, id) {
@@ -64,16 +64,16 @@ function legend(id) {
   void img.offsetWidth; img.style.transition = "";
 }
 
-// The picture above a Premier League question: a badge, the trophy or a title-winning photo. After the answer it shows the season's photo and opens the season.
+// The season's photo above a Premier League question, blurred if it would give the answer away. After the answer it opens the season.
 function plate(p, open) {
-  const box = $("plate"), id = p?.season && `league-${p.season}`;
+  const box = $("plate"), id = p && `league-${p.season}`;
   box.hidden = !p;
   if (!p) return box.replaceChildren();
-  box.className = open ? "open" : ""; box.disabled = !open;
-  box.setAttribute("aria-label", open ? `See ${q.crest} in ${seasonName(p.season)}` : p.photo ? "A title-winning photo" : p.club ? `${p.club} badge` : "Premier League trophy");
+  box.className = open ? "open" : p.hide || ""; box.disabled = !open;
+  box.setAttribute("aria-label", open ? `See ${q.crest} in ${seasonName(p.season)}` : p.hide ? "A photo, blurred until you answer" : `A photo of ${q.crest}`);
   box.onclick = () => onSeason(p.season, box);
-  box.innerHTML = open || p.photo ? `<img src="photos/${id}.webp" alt="" draggable="false" style="object-position:${LEAGUE_PHOTOS[id][4]}">${open ? `<span class="corner">${badge(q.crest)}</span><span class="see">See ${seasonName(p.season)}${ARROW}</span>` : ""}`
-    : p.club ? badge(p.club) : `<img class="cup" src="icons/league-trophy.svg" alt="" draggable="false">`;
+  if (open) box.insertAdjacentHTML("beforeend", `<span class="corner">${badge(q.crest)}</span><span class="see">See ${seasonName(p.season)}${ARROW}</span>`);
+  else box.innerHTML = `<img src="photos/${id}.webp" alt="" draggable="false" style="object-position:${LEAGUE_PHOTOS[id][4]}">`;
 }
 
 function ask() {
@@ -165,7 +165,7 @@ function finish(right, slips) {
   for (const b of $("as").querySelectorAll("[data-ball]")) b.src = `balls/${b.dataset.ball}.webp`;
   const profile = q.player && item === item.set.at(-1);
   if (profile) { const box = $("legend"); box.disabled = false; box.className = "open"; box.setAttribute("aria-label", "See the player’s profile"); }
-  if (q.plate?.season) plate(q.plate, true);
+  if (q.plate) plate(q.plate, true);
   // Matched seasons open too
   for (const b of $("as").querySelectorAll("[data-pair]")) { const { season } = q.pairs[b.dataset.pair][0]; if (season) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => onSeason(season, b); } }
   if (!quiz) $("run").textContent = `${answered} answered this session`;
@@ -173,7 +173,7 @@ function finish(right, slips) {
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
   const balls = q.ball ? [q.ball] : [...$("as").querySelectorAll("[data-ball]")].map((b) => +b.dataset.ball);
   const ballCredit = balls.map((y) => { const c = WORLD_CUPS.find(([x]) => x === y); return credit(balls.length > 1 ? c[4] : "Ball photo", c[5], c[6], c[7]); }).join("; ");
-  const p = PHOTOS[q.after] || (q.plate?.season && LEAGUE_PHOTOS[`league-${q.plate.season}`]), [by, cc, file] = PLAYER_PHOTOS[q.player] || [];
+  const p = PHOTOS[q.after] || (q.plate && LEAGUE_PHOTOS[`league-${q.plate.season}`]), [by, cc, file] = PLAYER_PHOTOS[q.player] || [];
   $("told").className = right ? "good" : "bad";
   $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : q.accept && q.face ? `<img class="mface" src="managers/${q.face}.webp" alt="">` : ""}<b>${verdict}</b></p>${q.more ? `<p>${whole(q.more)}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}${file ? `<p class="caption">${credit("Photo", by, cc, file)}, cropped.</p>` : ""}`;
   const last = quiz && answered === quiz.round;
