@@ -34,7 +34,8 @@ button.card:active,.go:active{transform:scale(.98)}
 #play svg.p{grid-area:p;width:100%;height:100%;min-height:0;position:relative}
 .pit{position:relative;grid-area:p}.pit svg{position:absolute;inset:0;width:100%;height:100%}
 .go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;width:100%;border-radius:20px;background:var(--lime);color:#07160f;font-size:25px;font-weight:800;transition:transform .12s}
-#start{grid-area:b;font-style:italic}
+.gorow{grid-area:b;display:flex;gap:10px}#start{font-style:italic;flex:1}
+#filter{width:58px;flex:none;border-radius:20px;background:#12543c;color:var(--lime);display:grid;place-items:center;transition:transform .12s}#filter:active{transform:scale(.95)}
 .half{padding:16px 18px;display:flex;flex-direction:column}
 .half svg{color:var(--lime);margin-bottom:auto}
 .half b{display:block;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -178,7 +179,7 @@ summary::-webkit-details-marker{display:none}
 @container (min-width:700px){
 #home{padding:28px 36px 32px;gap:18px;max-width:1280px;margin:auto}
 #logo{width:68px;height:68px}#name{font-size:40px}header{font-size:19px}.round{width:56px;height:56px}
-#play{padding:34px 32px 32px;gap:26px}#play h1{font-size:62px}#play p{font-size:21px}.go{min-height:76px;font-size:30px}
+#play{padding:34px 32px 32px;gap:26px}#play h1{font-size:62px}#play p{font-size:21px}.go{min-height:76px;font-size:30px}.gorow{gap:14px}#filter{width:76px}
 .half{padding:26px 28px}.half b{font-size:34px}.half span,#daily span{font-size:18px}.half svg{transform:scale(1.25);transform-origin:0 0}
 #daily{padding:18px;gap:22px}#daily b{font-size:28px}#thumb{width:34%}
 #streak{padding:22px 28px}#days{font-size:46px}#streak p{font-size:17px}#week{max-width:480px}#week li{font-size:16px}#week span{width:38px;height:38px}
