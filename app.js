@@ -1,4 +1,5 @@
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
+import { CHAMPIONS } from "./champions.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
@@ -42,6 +43,10 @@ function drawWinners() {
    <button class="ball" data-name="${ball}" aria-label="Match ball: ${ball}"><img src="balls/${year}.webp" alt="" draggable="false"></button>
    <button class="winner" data-year="${year}" aria-label="Winner: ${winner}. See the final"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></button></li>`).join("");
   $("credits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
+}
+
+function drawChampions() {
+  $("titles").innerHTML = CHAMPIONS.map(([year, club]) => `<li><h2>${year}–${String(year + 1).slice(2)}</h2><div class="champion">${badge(club)}<b>${club}</b></div></li>`).join("");
 }
 
 // The final, opened from the winner on the timeline
@@ -197,7 +202,9 @@ $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
-// #lawsopen, #leagueopen and #formationsopen do nothing yet: Seb wants the buttons there first.
+// #lawsopen and #formationsopen do nothing yet: Seb wants the buttons there first.
+$("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
+$("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };
 setOnPlayer((id, button) => openPlayer(id, button, "game"));
