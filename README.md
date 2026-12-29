@@ -6,7 +6,8 @@ GitHub Pages that installs to the home screen. No build step.
 Started again from scratch on 29 December 2026. Nothing is carried over from the first app.
 
 - `index.html`, `style.css`, `app.js`: the home screen, a simple question screen and the panels
-- `progress.js`: answers per day and the streak, kept on the device
+- `progress.js`: answers per day and the streak, kept on the device, and how two devices are joined
+- `sync.js`: the sync link in settings, which joins devices through a Firebase Realtime Database. The database rules are in `database.rules.json`
 - `bank.js`: every question in one list, the quiz categories, and how typed answers are checked. Quiz and Unlimited Play share it, and answers are kept by question id, so never change an id
 - `game.js`: the question screen for both: options, typed answers, matching, and the score after a round of ten
 - `questions.js`: general questions for Unlimited Play
@@ -19,6 +20,6 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
 - `sw.js`: offline copy. Change `VERSION` in it with every release, or devices keep the old files
 
-Not built yet: more Learn topics and quiz categories, syncing between devices, and daily highlights videos.
+Not built yet: more Learn topics, more quiz categories, and daily highlights videos.
 
 Font: Saira, SIL Open Font License (`fonts/LICENSE`). It is used for everything, headings included: new screens inherit it from `body`, with headings at weight 800.

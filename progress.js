@@ -37,3 +37,36 @@ export function summary(now = new Date()) {
   const week = [0, 1, 2, 3, 4, 5, 6].map((j) => days.has(dayKey(shift(now, j - today))));
   return { answered, correct, streak, week, today };
 }
+
+// Syncing (see sync.js). Counts are per device and day and only ever go up, and the later answer to a question wins, so joining
+// two devices in any order gives the same result.
+// A question's id can be too long for the database's rules, so its key there is a short number made from the id, and the id is kept in d.
+function short(id) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of id) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const count = (n) => Number.isInteger(n) && n >= 0 && n < 1e6;
+export function exportCards() {
+  const s = load(), out = {};
+  for (const [id, [right, t]] of Object.entries(s.q || {})) out[`q_${short(id)}`] = { t, s: right, d: id };
+  for (const [who, days] of Object.entries(s.by)) for (const [day, [n, ok]] of Object.entries(days)) out[`n_${who}_${day}`] = { t: 0, s: n, d: ok };
+  return out;
+}
+export function mergeCards(cards) {
+  const s = load();
+  s.q ||= {};
+  for (const [k, c] of Object.entries(cards)) {
+    let m;
+    if (!c) continue;
+    if (k.startsWith("q_")) {
+      if (typeof c.d === "string" && k === `q_${short(c.d)}` && Number.isFinite(c.t) && !(s.q[c.d]?.[1] >= c.t)) s.q[c.d] = [c.s ? 1 : 0, c.t];
+    } else if ((m = /^n_([a-z0-9]+)_(\d{4}-\d\d-\d\d)$/.exec(k)) && count(c.s) && count(c.d)) {
+      const days = s.by[m[1]] ||= {}, [n, ok] = days[m[2]] || [0, 0];
+      days[m[2]] = [Math.max(n, c.s), Math.max(ok, c.d)];
+    }
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}

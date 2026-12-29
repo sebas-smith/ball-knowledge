@@ -1,0 +1,9 @@
+{"rules":{"v1":{"$code":{
+  ".read": "$code.length === 32",
+  ".write": "$code.length === 32",
+  "cards": {"$id": {".validate": "$id.matches(/^[a-z0-9_-]+$/) && $id.length <= 60 && newData.hasChildren(['t','s','d'])"}},
+  "days": {"$day": {".validate": "$day.matches(/^[0-9-]+$/) && $day.length === 10 && newData.hasChildren(['t','n'])"}},
+  "meta": {".validate": "newData.hasChildren(['t'])"},
+  "backups": {"$n": {".validate": "$n.matches(/^[0-6]$/) && newData.hasChildren(['t','data']) && newData.child('data').isString() && newData.child('data').val().length < 1000000"}},
+  "$other": {".validate": false}
+}}}}
