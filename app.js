@@ -1,5 +1,6 @@
 import { QUESTIONS } from "./questions.js";
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
+import { FINALS } from "./finals.js";
 import { record, summary, dayKey } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -33,8 +34,25 @@ function drawWinners() {
   $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, hosts, ball]) => `<li>
    <div class="when"><h2>${year}</h2><div class="hosts">${hosts.split(" ").map((h) => `<button data-name="${year === 1974 ? "West Germany" : HOSTS[h]}" aria-label="Host: ${year === 1974 ? "West Germany" : HOSTS[h]}"><img src="flags/${h}.svg" alt="" draggable="false"></button>`).join("")}</div></div>
    <img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}">
-   <div class="winner" role="group" aria-label="Winner: ${winner}"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
+   <button class="winner" data-year="${year}" aria-label="Winner: ${winner}. See the ${year === 1950 ? "deciding match" : "final"}"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></button></li>`).join("");
   $("credits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
+}
+
+// The final, opened from the winner on the timeline
+let place = 0, opened;
+function openFinal(button) {
+  const year = +button.dataset.year, [, winner, flag] = WORLD_CUPS.find(([y]) => y === year);
+  const [other, otherFlag, score, date, stadium, city, goals, otherGoals, { aet, pens, note } = {}] = FINALS[year];
+  const team = (name, file) => `<div class="team"><img src="flags/${file}.svg" alt=""><b>${name}</b></div>`;
+  const scorers = (list) => `<ul>${list.map((g) => `<li>${g.replace(/ (?=\d)/, " <span>")}</span></li>`).join("")}</ul>`;
+  $("ft").textContent = year === 1950 ? "1950 Deciding Match" : `${year} Final`;
+  $("match").innerHTML = `<section class="card score">${team(winner, flag)}<div class="goals"><strong>${score.join("–")}</strong></div>${team(other, otherFlag)}
+   ${pens || aet ? `<p>${pens ? `${winner} won ${pens.join("–")} on penalties` : "After extra time"}</p>` : ""}${goals.length + otherGoals.length ? scorers(goals) + scorers(otherGoals) : ""}</section>
+   ${note ? `<p class="soft note">${note}</p>` : ""}
+   <section class="card facts"><div class="row"><span class="soft">Date</span><b>${date}</b></div><div class="row"><span class="soft">Stadium</span><b>${stadium}</b></div><div class="row"><span class="soft">City</span><b>${city}</b></div></section>`;
+  place = $("screen").scrollTop;
+  opened = button;
+  openLearn("final", "ft");
 }
 
 // Press and hold a host flag to see the country's name. Scrolling or letting go puts it away.
@@ -122,6 +140,8 @@ $("daily").onclick = () => openPanel("hl", $("daily"));
 $("learn").onclick = () => openLearn("topics", "tt");
 $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
+$("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
+$("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("quiz").onclick = () => { $("st").textContent = "Quiz"; openPanel("soon", $("quiz")); };
 for (const b of document.querySelectorAll("[data-x]")) b.onclick = closePanel;
