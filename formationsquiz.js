@@ -1,5 +1,5 @@
 // The Formations quiz: strengths and weaknesses, what a position does, naming a diagram, how a shape changes, who used it, and matching. bank.js adds it to
-// the quizzes and to Unlimited Play. The facts are those in formations.js, so check both when one changes.
+// Unlimited Play. The facts are those in formations.js, so check both when one changes.
 // Every question has a diagram above it, from formations.js. Where it would give the answer away the pitch is empty until answered.
 // Once answered, pressing the diagram opens that formation's page, and back returns to the question.
 // Wrong answers must make you think: real football ideas, about as long as the right one, and wrong for a reason you can work out.

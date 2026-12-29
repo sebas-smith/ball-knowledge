@@ -8,8 +8,8 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `index.html`, `style.css`, `app.js`: the home screen, a simple question screen and the panels
 - `progress.js`: answers per day and the streak, kept on the device, and how two devices are joined
 - `sync.js`: the sync link in settings, which joins devices through a Firebase Realtime Database. The database rules are in `database.rules.json`
-- `bank.js`: every question in one list, the quiz categories, and how typed answers are checked. Quiz and Unlimited Play share it, and answers are kept by question id, so never change an id
-- `game.js`: the question screen for both: options, typed answers, matching, and the score after a round
+- `bank.js`: every question by topic, how the next one is picked, and how typed answers are checked. The filter beside Play chooses the topics (`app.js`). Answers are kept by question id, so never change an id
+- `game.js`: the question screen: options, typed answers and matching
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page
 - `lawsquiz.js`: the Laws quiz: multiple choice, true or false (one of two statements, by chance) and matching. Check it with `laws.js` when the laws change each July
 - `leaguequiz.js`: the Premier League Winners quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. The season’s photo shows with the question, blurred where it gives the answer away, and once answered it opens that season, and back returns to the question
@@ -35,6 +35,6 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
 - `sw.js`: offline copy. Change `VERSION` in it with every release, or devices keep the old files
 
-Not built yet: more Learn topics and more quiz categories.
+Not built yet: more topics.
 
 Font: Saira, SIL Open Font License (`fonts/LICENSE`). It is used for everything, headings included: new screens inherit it from `body`, with headings at weight 800.
