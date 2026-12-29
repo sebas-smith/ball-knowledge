@@ -11,7 +11,7 @@ import { LEAGUE_PHOTOS } from "./leaguephotos.js";
 import { seasonName } from "./leaguequiz.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
-import { FORMATIONS, FLAGS, ROLES, pitch } from "./formations.js";
+import { FORMATIONS, FLAGS, pitch } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
@@ -119,15 +119,14 @@ const whole = (html) => html.replace(/>[^<]+/g, (text) => text.replace(/\b\d(?:[
 function openFormation(button) {
   const f = Object.values(FORMATIONS).flat().find((x) => x.id === button.dataset.formation);
   const points = (title, kind, list) => `<section class="card part ${kind}"><h2>${title}</h2><ul class="points">${list.map(([point, why]) => `<li><b>${point}</b>${why ? `<span>${why}</span>` : ""}</li>`).join("")}</ul></section>`;
-  const roles = [...new Set(f.spots.split(",").map((s) => s.split(" ")[0]))];
   $("fmt").textContent = f.name;
   $("tactics").innerHTML = whole(`<section class="card board">${pitch(f, true)}</section>
-   <div class="notes"><section class="card part"><h2>${f.known}</h2><p>${f.about}</p><ul class="roles">${roles.map((r) => `<li><b>${r}</b> ${ROLES[r]}</li>`).join("")}</ul></section>
+   <div class="notes"><section class="card part"><h2>${f.known}</h2><p>${f.about}</p></section>
    <section class="card part"><h2><i class="dot"></i>Key Role</h2><p><b>${f.star[0]}.</b> ${f.star[1]}</p></section></div>
    ${points("Strengths", "good", f.good)}${points("Weaknesses", "bad", f.bad)}
    <section class="card part users"><h2>Who Used It</h2><ul>${f.used.map(([team, who, what]) => `<li>${FLAGS[team] ? `<img src="flags/${FLAGS[team]}.svg" alt="">` : badge(team)}<div><b>${team}</b><span class="soft">${who}</span><p>${what}</p></div></li>`).join("")}</ul></section>
    <section class="card part"><h2>What to Know</h2><ul class="know">${f.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
-   <p class="source">Teams change shape during a game, so this is the one each is best known for. Checked on 29 December 2026.</p>`);
+   <p class="source">Teams change shape during a game, so this is the one each is best known for. The numbers are the usual ones for each position, but teams differ. Checked on 29 December 2026.</p>`);
   place = $("screen").scrollTop;
   opened = button;
   openLearn("formation", "fmt");
