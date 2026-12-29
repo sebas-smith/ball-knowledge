@@ -10,6 +10,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `sync.js`: the sync link in settings, which joins devices through a Firebase Realtime Database. The database rules are in `database.rules.json`
 - `bank.js`: every question by topic, how the next one is picked, and how typed answers are checked. The filter beside Play chooses the topics (`app.js`). Answers are kept by question id, so never change an id
 - `game.js`: the question screen: options, typed answers and matching
+- `haptics.js`: the tick for a right answer and the haptic for a wrong one, and what iPhone allows. A new kind of answer button needs `TAP` inside it and `feel` when pressed
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page
 - `lawsquiz.js`: the Laws quiz: multiple choice, true or false (one of two statements, by chance) and matching. Check it with `laws.js` when the laws change each July
 - `leaguequiz.js`: the Premier League Winners quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. The season’s photo shows with the question, blurred where it gives the answer away, and once answered it opens that season, and back returns to the question

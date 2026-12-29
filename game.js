@@ -9,6 +9,7 @@ import { LEAGUE_PHOTOS } from "./leaguephotos.js";
 import { seasonName } from "./leaguequiz.js";
 import { FORMATIONS, pitch, move } from "./formations.js";
 import { record } from "./progress.js";
+import { TAP, feel, quiet } from "./haptics.js";
 
 const $ = (id) => document.getElementById(id);
 export const TICK = '<svg class="i" style="stroke-width:3.2" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
@@ -118,8 +119,9 @@ function ask() {
 function askOptions() {
   $("as").replaceChildren(...q.options.map((o) => {
     const b = document.createElement("button");
-    b.className = "a"; b.innerHTML = inside(o);
-    b.onclick = () => {
+    b.className = "a"; b.innerHTML = inside(o) + TAP;
+    b.onclick = (e) => {
+      feel(e, !!o.right);
       [...$("as").children].forEach((x, i) => {
         x.disabled = true;
         if (q.options[i].right) { x.classList.add("yes"); x.insertAdjacentHTML("beforeend", TICK); }
@@ -133,14 +135,21 @@ function askOptions() {
 
 function askTyped() {
   $("as").innerHTML = `<form><input id="typed" aria-label="${q.hint}" placeholder="${q.hint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${q.year ? 'inputmode="numeric" maxlength="4"' : 'autocapitalize="words" maxlength="60"'}>
-   <button class="go" id="check">Check</button><button type="button" class="plain" id="giveup">Show the answer</button></form>`;
+   <button type="button" class="go" id="check">Check${TAP}</button><button type="button" class="plain" id="giveup">Show the answer</button></form>`;
   const box = $("typed"), done = (right) => {
     box.blur(); box.disabled = true; box.classList.add(right ? "yes" : "no");
-    $("check").remove(); $("giveup").remove();
+    $("check").hidden = $("giveup").hidden = true; // hidden, not removed, so that the press can still tick
     finish(right);
   };
-  $("as").firstChild.onsubmit = (e) => { e.preventDefault(); if (box.value.trim()) done(accepted(box.value, q)); else box.focus(); };
-  $("giveup").onclick = () => { box.hidden = true; done(false); };
+  const check = (e) => {
+    if (box.disabled) return;
+    if (!box.value.trim()) { quiet(e); return box.focus(); }
+    const right = accepted(box.value, q);
+    feel(e, right); done(right);
+  };
+  $("check").onclick = check;
+  $("as").firstChild.onsubmit = (e) => { e.preventDefault(); check(e); }; // the keyboard's Done key
+  $("giveup").onclick = (e) => { feel(e, false); box.hidden = true; done(false); };
 }
 
 // Matching: press one on each side. A pair moves to the top together once it is right.
@@ -150,18 +159,19 @@ function askPairs() {
     const col = document.createElement("div");
     col.append(...shuffle(q.pairs.map((p, i) => i)).map((i, at) => {
       const b = document.createElement("button");
-      b.className = "a"; b.innerHTML = inside(q.pairs[i][side]); b.dataset.pair = i; b.style.order = 10 + at;
+      b.className = "a"; b.innerHTML = inside(q.pairs[i][side]) + TAP; b.dataset.pair = i; b.style.order = 10 + at;
       b.setAttribute("aria-pressed", "false");
-      b.onclick = () => press(b, side);
+      b.onclick = (e) => press(b, side, e);
       return b;
     }));
     return col;
   });
   const set = (side, b) => { chosen[side]?.setAttribute("aria-pressed", "false"); chosen[side] = b; b?.setAttribute("aria-pressed", "true"); };
-  function press(b, side) {
+  function press(b, side, e) {
     set(side, chosen[side] === b ? null : b);
     const [l, r] = chosen;
-    if (!l || !r) return;
+    if (!l || !r) return quiet(e);
+    feel(e, l.dataset.pair === r.dataset.pair);
     set(0, null); set(1, null);
     if (l.dataset.pair === r.dataset.pair) {
       for (const x of [l, r]) { x.disabled = true; x.classList.add("yes"); x.style.order = found; }
@@ -187,7 +197,7 @@ function finish(right, slips) {
   if (q.plate) plate(q.plate, true);
   if (q.board) board(q.board, true);
   // Matched seasons and formations open too
-  for (const b of $("as").querySelectorAll("[data-pair]")) { const { season, formation: shape } = q.pairs[b.dataset.pair][0]; if (shape) b.dataset.formation = shape; if (season || shape) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => shape ? onFormation(b) : onSeason(season, b); } }
+  for (const b of $("as").querySelectorAll("[data-pair]")) { const { season, formation: shape } = q.pairs[b.dataset.pair][0]; if (shape) b.dataset.formation = shape; if (season || shape) { b.disabled = false; b.removeAttribute("aria-pressed"); setTimeout(() => b.querySelector(".tap")?.remove()); b.onclick = () => shape ? onFormation(b) : onSeason(season, b); } }
   $("run").textContent = `${answered} answered this session`;
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : q.board && !q.names ? "Not quite" // the right one is a whole sentence, already marked above
