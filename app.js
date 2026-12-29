@@ -116,17 +116,31 @@ function drawFormations() {
 }
 // Keeps "4-3-3" and "5–1" from splitting over two lines.
 const whole = (html) => html.replace(/>[^<]+/g, (text) => text.replace(/\b\d(?:[-–]\d)+\b/g, `<span class="nb">$&</span>`));
+// The diagram's three shapes. Pressing one slides the players there and changes the words beside it.
+const TABS = { start: "Starting", attack: "Attacking", defend: "Defending" };
+const phase = (f, k) => {
+  if (k === "start") return `<h2>${f.known}</h2><p>${f.about}</p>`;
+  const [name, what] = f[k];
+  return `<h2>${TABS[k]}: ${name || `Still a ${f.name}`}</h2><p>${what}</p>`;
+};
+function changeShape(button) {
+  const f = Object.values(FORMATIONS).flat().find((x) => x.id === opened.dataset.formation), k = button.dataset.shape;
+  const spots = k === "start" ? f.spots.split(",").map((s) => s.split(" ").slice(1)) : f[k][2].split(",").map((s) => s.split(" "));
+  for (const b of $("tactics").querySelectorAll("[data-shape]")) b.setAttribute("aria-pressed", b === button);
+  $("tactics").querySelectorAll(".man").forEach((m, i) => { m.style.transform = `translate(${spots[i][0]}px,${spots[i][1]}px)`; });
+  $("phase").innerHTML = whole(phase(f, k));
+}
 function openFormation(button) {
   const f = Object.values(FORMATIONS).flat().find((x) => x.id === button.dataset.formation);
   const points = (title, kind, list) => `<section class="card part ${kind}"><h2>${title}</h2><ul class="points">${list.map(([point, why]) => `<li><b>${point}</b>${why ? `<span>${why}</span>` : ""}</li>`).join("")}</ul></section>`;
   $("fmt").textContent = f.name;
-  $("tactics").innerHTML = whole(`<section class="card board">${pitch(f, true)}</section>
-   <div class="notes"><section class="card part"><h2>${f.known}</h2><p>${f.about}</p></section>
+  $("tactics").innerHTML = whole(`<section class="card board"><div class="tabs">${Object.keys(TABS).map((k, i) => `<button data-shape="${k}" aria-pressed="${!i}">${TABS[k]}</button>`).join("")}</div>${pitch(f, true)}</section>
+   <div class="notes"><section class="card part" id="phase" role="status">${phase(f, "start")}</section>
    <section class="card part"><h2><i class="dot"></i>Key Role</h2><p><b>${f.star[0]}.</b> ${f.star[1]}</p></section></div>
    ${points("Strengths", "good", f.good)}${points("Weaknesses", "bad", f.bad)}
    <section class="card part users"><h2>Who Used It</h2><ul>${f.used.map(([team, who, what]) => `<li>${FLAGS[team] ? `<img src="flags/${FLAGS[team]}.svg" alt="">` : badge(team)}<div><b>${team}</b><span class="soft">${who}</span><p>${what}</p></div></li>`).join("")}</ul></section>
    <section class="card part"><h2>What to Know</h2><ul class="know">${f.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
-   <p class="source">Teams change shape during a game, so this is the one each is best known for. The numbers are the usual ones for each position, but teams differ. Checked on 29 December 2026.</p>`);
+   <p class="source">Teams change shape during a game, so this is the one each is best known for. The numbers are the usual ones for each position, but teams differ. So do the attacking and defending shapes. Checked on 29 December 2026.</p>`);
   place = $("screen").scrollTop;
   opened = button;
   openLearn("formation", "fmt");
@@ -278,6 +292,7 @@ $("lawback").onclick = () => { show("laws"); $("screen").scrollTo(0, place); ope
 $("lawsback").onclick = () => { show("topics"); $("lawsopen").focus({ preventScroll: true }); };
 $("formationsopen").onclick = () => { if (!$("shapes").children.length) drawFormations(); openLearn("formations", "fst"); };
 $("shapes").onclick = (e) => { const b = e.target.closest("[data-formation]"); if (b) openFormation(b); };
+$("tactics").onclick = (e) => { const b = e.target.closest("[data-shape]"); if (b) changeShape(b); };
 $("formationback").onclick = () => { show("formations"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("formationsback").onclick = () => { show("topics"); $("formationsopen").focus({ preventScroll: true }); };
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
