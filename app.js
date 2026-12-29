@@ -9,6 +9,7 @@ import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
 import { LAW_PHOTOS } from "./lawphotos.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
+import { FORMATIONS, FLAGS, ROLES, pitch } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
@@ -104,6 +105,30 @@ function openSubject(button) {
   place = $("screen").scrollTop;
   opened = button;
   openLearn("law", "lt");
+}
+
+// Formations: a grid of small pitches, then a page about each
+function drawFormations() {
+  $("shapes").innerHTML = `<p class="card hint">The numbers count the players from defence to attack. The goalkeeper is left out, so they always add up to ten.</p>`
+    + Object.entries(FORMATIONS).map(([group, list]) => `<h2>${group}</h2>` + list.map((f) => `<button class="card shape" data-formation="${f.id}">${pitch(f)}<b>${f.name}</b><span class="soft">${f.known}</span></button>`).join("")).join("");
+}
+// Keeps "4-3-3" and "5–1" from splitting over two lines.
+const whole = (html) => html.replace(/>[^<]+/g, (text) => text.replace(/\b\d(?:[-–]\d)+\b/g, `<span class="nb">$&</span>`));
+function openFormation(button) {
+  const f = Object.values(FORMATIONS).flat().find((x) => x.id === button.dataset.formation);
+  const points = (title, kind, list) => `<section class="card part ${kind}"><h2>${title}</h2><ul class="points">${list.map(([point, why]) => `<li><b>${point}</b>${why ? `<span>${why}</span>` : ""}</li>`).join("")}</ul></section>`;
+  const roles = [...new Set(f.spots.split(",").map((s) => s.split(" ")[0]))];
+  $("fmt").textContent = f.name;
+  $("tactics").innerHTML = whole(`<section class="card board">${pitch(f, true)}</section>
+   <div class="notes"><section class="card part"><h2>${f.known}</h2><p>${f.about}</p><ul class="roles">${roles.map((r) => `<li><b>${r}</b> ${ROLES[r]}</li>`).join("")}</ul></section>
+   <section class="card part"><h2><i class="dot"></i>Key Role</h2><p><b>${f.star[0]}.</b> ${f.star[1]}</p></section></div>
+   ${points("Strengths", "good", f.good)}${points("Weaknesses", "bad", f.bad)}
+   <section class="card part users"><h2>Who Used It</h2><ul>${f.used.map(([team, who, what]) => `<li>${FLAGS[team] ? `<img src="flags/${FLAGS[team]}.svg" alt="">` : badge(team)}<div><b>${team}</b><span class="soft">${who}</span><p>${what}</p></div></li>`).join("")}</ul></section>
+   <section class="card part"><h2>What to Know</h2><ul class="know">${f.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
+   <p class="source">Teams change shape during a game, so this is the one each is best known for. Checked on 29 December 2026.</p>`);
+  place = $("screen").scrollTop;
+  opened = button;
+  openLearn("formation", "fmt");
 }
 
 // Legends: a grid by position, and a page about each player
@@ -248,7 +273,10 @@ $("lawsopen").onclick = () => { if (!$("subjects").children.length) drawSubjects
 $("subjects").onclick = (e) => { const b = e.target.closest("[data-subject]"); if (b) openSubject(b); };
 $("lawback").onclick = () => { show("laws"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("lawsback").onclick = () => { show("topics"); $("lawsopen").focus({ preventScroll: true }); };
-// #formationsopen does nothing yet: Seb wants the button there first.
+$("formationsopen").onclick = () => { if (!$("shapes").children.length) drawFormations(); openLearn("formations", "fst"); };
+$("shapes").onclick = (e) => { const b = e.target.closest("[data-formation]"); if (b) openFormation(b); };
+$("formationback").onclick = () => { show("formations"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+$("formationsback").onclick = () => { show("topics"); $("formationsopen").focus({ preventScroll: true }); };
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
 $("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(b); };
 $("seasonback").onclick = () => { show("champions"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
