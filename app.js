@@ -3,7 +3,7 @@ import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
-import { PLAYERS, GROUPS, CHECKED } from "./players.js";
+import { LEGENDS, CHECKED } from "./players.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
 import { start, setOnAnswer, bar, TICK } from "./game.js";
@@ -58,11 +58,10 @@ function openFinal(button) {
   openLearn("final", "ft");
 }
 
-// Players: a grid for each group, and a page about each player
-let group = "legends";
+// Legends: a grid by position, and a page about each player
+const everyLegend = Object.values(LEGENDS).flat();
 function drawPlayers() {
-  $("groups").innerHTML = GROUPS.map(([id, name]) => `<button data-group="${id}" aria-pressed="${id === group}">${name.replace(" Players", "")}</button>`).join("");
-  $("squad").innerHTML = PLAYERS[group].map((p) => `<button class="card face" data-player="${p.id}"><img src="players/${p.id}.webp" alt="" loading="lazy" draggable="false"><b>${p.name}</b></button>`).join("");
+  $("squad").innerHTML = Object.entries(LEGENDS).map(([position, players]) => `<h2>${position}</h2>` + players.map((p) => `<button class="card face" data-player="${p.id}"><img src="players/${p.id}.webp" alt="" loading="lazy" draggable="false"><b>${p.name}</b></button>`).join("")).join("");
 }
 function age(born, on = dayKey()) {
   const [y, m, d] = born.split("-").map(Number), [Y, M, D] = on.split("-").map(Number);
@@ -70,13 +69,13 @@ function age(born, on = dayKey()) {
 }
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 function openPlayer(button) {
-  const p = PLAYERS[group].find((x) => x.id === button.dataset.player), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
+  const p = everyLegend.find((x) => x.id === button.dataset.player), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
   const list = (title, items) => items.length ? `<section class="card part"><h2>${title}</h2>${items.join("")}</section>` : "";
   $("pn").textContent = p.name;
   $("profile").innerHTML = `<img class="portrait" src="players/${p.id}.webp" alt="${p.name}">
    <section class="card facts">${row("Age", p.died ? `Died in ${p.died.slice(0, 4)}, aged ${age(p.born, p.died)}` : age(p.born))}${row("Born", longDate(p.born))}${row("Position", p.position)}
-    ${row("Country", `${p.flag ? `<img src="flags/${p.flag}.svg" alt="">` : ""}${p.country}`)}${row(group === "legends" ? "Best known at" : "Club", p.club)}${row("Height", p.height.toFixed(2) + " m")}
+    ${row("Country", `${p.flag ? `<img src="flags/${p.flag}.svg" alt="">` : ""}${p.country}`)}${row(p.active ? "Club" : "Best known at", p.club)}${row("Height", p.height.toFixed(2) + " m")}
     ${p.caps ? row(`For ${p.country}`, `${p.caps[0]} games${p.caps.length > 1 ? `, ${p.caps[1]} ${p.caps[1] === 1 ? "goal" : "goals"}` : ""}`) : ""}</section>
    <section class="card part"><h2>Best Attributes</h2><ul class="chips">${p.best.map((b) => `<li>${b}</li>`).join("")}</ul></section>
    <section class="card part"><h2>What to Know</h2><ul class="know">${p.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
@@ -126,7 +125,7 @@ setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
   $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
-  $("playercredits").innerHTML = Object.values(PLAYERS).flat().map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
+  $("playercredits").innerHTML = everyLegend.map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
 }
 
@@ -190,7 +189,6 @@ $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); o
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
-$("groups").onclick = (e) => { const b = e.target.closest("[data-group]"); if (!b) return; group = b.dataset.group; drawPlayers(); $("screen").scrollTo(0, 0); $("groups").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b); };
 $("playerback").onclick = () => { $("profile").innerHTML = ""; show("players"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
