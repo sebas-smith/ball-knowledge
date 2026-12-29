@@ -6,6 +6,7 @@ import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { FINALS } from "./finals.js";
 import { legendQuestions } from "./legendsquiz.js";
 import { lawQuestions } from "./lawsquiz.js";
+import { leagueQuestions } from "./leaguequiz.js";
 import { answers } from "./progress.js";
 
 export function shuffle(list) {
@@ -99,6 +100,7 @@ export const CATEGORIES = [
   { id: "cups", name: "World Cup Winners", round: 10, questions: CUP_QUESTIONS },
   { id: "legends", name: "Legends", round: 12, questions: legendQuestions({ four, typed, words }) },
   { id: "laws", name: "Laws", round: 10, questions: lawQuestions({ four }) },
+  { id: "league", name: "Premier League Winners", round: 10, questions: leagueQuestions({ four, typed, words, any, shuffle }) },
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -106,9 +108,10 @@ const GENERAL = QUESTIONS.map(([text, right, ...wrong]) => ({ id: "general:" + s
 export const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
 
 /** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance.
- *  For a question from a set, the caller asks the whole set. */
+ *  For a question from a set, the caller asks the whole set. Two questions about the same thing, such as one season, are kept apart. */
 export function pick(pool, avoid = []) {
-  const done = answers(), left = pool.filter((q) => !(q.set || [q]).some((x) => avoid.includes(x.id))), fresh = left.filter((q) => !done[q.id]);
+  const done = answers(), about = pool.filter((q) => q.about && avoid.includes(q.id)).map((q) => q.about);
+  const left = pool.filter((q) => !about.includes(q.about) && !(q.set || [q]).some((x) => avoid.includes(x.id))), fresh = left.filter((q) => !done[q.id]);
   if (!fresh.length) return any(left.sort((a, b) => done[a.id][1] - done[b.id][1]).slice(0, Math.ceil(left.length / 3)));
   const kind = any([...new Set(fresh.map((q) => q.kind))]);
   return any(fresh.filter((q) => q.kind === kind));

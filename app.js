@@ -7,13 +7,15 @@ import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
 import { LAW_PHOTOS } from "./lawphotos.js";
+import { LEAGUE_PHOTOS } from "./leaguephotos.js";
+import { seasonName } from "./leaguequiz.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
 import { FORMATIONS, FLAGS, ROLES, pitch } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
-import { start, setOnAnswer, setOnPlayer, bar, TICK } from "./game.js";
+import { start, setOnAnswer, setOnPlayer, setOnSeason, bar, TICK } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -53,12 +55,11 @@ function drawWinners() {
 function drawChampions() {
   $("titles").innerHTML = CHAMPIONS.map(([year, club]) => `<li><h2>${seasonName(year)}</h2><button class="champion" data-season="${year}" aria-label="Winner: ${club}. See the season">${badge(club)}<b>${club}</b></button></li>`).join("");
 }
-const seasonName = (year) => `${year}–${String(year + 1).slice(2)}`;
 
-// A winning season, opened from the club on the timeline
+// A winning season, opened from the club on the timeline or from a question about it
 const STAR = `<svg class="star" viewBox="0 0 24 24" role="img" aria-label="In the PFA Team of the Year"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>`;
-function openSeason(button) {
-  const year = +button.dataset.season, [, club] = CHAMPIONS.find(([y]) => y === year);
+function openSeason(year, button, screen) {
+  const [, club] = CHAMPIONS.find(([y]) => y === year);
   const [id, scorer, goals, players] = SEASONS[year], [manager, by, cc, file] = MANAGERS[id];
   const person = (text) => {
     const [name, position, note] = text.replace("*", "").split(", ");
@@ -71,7 +72,8 @@ function openSeason(button) {
    <section class="card part keyplayers"><h2>Key Players</h2><ul>${players.map((p) => `<li>${person(p)}</li>`).join("")}</ul></section>
    <p class="source">${STAR} Picked in the PFA Team of the Year, voted for by the league’s players. The top scorer is the club’s own. Goals and games are Premier League only. ${credit("Manager photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
-  opened = button;
+  opened = button; cameFrom = screen;
+  $("seasonback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Premier League Winners");
   openLearn("season", "st");
 }
 
@@ -143,7 +145,7 @@ function age(born, on = dayKey()) {
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 // "Hamburg (loan)" or "Antalyaspor, Konyaspor" with a badge before each club
 const clubs = (text) => (text.startsWith("Clubs in") ? [text] : text.split(", ")).map((c) => `<span class="club">${badge(c.replace(/ (\(.*|and others)$/, ""))}<span>${c}</span></span>`).join("");
-let cameFrom; // the screen a player's page was opened from: the grid, or a question about the player
+let cameFrom; // the screen a player or a season was opened from: Learn, or a question
 function openPlayer(id, button, screen) {
   const p = everyLegend.find((x) => x.id === id), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
@@ -203,6 +205,7 @@ setOnAnswer(() => { draw(); cloud.syncSoon(); });
 function drawCredits() {
   $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("leaguecredits").innerHTML = Object.values(LEAGUE_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("playercredits").innerHTML = everyLegend.map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
   $("managercredits").innerHTML = Object.values(MANAGERS).map((m) => `<li>${credit(...m)}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
@@ -260,6 +263,7 @@ $("start").onclick = () => play(null, $("start"), "home");
 $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
 $("legendsquiz").onclick = () => play(CATEGORIES[1], $("legendsquiz"), "quizzes");
 $("lawsquiz").onclick = () => play(CATEGORIES[2], $("lawsquiz"), "quizzes");
+$("leaguequiz").onclick = () => play(CATEGORIES[3], $("leaguequiz"), "quizzes");
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
@@ -278,8 +282,9 @@ $("shapes").onclick = (e) => { const b = e.target.closest("[data-formation]"); i
 $("formationback").onclick = () => { show("formations"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("formationsback").onclick = () => { show("topics"); $("formationsopen").focus({ preventScroll: true }); };
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
-$("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(b); };
-$("seasonback").onclick = () => { show("champions"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+$("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(+b.dataset.season, b, "champions"); };
+setOnSeason((year, button) => openSeason(year, button, "game"));
+$("seasonback").onclick = () => { show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };

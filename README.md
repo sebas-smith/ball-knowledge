@@ -12,6 +12,8 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `game.js`: the question screen for both: options, typed answers, matching, and the score after a round
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page
 - `lawsquiz.js`: the Laws quiz: multiple choice, true or false (one of two statements, by chance) and matching. Check it with `laws.js` when the laws change each July
+- `leaguequiz.js`: the Premier League Winners quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. An answered picture opens that season, and back returns to the question
+- `leaguephotos.js`: a photo for each winning season, `photos/league-YEAR.webp`. A new season needs one
 - `lawphotos.js`: a photo of its own for each Laws question, named by the question’s id, with its credit
 - `questions.js`: general questions for Unlimited Play
 - `photos.js` and `photos/`: quiz backgrounds from Wikimedia Commons, two per World Cup, with their credits. Most licences need the credit shown

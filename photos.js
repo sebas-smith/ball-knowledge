@@ -2,6 +2,7 @@
 // Each is [caption, photographer, licence as in worldcups.js, file name on Wikimedia Commons, what to keep in view (x% y%)].
 // Licences read on each photo's page on 29 December 2026. Most need the credit, which shows with the caption and on the credits screen.
 import { LAW_PHOTOS } from "./lawphotos.js";
+import { LEAGUE_PHOTOS } from "./leaguephotos.js";
 export const CUP_PHOTOS = {
   "1962-won": ["Brazil’s team at the 1962 World Cup", "Correio da Manhã", "", "Seleção_Brasileira_de_Futebol_na_Copa_do_Mundo_de_1962.tiff", "45% 40%"],
   "1962-place": ["Estadio Nacional in Santiago, where the 1962 final was played", "Unknown photographer", "", "Estadio_Nacional_Julio_Martínez_Prádanos_1962.jpg", "50% 60%"],
@@ -40,7 +41,7 @@ export const CUP_PHOTOS = {
 };
 
 /** Every question photo, by its name in photos/. */
-export const PHOTOS = { ...CUP_PHOTOS, ...LAW_PHOTOS };
+export const PHOTOS = { ...CUP_PHOTOS, ...LAW_PHOTOS, ...LEAGUE_PHOTOS };
 
 const licence = (cc) => cc === "credit" ? "free to use with this credit" : cc ? `<a href="https://creativecommons.org/${cc.startsWith("zero") ? "publicdomain" : "licenses"}/${cc}/" target="_blank" rel="noopener">${cc.startsWith("zero") ? "CC0" : "CC " + cc.replaceAll("/", " ").toUpperCase()}</a>` : "public domain";
 /** "by NAME, LICENCE", with links to the photo and the licence. */
