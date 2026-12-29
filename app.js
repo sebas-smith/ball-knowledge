@@ -1,5 +1,5 @@
 import { QUESTIONS } from "./questions.js";
-import { WORLD_CUPS } from "./worldcups.js";
+import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { record, summary, dayKey } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,8 +30,12 @@ function show(id) {
 
 // Learn
 function drawWinners() {
-  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, ball]) => `<li><h2>${year}</h2><img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}"><div><img class="flag" src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
-  $("credits").innerHTML = WORLD_CUPS.map(([year, , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
+  const trophy = $("cupsopen").querySelector("svg").outerHTML;
+  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, hosts, ball]) => `<li>
+   <div class="when"><h2>${year}</h2><div class="hosts">${hosts.split(" ").map((h) => `<img src="flags/${h}.svg" alt="Host: ${year === 1974 ? "West Germany" : HOSTS[h]}">`).join("")}</div></div>
+   <img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}">
+   <div class="winner" role="group" aria-label="Winner: ${winner}">${trophy}<img src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
+  $("credits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
 }
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
