@@ -5,6 +5,7 @@ import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
 import { LEGENDS, CHECKED } from "./players.js";
+import { LAWS, LAWS_CHECKED } from "./laws.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
@@ -65,6 +66,20 @@ function openFinal(button) {
   place = $("screen").scrollTop;
   opened = button;
   openLearn("final", "ft");
+}
+
+// Laws: the subjects, then a page of laws for each
+function drawSubjects() {
+  $("subjects").innerHTML = LAWS.map((s) => `<button class="card topic" data-subject="${s.id}"><svg class="i mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${s.icon}"/></svg><b>${s.name}</b><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("");
+}
+function openSubject(button) {
+  const { name, laws } = LAWS.find((s) => s.id === button.dataset.subject);
+  $("lt").textContent = name;
+  $("rules").innerHTML = laws.map(([question, short, more, grey]) => `<section class="card rule"><h2>${question}</h2><p class="short">${short}</p><p>${more}</p>${grey ? `<p class="grey">Grey area</p>` : ""}</section>`).join("")
+    + `<p class="source">${laws.some((l) => l[3]) ? "Grey area means the referee has to judge it. " : ""}${LAWS_CHECKED} Some competitions, such as youth and Sunday leagues, change a few of them.</p>`;
+  place = $("screen").scrollTop;
+  opened = button;
+  openLearn("law", "lt");
 }
 
 // Legends: a grid by position, and a page about each player
@@ -202,7 +217,11 @@ $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
-// #lawsopen and #formationsopen do nothing yet: Seb wants the buttons there first.
+$("lawsopen").onclick = () => { if (!$("subjects").children.length) drawSubjects(); openLearn("laws", "lst"); };
+$("subjects").onclick = (e) => { const b = e.target.closest("[data-subject]"); if (b) openSubject(b); };
+$("lawback").onclick = () => { show("laws"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+$("lawsback").onclick = () => { show("topics"); $("lawsopen").focus({ preventScroll: true }); };
+// #formationsopen does nothing yet: Seb wants the button there first.
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
 $("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
