@@ -1,4 +1,4 @@
-// General questions for Unlimited Play: text, right answer, three wrong ones. World Cup winners, hosts and balls are in bank.js.
+// General questions for the Quiz: text, right answer, three wrong ones. World Cup winners, hosts and balls are in bank.js.
 export const QUESTIONS = [
   ["Which club plays home games at Anfield?","Liverpool","Everton","Leeds United","Aston Villa"],
   ["Which club is nicknamed the Old Lady?","Juventus","AC Milan","Roma","Napoli"],

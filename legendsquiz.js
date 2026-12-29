@@ -1,5 +1,5 @@
 // The Players quiz (called legends in the code, from its first name; the question ids must not change): four questions about each player in players.js, always asked together and in this order, so that no answer
-// gives away one still to come. bank.js adds them to Unlimited Play.
+// gives away one still to come. bank.js adds them to the Quiz.
 import { LEGENDS } from "./players.js";
 
 const PLAYERS = Object.values(LEGENDS).flat();

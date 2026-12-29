@@ -1,5 +1,5 @@
 // The Laws quiz: multiple choice, true or false, and matching, about the laws in laws.js. bank.js adds it to
-// Unlimited Play. Checked with laws.js against the 2026/27 laws, so check both again when the laws change each July.
+// the Quiz. Checked with laws.js against the 2026/27 laws, so check both again when the laws change each July.
 // Each question's id is also the name of its photo in lawphotos.js. Every question has a photo of its own, never shared.
 
 // [id, question, right answer, three wrong ones, what to learn from it]. The wrong ones are other real outcomes, about as long as the right one.

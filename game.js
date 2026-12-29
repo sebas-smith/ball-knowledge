@@ -1,4 +1,4 @@
-// The question screen of Unlimited Play: options, typed answers and matching, over a photo.
+// The question screen of the Quiz: options, typed answers and matching, over a photo.
 import { nextFrom, accepted, shuffle } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
 import { WORLD_CUPS } from "./worldcups.js";
@@ -30,7 +30,7 @@ const whole = (text) => text.replace(/\b\d+(?:[-–]\d+)+\b/g, '<span class="nb"
 /** What to do when a Premier League season's picture is pressed: f(year, button). */
 export const setOnSeason = (f) => { onSeason = f; };
 
-/** Starts Unlimited Play with these topics from bank.js, or with everything if there are none. */
+/** Starts the Quiz with these topics from bank.js, or with everything if there are none. */
 export function start(chosen) {
   topics = chosen; asked = {}; answered = 0; recent = []; rest = []; upcoming = null;
   ask();

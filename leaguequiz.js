@@ -1,5 +1,5 @@
 // The Premier League Winners quiz: who won each season, how many titles each club has, and who managed them. The facts come from
-// champions.js and seasons.js, so a new season there brings its own questions. bank.js adds them to Unlimited Play.
+// champions.js and seasons.js, so a new season there brings its own questions. bank.js adds them to the Quiz.
 // plate is the season's photo above the question. Where it would give the answer away it is blurred until answered: "grey" also takes
 // out the colours, for questions about which club it was. Once answered, pressing it opens that season's screen.
 import { CHAMPIONS } from "./champions.js";

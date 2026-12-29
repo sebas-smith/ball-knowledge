@@ -235,6 +235,7 @@ function drawTopics() {
     const p = progress(c);
     return `<button class="choice" data-topic="${c.id}" aria-pressed="${chosen.includes(c.id)}"><img src="icons/${c.icon}.svg" alt=""><span class="grow"><b>${c.name}</b><span class="soft">${p.answered} of ${p.total} answered</span></span><i class="check">${TICK}</i></button>`;
   }).join("");
+  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "Everything";
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
 }
