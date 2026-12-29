@@ -65,8 +65,8 @@ dialog .round{background:#1a3d32}
 .learn{padding:0 16px 24px}
 .top{position:sticky;top:0;z-index:1;background:var(--bg);box-shadow:0 -80px 0 80px var(--bg);clip-path:inset(-80px -40px 0);display:flex;align-items:center;gap:14px;padding:14px 0 12px}
 .top h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1;outline:0}
-.topic{width:100%;display:flex;align-items:center;gap:16px;padding:20px 18px}
-.topic svg{flex:none}.topic svg:first-child{color:var(--lime)}
+.topic{width:100%;display:flex;align-items:center;gap:16px;padding:16px 18px}
+.topic svg{flex:none}.topic img{display:block;flex:none}
 .topic b{flex:1;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
 /* The timeline, newest first: year and host flags, the match ball on the line, then the winner */
 #cups{list-style:none;margin:0 auto;padding:14px 0 0;max-width:760px}
@@ -118,7 +118,7 @@ summary::-webkit-details-marker{display:none}
 #match{gap:18px}.score{padding:38px 28px 34px;gap:26px 20px}.team img{width:132px;border-radius:14px}.team b{font-size:29px}.goals strong{font-size:88px}.score p{font-size:21px}.score ul{font-size:19px;gap:13px}
 .watch{padding:20px 28px;gap:22px;font-size:18px}.watch svg{width:68px}.watch b{font-size:27px}.facts{padding:8px 28px}.facts .row{min-height:64px;font-size:19px}.facts .row b{font-size:22px}
 .learn{padding:0 36px 36px;max-width:1280px;margin:auto}.top{padding:28px 0 20px;gap:18px}.top h1{font-size:40px}
-.topic{padding:28px}.topic b{font-size:30px}
+.topic{padding:24px 28px;gap:24px}.topic img{width:48px;height:80px}.topic b{font-size:30px}
 #cups li{grid-template-columns:230px 1fr 230px;min-height:190px}
 .when h2{font-size:48px}.hosts img{width:42px;border-radius:6px}.hosts button{padding:13px 3.500px}#tip{font-size:21px;padding:10px 18px}
 .ball{width:124px;height:124px;box-shadow:0 0 0 9px var(--bg)}
