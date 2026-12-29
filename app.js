@@ -1,4 +1,5 @@
 import { QUESTIONS } from "./questions.js";
+import { WORLD_CUPS, badge } from "./worldcups.js";
 import { record, summary, dayKey } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,11 +21,21 @@ function draw() {
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "done" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
 }
 
-function show(game) {
-  $("home").hidden = game;
-  $("game").hidden = !game;
+let updated = false; // a new version is ready and loads on the next visit to the home screen
+function show(id) {
+  if (id === "home" && updated) return location.reload();
+  for (const m of document.querySelectorAll("main")) m.hidden = m.id !== id;
   $("screen").scrollTo(0, 0);
 }
+
+// Learn
+function drawWinners() {
+  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, real]) => `<li class="card cup">
+   <div class="logo${real ? "" : " real"}">${real ? badge(year) : `<img src="worldcup/${year}.webp" alt="Official ${year < 1954 ? "poster" : "logo"}, ${year} World Cup" loading="lazy" decoding="async">`}</div>
+   <div class="won"><h2>${year}</h2><img class="flag" src="flags/${flag}.svg" alt=""><b>${winner}</b>
+   ${real ? `<a href="https://en.wikipedia.org/wiki/File:${real}" target="_blank" rel="noopener" aria-label="See the real ${year} logo on Wikipedia">See the real logo</a>` : `<span class="soft">Official ${year < 1954 ? "poster" : "logo"}</span>`}</div></li>`).join("");
+}
+function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
 // Unlimited play: goes through the questions in a new order each time, for ever
 let deck = [], last, run = 0;
@@ -76,13 +87,16 @@ function closePanel() {
   from = null;
 }
 
-$("start").onclick = () => { run = 0; show(true); ask(); };
+$("start").onclick = () => { run = 0; show("game"); ask(); };
 $("next").onclick = ask;
-$("quit").onclick = () => { show(false); $("start").focus({ preventScroll: true }); };
+$("quit").onclick = () => { show("home"); $("start").focus({ preventScroll: true }); };
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => openPanel("sync", $("menu"));
 $("daily").onclick = () => openPanel("hl", $("daily"));
-$("learn").onclick = () => { $("st").textContent = "Learn"; openPanel("soon", $("learn")); };
+$("learn").onclick = () => openLearn("topics", "tt");
+$("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
+$("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
+$("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("quiz").onclick = () => { $("st").textContent = "Quiz"; openPanel("soon", $("quiz")); };
 for (const b of document.querySelectorAll("[data-x]")) b.onclick = closePanel;
 $("scrim").onclick = closePanel;
@@ -99,9 +113,9 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch(() => {});
-  // A new version takes over: load it, but never in the middle of a question.
+  // A new version takes over: load it, but only from the home screen, never in the middle of something.
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!had) return;
-    if ($("game").hidden) location.reload(); else $("quit").addEventListener("click", () => location.reload(), { once: true });
+    if ($("home").hidden) updated = true; else location.reload();
   });
 }
