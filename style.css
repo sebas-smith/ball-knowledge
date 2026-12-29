@@ -16,11 +16,10 @@ svg{display:block}
 .soft{color:var(--soft)}
 #game{min-height:100%}
 #home,#game{padding:14px 16px 18px}
-#home{height:100%;display:grid;gap:12px;grid-template:"top top" auto "play play" minmax(224px,1.75fr) "learn quiz" minmax(114px,1.3fr) "daily daily" minmax(86px,.95fr) "streak streak" minmax(80px,.8fr)/1fr 1fr}
+#home{height:100%;display:grid;gap:12px;grid-template:"top top" auto "play play" minmax(224px,1.75fr) "learn learn" minmax(104px,1.1fr) "daily daily" minmax(86px,.95fr) "streak streak" minmax(80px,.8fr)/1fr 1fr}
 header{grid-area:top;display:flex;align-items:center;gap:12px;padding:0 4px 2px}
-#logo{width:50px;height:50px;flex:none}#title{flex:1}
-#name{font-size:28px;font-weight:800;font-style:italic;line-height:1.1;letter-spacing:-.03em}
-#total{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+#logo{width:50px;height:50px;flex:none}
+#name{flex:1;font-size:30px;font-weight:800;font-style:italic;line-height:1.1;letter-spacing:-.03em}
 #daily{grid-area:daily;padding:12px;display:flex;align-items:center;gap:14px;width:100%}
 #daily b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
 #thumb{position:relative;width:36%;align-self:stretch;min-height:62px;border-radius:14px;flex:none;overflow:hidden;background:var(--play)}
@@ -35,11 +34,17 @@ button.card:active,.go:active{transform:scale(.98)}
 .pit{position:relative;grid-area:p}.pit svg{position:absolute;inset:0;width:100%;height:100%}
 .go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;width:100%;border-radius:20px;background:var(--lime);color:#07160f;font-size:25px;font-weight:800;transition:transform .12s}
 .gorow{grid-area:b;display:flex;gap:10px}#start{font-style:italic;flex:1}
-#filter{width:58px;flex:none;border-radius:20px;background:#12543c;color:var(--lime);display:grid;place-items:center;transition:transform .12s}#filter:active{transform:scale(.95)}
-.half{padding:16px 18px;display:flex;flex-direction:column}
-.half svg{color:var(--lime);margin-bottom:auto}
-.half b{display:block;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-#learn{grid-area:learn}#quiz{grid-area:quiz}
+#filter{position:relative;width:58px;flex:none;border-radius:20px;background:#12543c;color:var(--lime);display:grid;place-items:center;transition:transform .12s}#filter:active{transform:scale(.95)}
+#learn{grid-area:learn;padding:16px 18px;display:flex;flex-direction:column}
+#learn svg{color:var(--lime);margin-bottom:auto}
+#learn b{display:block;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+#picked{position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;border-radius:13px;background:var(--ink);color:#07160f;font-size:16px;font-weight:800;line-height:26px;text-align:center}
+/* The filter: topics to tick */
+.choice{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:8px 0;border-top:1px solid var(--line)}.choice:first-child{min-height:58px}
+.choice img{width:30px;height:44px;flex:none}.choice b{flex:1;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}.choice .grow{gap:1px}.choice .soft{font-size:15px;line-height:1.3}
+.check{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:9px;border:2px solid var(--soft);color:#07160f}.check svg{visibility:hidden}
+[aria-pressed=true]>.check{background:var(--lime);border-color:var(--lime)}[aria-pressed=true]>.check svg{visibility:visible}
+#playtopics{margin-top:14px;font-style:italic}
 #streak{grid-area:streak;padding:14px 18px;display:flex;align-items:center;gap:18px}
 #days{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.02em}
 #fire{position:relative;top:-2px;font-size:26px;line-height:1;margin-left:6px}#fire.out{filter:grayscale(1);opacity:.45}
@@ -118,12 +123,7 @@ img.mface{width:50px;height:50px;border-radius:50%;object-fit:cover;object-posit
 .good b{color:var(--lime)}.bad b{color:var(--bad)}
 #told .caption{font-size:13px;line-height:1.35;color:var(--soft);margin-top:4px;overflow-wrap:anywhere}#told .caption a,.credits a{color:var(--ink)}
 .meter{display:block;height:8px;border-radius:9px;background:#20483b;overflow:hidden}.meter span{display:block;height:100%;border-radius:9px;background:var(--lime)}
-.done{padding:16px 18px;display:grid;gap:10px;font-weight:600}
-#game h3{font-size:21px;font-weight:800;letter-spacing:-.02em;margin:20px 4px 8px}
-.missed{list-style:none;margin:0;padding:4px 18px}.missed li{display:flex;align-items:center;gap:14px;padding:12px 0}.missed li+li{border-top:1px solid var(--line)}
-.missed .badge{width:46px;height:52px}.missed img{width:46px;height:46px;border-radius:50%;flex:none;object-fit:cover;object-position:50% 0}.missed b{display:block;font-weight:700;font-size:18px;line-height:1.3}
-.results #q{font-size:46px;margin-top:0}.results #next{margin-top:auto}
-.grow{flex:1;display:grid;gap:5px}#cupsbar,#legendsbar,#lawsbar,#leaguebar{margin-top:4px}
+.grow{flex:1;display:grid;gap:5px}
 .row.topicrow{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:14px 0}.topicrow .meter{grid-column:1/-1}
 .credits{max-width:760px;margin:auto;color:var(--soft)}.credits h2{font-size:22px;font-weight:800;color:var(--ink);margin:22px 0 6px}.credits ul{list-style:none;margin:0;padding:0}.credits li{padding:6px 0;overflow-wrap:anywhere}
 dialog{border:0;color:var(--ink);background:#0d2a22;width:100%;max-width:none;position:absolute;inset:auto 0 0;margin:0;z-index:3;border-radius:26px 26px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
@@ -246,18 +246,18 @@ summary::-webkit-details-marker{display:none}
 /* iPad Air: portrait, then landscape */
 @container (min-width:700px){
 #home{padding:28px 36px 32px;gap:18px;max-width:1280px;margin:auto}
-#logo{width:68px;height:68px}#name{font-size:40px}header{font-size:19px}.round{width:56px;height:56px}
+#logo{width:68px;height:68px}#name{font-size:44px}.round{width:56px;height:56px}
 #play{padding:34px 32px 32px;gap:26px}#play h1{font-size:62px}#play p{font-size:21px}.go{min-height:76px;font-size:30px}.gorow{gap:14px}#filter{width:76px}
-.half{padding:26px 28px}.half b{font-size:34px}.half span,#daily span{font-size:18px}.half svg{transform:scale(1.25);transform-origin:0 0}
+#learn{padding:26px 28px}#learn b{font-size:34px}#learn span,#daily span{font-size:18px}#learn svg{transform:scale(1.25);transform-origin:0 0}
 #daily{padding:18px;gap:22px}#daily b{font-size:28px}#thumb{width:34%}#thumb svg{width:52px;height:52px;right:12px;bottom:12px}#todaybox{gap:22px;max-width:max(560px,calc((100cqh - 385px)*16/9))}#todayplayer{padding:16px 24px 16px 16px;gap:24px}#todayplayer img{width:120px}#todayplayer b{font-size:34px}#todayplayer .soft{font-size:19px}.see-profile{font-size:22px}
 #streak{padding:22px 28px}#days{font-size:46px}#fire{font-size:36px;margin-left:8px}#streak p{font-size:17px}#week{max-width:480px}#week li{font-size:16px}#week span{width:38px;height:38px}
 #game{padding:28px 36px 36px;gap:18px}#run{font-size:18px;padding:11px 20px}#game>:not(#shot,.bar,#bigball,#legend,#plate){width:100%;max-width:680px;margin-inline:auto}
-#q,.hasball #q,.haslegend #q,.hasplate #q,.matching #q{font-size:42px}.hasplate #q{font-size:38px}#plate{height:34cqh;border-radius:34px}.see{font-size:22px;min-height:54px}.corner .badge{width:62px;height:70px}img.mface{width:70px;height:70px}.pairs img.mface{width:64px;height:64px}.crests .pairs .a,.crests .pairs>div:first-child .a{font-size:21px}#legend{height:36cqh;border-radius:34px}#legend span{font-size:22px;min-height:54px}.tiles .badge{width:43px;height:48px}.results #q{font-size:64px}.a{min-height:72px;font-size:21px}.flag{width:62px;border-radius:8px}
+#q,.hasball #q,.haslegend #q,.hasplate #q,.matching #q{font-size:42px}.hasplate #q{font-size:38px}#plate{height:34cqh;border-radius:34px}.see{font-size:22px;min-height:54px}.corner .badge{width:62px;height:70px}img.mface{width:70px;height:70px}.pairs img.mface{width:64px;height:64px}.crests .pairs .a,.crests .pairs>div:first-child .a{font-size:21px}#legend{height:36cqh;border-radius:34px}#legend span{font-size:22px;min-height:54px}.tiles .badge{width:43px;height:48px}.a{min-height:72px;font-size:21px}.flag{width:62px;border-radius:8px}
 .tiles{gap:14px}.tiles .a{min-height:104px;font-size:23px}.tiles .flag{width:76px}.tiles .flags:has(.flag+.flag+.flag) .flag{width:60px}
 #typed{min-height:72px;font-size:26px}.pairs{gap:14px}.pairs>div{gap:12px}.pairs .a{height:88px;font-size:22px}.pairs>div:first-child .a{font-size:27px}.pairs>div:last-child .flag{width:52px}.pairs .flags:has(.flag+.flag)+span{font-size:20px}.mball{width:72px;height:72px}
 .long #q{font-size:36px}#q small{font-size:21px}.wordy .pairs .a,.wordy .pairs>div:first-child .a{font-size:20px;height:84px}
 .hasboard #plate{height:36cqh}.hasboard .see{font-size:21px;min-height:46px;inset:auto 11px 11px auto}.hasboard .a{min-height:66px;font-size:21px}.hasboard .tiles .a{min-height:84px;font-size:26px}.pictures .pairs .a{height:176px}.pictures .pairs .pitch{height:156px}.pictures .pairs>div:last-child .a{font-size:27px}
-#told{font-size:18px}#told .verdict{font-size:28px}#told .caption{font-size:15px}.done{font-size:19px}
+#told{font-size:18px}#told .verdict{font-size:28px}#told .caption{font-size:15px}
 #match{gap:18px}.score{padding:38px 28px 34px;gap:26px 20px}.team img{width:132px;border-radius:14px}.team b{font-size:29px}.goals strong{font-size:88px}.score p{font-size:21px}.score ul{font-size:19px;gap:13px}
 .watch{padding:20px 28px;gap:22px;font-size:18px}.watch svg{width:68px}.watch b{font-size:27px}.facts{padding:8px 28px}.facts .row{min-height:64px;font-size:19px}.facts .row b{font-size:22px}
 .learn{padding:0 36px 36px;max-width:1280px;margin:auto}.top{padding:28px 0 20px;gap:18px}.top h1{font-size:40px}
@@ -282,7 +282,7 @@ dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;pad
 @container (min-width:900px) and (orientation:landscape){
 #squad,#shapes{grid-template-columns:repeat(5,1fr)}
 #tactics{grid-template-columns:repeat(6,1fr)}.board{grid-column:span 2}.notes{grid-column:span 4}#tactics .good,#tactics .bad{grid-column:span 3}
-#home{grid-template:"top top top" auto "play learn quiz" minmax(170px,1.15fr) "play daily daily" minmax(140px,1fr) "streak streak streak" minmax(96px,.62fr)/1.75fr 1fr 1fr;padding-block:20px 24px}
+#home{grid-template:"top top" auto "play learn" minmax(170px,1.15fr) "play daily" minmax(140px,1fr) "streak streak" minmax(96px,.62fr)/1.75fr 2fr;padding-block:20px 24px}
 #thumb{width:46%}
 #play h1{font-size:52px}#play{column-gap:20px}
 /* playing: the photo fills the left half */
@@ -298,6 +298,6 @@ dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;pad
 #game::after{content:"";margin-top:auto}.pairs .a{height:78px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
-.off{background:#1a3d32;color:var(--soft);font-size:20px;cursor:default}#syncrow{width:100%}#days{color:var(--ink)}#sheet h2+.row{margin-top:0}#settings,.sub{margin-top:22px}#sheet .sub{font-size:20px}#creditsrow{width:100%}#sheet{max-height:calc(100cqh - 24px);overflow-y:auto}#sync p{margin:6px 0 16px}
+.off{background:#1a3d32;color:var(--soft);font-size:20px;cursor:default}#syncrow{width:100%}#days{color:var(--ink)}#sheet h2+.row{margin-top:0}#settings,.sub{margin-top:22px}#sheet .sub{font-size:20px}#creditsrow{width:100%}#sheet,#topicfilter{max-height:calc(100cqh - 24px);overflow-y:auto}#sync p{margin:6px 0 16px}
 #joinform{display:grid;gap:10px;margin-top:22px}#joinform label{font-weight:700}#joinlink{width:100%;min-height:56px;padding:10px 16px;border-radius:18px;border:2px solid var(--soft);background:var(--card);color:var(--ink);font:500 18px/1.2 "Saira",system-ui,sans-serif}
 #joinlink::placeholder{color:var(--soft);opacity:1}#joinlink:focus{outline:0;border-color:var(--ink)}.go.second{background:#1a3d32;color:var(--ink)}#sync .go{font-size:21px;min-height:56px}#sync .small{font-size:15px;margin-bottom:0}#sync #syncstatus{margin:16px 0 8px;font-weight:700}

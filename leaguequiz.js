@@ -1,5 +1,5 @@
 // The Premier League Winners quiz: who won each season, how many titles each club has, and who managed them. The facts come from
-// champions.js and seasons.js, so a new season there brings its own questions. bank.js adds them to the quizzes and to Unlimited Play.
+// champions.js and seasons.js, so a new season there brings its own questions. bank.js adds them to Unlimited Play.
 // plate is the season's photo above the question. Where it would give the answer away it is blurred until answered: "grey" also takes
 // out the colours, for questions about which club it was. Once answered, pressing it opens that season's screen.
 import { CHAMPIONS } from "./champions.js";
@@ -70,7 +70,7 @@ export function leagueQuestions({ four, typed, words, any, shuffle }) {
   };
   const seasons = (right, not) => shuffle([right, ...shuffle(YEARS.filter((y) => !not.includes(y))).slice(0, 3)]).map((y) => ({ label: seasonName(y), right: y === right }));
 
-  // about keeps two questions on the same season out of the same round, as one could answer the other
+  // about keeps two questions on the same season from coming close together, as one could answer the other
   const question = (kind, key, arg, about) => ({ id: `league:${kind}:${key}`, kind: `league-${kind}`, about, make: () => make[kind](arg) });
   return [
     ...YEARS.flatMap((y) => ["won", "boss", "truth"].map((kind) => question(kind, y, y, `league-${y}`))),

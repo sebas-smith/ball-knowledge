@@ -24,17 +24,13 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 // Home
 function draw() {
   const s = summary();
-  $("total").textContent = $("p1").textContent = s.answered.toLocaleString("en-GB");
+  $("p1").textContent = s.answered.toLocaleString("en-GB");
   $("p2").textContent = s.answered ? Math.round(s.correct / s.answered * 100) + "%" : "–";
   $("days").textContent = $("p3").textContent = s.streak;
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
   $("topicprogress").innerHTML = CATEGORIES.map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
-  for (const c of CATEGORIES) {
-    const p = progress(c);
-    $(`${c.id}done`).textContent = `${p.answered} of ${p.total} answered`;
-    $(`${c.id}bar`).innerHTML = bar(p);
-  }
+  drawTopics();
 }
 
 let updated = false; // a new version is ready and loads on the next visit to the home screen
@@ -230,12 +226,27 @@ function openToday() {
 
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
-// Playing: Unlimited Play leaves to the home screen, a quiz to the list of quizzes
-let leave;
-function play(category, button, back) {
-  leave = () => { show(back); button.focus({ preventScroll: true }); };
-  show("game"); start(category);
+// Playing, and the topics chosen in the filter: none chosen means everything. They are kept on this device.
+const TOPICS = "ballknowledge.topics.v1";
+let chosen = [];
+try { chosen = CATEGORIES.map((c) => c.id).filter((id) => JSON.parse(localStorage.getItem(TOPICS)).includes(id)); } catch {}
+function drawTopics() {
+  $("choices").innerHTML = `<button class="choice" data-topic="" aria-pressed="${!chosen.length}"><b>Everything</b><i class="check">${TICK}</i></button>` + CATEGORIES.map((c) => {
+    const p = progress(c);
+    return `<button class="choice" data-topic="${c.id}" aria-pressed="${chosen.includes(c.id)}"><img src="icons/${c.icon}.svg" alt=""><span class="grow"><b>${c.name}</b><span class="soft">${p.answered} of ${p.total} answered</span></span><i class="check">${TICK}</i></button>`;
+  }).join("");
+  $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
+  $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
 }
+$("choices").onclick = (e) => {
+  const id = e.target.closest("[data-topic]")?.dataset.topic;
+  if (id === undefined) return;
+  chosen = !id ? [] : chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
+  try { localStorage.setItem(TOPICS, JSON.stringify(chosen)); } catch {}
+  drawTopics();
+  document.querySelector(`[data-topic="${id}"]`).focus({ preventScroll: true });
+};
+function play() { show("game"); start(CATEGORIES.filter((c) => chosen.includes(c.id))); }
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
@@ -294,14 +305,10 @@ function closePanel() {
   from = null;
 }
 
-// #filter beside Play does nothing yet: Seb wants it there first, its choices come later.
-$("start").onclick = () => play(null, $("start"), "home");
-$("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
-$("legendsquiz").onclick = () => play(CATEGORIES[1], $("legendsquiz"), "quizzes");
-$("lawsquiz").onclick = () => play(CATEGORIES[2], $("lawsquiz"), "quizzes");
-$("leaguequiz").onclick = () => play(CATEGORIES[3], $("leaguequiz"), "quizzes");
-$("formationsquiz").onclick = () => play(CATEGORIES[4], $("formationsquiz"), "quizzes");
-$("quit").onclick = () => leave();
+$("start").onclick = play;
+$("filter").onclick = () => openPanel("topicfilter", $("filter"));
+$("playtopics").onclick = () => { closePanel(); play(); };
+$("quit").onclick = () => { show("home"); $("start").focus({ preventScroll: true }); };
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
 $("daily").onclick = openToday;
@@ -333,8 +340,6 @@ setOnPlayer((id, button) => openPlayer(id, button, "game"));
 $("playerback").onclick = () => { $("profile").innerHTML = ""; if (cameFrom === "today") drawFilm(); show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
-$("quiz").onclick = () => openLearn("quizzes", "qt");
-$("quizzesback").onclick = () => { show("home"); $("quiz").focus({ preventScroll: true }); };
 $("creditsrow").onclick = () => { closePanel(); drawCredits(); openLearn("creditscreen", "ct"); };
 $("creditsback").onclick = () => { show("home"); $("menu").focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll("[data-x]")) b.onclick = closePanel;
