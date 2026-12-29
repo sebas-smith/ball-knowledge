@@ -3,6 +3,8 @@ import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
+import { PLAYERS, GROUPS, CHECKED } from "./players.js";
+import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
 import { start, setOnAnswer, bar, TICK } from "./game.js";
 
@@ -56,6 +58,38 @@ function openFinal(button) {
   openLearn("final", "ft");
 }
 
+// Players: a grid for each group, and a page about each player
+let group = "legends";
+function drawPlayers() {
+  $("groups").innerHTML = GROUPS.map(([id, name]) => `<button data-group="${id}" aria-pressed="${id === group}">${name.replace(" Players", "")}</button>`).join("");
+  $("squad").innerHTML = PLAYERS[group].map((p) => `<button class="card face" data-player="${p.id}"><img src="players/${p.id}.webp" alt="" loading="lazy" draggable="false"><b>${p.name}</b></button>`).join("");
+}
+function age(born, on = dayKey()) {
+  const [y, m, d] = born.split("-").map(Number), [Y, M, D] = on.split("-").map(Number);
+  return Y - y - (M < m || (M === m && D < d) ? 1 : 0);
+}
+const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+function openPlayer(button) {
+  const p = PLAYERS[group].find((x) => x.id === button.dataset.player), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
+  const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
+  const list = (title, items) => items.length ? `<section class="card part"><h2>${title}</h2>${items.join("")}</section>` : "";
+  $("pn").textContent = p.name;
+  $("profile").innerHTML = `<img class="portrait" src="players/${p.id}.webp" alt="${p.name}">
+   <section class="card facts">${row("Age", p.died ? `Died in ${p.died.slice(0, 4)}, aged ${age(p.born, p.died)}` : age(p.born))}${row("Born", longDate(p.born))}${row("Position", p.position)}
+    ${row("Country", `${p.flag ? `<img src="flags/${p.flag}.svg" alt="">` : ""}${p.country}`)}${row(group === "legends" ? "Best known at" : "Club", p.club)}${row("Height", p.height.toFixed(2) + " m")}
+    ${p.caps ? row(`For ${p.country}`, `${p.caps[0]} games${p.caps.length > 1 ? `, ${p.caps[1]} ${p.caps[1] === 1 ? "goal" : "goals"}` : ""}`) : ""}</section>
+   <section class="card part"><h2>Best Attributes</h2><ul class="chips">${p.best.map((b) => `<li>${b}</li>`).join("")}</ul></section>
+   <section class="card part"><h2>What to Know</h2><ul class="know">${p.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
+   <section class="card part film"><h2>Highlights</h2>${navigator.onLine ? `<iframe src="https://www.youtube.com/embed/${video}?playsinline=1&rel=0" title="${p.name} highlights" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<p>The video needs an internet connection.</p>`}
+    <p class="soft">${length}, by ${channel}. <a href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener">Open in YouTube</a></p></section>
+   ${list("Career", p.career.map((c) => { const at = c.indexOf(" "); return `<div class="row"><span class="soft">${c.slice(0, at)}</span><b>${c.slice(at + 1)}</b></div>`; }))}
+   ${list("Trophies and Awards", p.won.map((w) => { const at = w.lastIndexOf(" "); return `<div class="row"><span>${w.slice(0, at)}</span><b>${w.slice(at + 1)}</b></div>`; }))}
+   <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
+  place = $("screen").scrollTop;
+  opened = button;
+  openLearn("player", "pn");
+}
+
 // Press and hold a host flag to see the country's name, or a ball to see what it is called. Scrolling or letting go puts it away.
 let hold;
 function showName(flag) {
@@ -92,6 +126,7 @@ setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
   $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("playercredits").innerHTML = Object.values(PLAYERS).flat().map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
 }
 
@@ -153,6 +188,11 @@ $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+$("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
+$("groups").onclick = (e) => { const b = e.target.closest("[data-group]"); if (!b) return; group = b.dataset.group; drawPlayers(); $("screen").scrollTo(0, 0); $("groups").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
+$("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b); };
+$("playerback").onclick = () => { $("profile").innerHTML = ""; show("players"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
+$("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("quiz").onclick = () => openLearn("quizzes", "qt");
 $("quizzesback").onclick = () => { show("home"); $("quiz").focus({ preventScroll: true }); };
@@ -179,7 +219,7 @@ if ("serviceWorker" in navigator) {
     if ($("home").hidden) updated = true; else location.reload();
   });
   // Fetches the quiz photos in the background, so that they show offline too.
-  navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: Object.keys(PHOTOS).map((p) => `photos/${p}.webp`) }), 4000));
+  navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: [...Object.keys(PHOTOS).map((p) => `photos/${p}.webp`), ...Object.keys(PLAYER_PHOTOS).map((p) => `players/${p}.webp`)] }), 4000));
 }
 
 // A sync link opened in the browser: fill it in, and let the person press Connect.

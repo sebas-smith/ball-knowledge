@@ -38,6 +38,6 @@ export const PHOTOS = {
   "2026-place": ["MetLife Stadium near New York, where the 2026 final was played", "MiracleMiles", "by/4.0", "MetLife_Stadium_Exterior,_2026_FIFA_World_Cup_(June_20,_2026)_(cropped).jpg", "50% 45%"],
 };
 
-const licence = (cc) => cc ? `<a href="https://creativecommons.org/${cc.startsWith("zero") ? "publicdomain" : "licenses"}/${cc}/" target="_blank" rel="noopener">${cc.startsWith("zero") ? "CC0" : "CC " + cc.replace("/", " ").toUpperCase()}</a>` : "public domain";
+const licence = (cc) => cc === "credit" ? "free to use with this credit" : cc ? `<a href="https://creativecommons.org/${cc.startsWith("zero") ? "publicdomain" : "licenses"}/${cc}/" target="_blank" rel="noopener">${cc.startsWith("zero") ? "CC0" : "CC " + cc.replaceAll("/", " ").toUpperCase()}</a>` : "public domain";
 /** "by NAME, LICENCE", with links to the photo and the licence. */
-export const credit = (name, by, cc, file) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${name}</a>, by ${by}, ${licence(cc)}`;
+export const credit = (name, by, cc, file) => `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${name}</a>, ${by === "Unknown photographer" ? "photographer unknown" : `by ${by}`}, ${licence(cc)}`;
