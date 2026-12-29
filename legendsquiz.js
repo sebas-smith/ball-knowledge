@@ -1,28 +1,29 @@
-// The Legends quiz: four questions about each player in players.js, always asked together and in this order, so that no answer
+// The Players quiz (called legends in the code, from its first name; the question ids must not change): four questions about each player in players.js, always asked together and in this order, so that no answer
 // gives away one still to come. bank.js adds them to the quizzes and to Unlimited Play.
 import { LEGENDS } from "./players.js";
 
 const PLAYERS = Object.values(LEGENDS).flat();
 
 // Whoever is playing on is asked about at the club they are best known for, which is not always the one they are at now
-const BEST_KNOWN = { modric: "Real Madrid", "cristiano-ronaldo": "Real Madrid", suarez: "Barcelona", messi: "Barcelona", neymar: "Paris Saint-Germain" };
+const BEST_KNOWN = { modric: "Real Madrid", "cristiano-ronaldo": "Real Madrid", suarez: "Barcelona", messi: "Barcelona", neymar: "Paris Saint-Germain", "de-bruyne": "Manchester City", lewandowski: "Bayern Munich", salah: "Liverpool" };
 const mainClub = (p) => BEST_KNOWN[p.id] || p.club;
 const CLUBS = [...new Set(PLAYERS.map(mainClub))];
 const career = (p) => [...new Set(p.career.map((c) => c.slice(c.indexOf(" ") + 1)).filter((c) => !c.startsWith("Clubs in"))
   .flatMap((c) => c.replace(/ (\(.*|and others)$/, "").split(", ")))];
 
 // Typed names: the full name and the last word of it count for everyone, and these too
-const ALSO = { cafu: [], "roberto-carlos": [], vanbasten: ["Van Basten"], ronaldinho: ["Ronaldinho Gaúcho"], "ronaldo-r9": ["Ronaldo Nazário", "R9"], "cristiano-ronaldo": ["Cristiano", "CR7"], ibrahimovic: ["Zlatan"], gascoigne: ["Gazza"], "yaya-toure": ["Yaya"], messi: ["Leo Messi"], "xabi-alonso": ["Xabi"] };
+const ALSO = { cafu: [], "roberto-carlos": [], vanbasten: ["Van Basten"], ronaldinho: ["Ronaldinho Gaúcho"], "ronaldo-r9": ["Ronaldo Nazário", "R9"], "cristiano-ronaldo": ["Cristiano", "CR7"], ibrahimovic: ["Zlatan"], gascoigne: ["Gazza"], "yaya-toure": ["Yaya"], messi: ["Leo Messi"], "xabi-alonso": ["Xabi"], "van-dijk": ["Van Dijk", "Virgil"], "de-bruyne": ["De Bruyne", "KDB"], aguero: ["Kun Agüero"], salah: ["Mo Salah"] };
 const names = (p) => [p.name, ...(p.id === "roberto-carlos" ? [] : [p.name.split(" ").at(-1)]), ...(ALSO[p.id] || [])];
 
 // Country: nationality, part of the world, flag file, and what else counts when typed. Wrong answers come from the same part of the world.
 const NATIONS = {
   Italy: ["Italian", "Europe", "it"], Spain: ["Spanish", "Europe", "es"], Germany: ["German", "Europe", "de", "West Germany", "West German"], England: ["English", "Europe", "gb-eng"],
   France: ["French", "Europe", "fr"], Netherlands: ["Dutch", "Europe", "nl", "Holland"], Portugal: ["Portuguese", "Europe", "pt"], Croatia: ["Croatian", "Europe", "hr", "Croat"],
-  Sweden: ["Swedish", "Europe", "se", "Swede"], "Northern Ireland": ["Northern Irish", "Europe", "gb-nir"], "Soviet Union": ["Soviet", "Europe", "", "USSR", "Russia", "Russian"],
+  Sweden: ["Swedish", "Europe", "se", "Swede"], "Northern Ireland": ["Northern Irish", "Europe", "gb-nir"], Wales: ["Welsh", "Europe", "gb-wls"], Denmark: ["Danish", "Europe", "dk", "Dane"],
+  "Czech Republic": ["Czech", "Europe", "cz", "Czechia"], Belgium: ["Belgian", "Europe", "be"], Poland: ["Polish", "Europe", "pl", "Pole"], "Soviet Union": ["Soviet", "Europe", "", "USSR", "Russia", "Russian"],
   Brazil: ["Brazilian", "South America", "br"], Argentina: ["Argentinian", "South America", "ar", "Argentine"], Uruguay: ["Uruguayan", "South America", "uy"], Chile: ["Chilean", "South America", "cl"],
   "Ivory Coast": ["Ivorian", "Africa", "ci", "Côte d’Ivoire"], Cameroon: ["Cameroonian", "Africa", "cm"], Liberia: ["Liberian", "Africa", "lr"],
-  Nigeria: ["Nigerian", "Africa", "ng"], Ghana: ["Ghanaian", "Africa", "gh"], Senegal: ["Senegalese", "Africa", "sn"],
+  Nigeria: ["Nigerian", "Africa", "ng"], Ghana: ["Ghanaian", "Africa", "gh"], Senegal: ["Senegalese", "Africa", "sn"], Egypt: ["Egyptian", "Africa", "eg"],
 };
 
 // Positions: what may be offered as a wrong answer to each, leaving out any that could be argued for. A few players filled so many
@@ -34,7 +35,7 @@ const NOT = {
   [AM]: [GK, CB, LB, RB, DM], "Right midfielder": [GK, CB, LB, ST], [W]: [GK, CB, LB, DM, ST], "Right winger": [GK, CB, LB, DM, ST],
   [ST]: [GK, CB, LB, DM, AM], "Second striker": [GK, CB, LB, DM], Forward: [GK, CB, LB, RB, DM],
 };
-const NOT_FOR = { gullit: [GK, LB, RB], matthaus: [GK, LB, W, ST], "yaya-toure": [GK, LB, W, ST] };
+const NOT_FOR = { gullit: [GK, LB, RB], matthaus: [GK, LB, W, ST], "yaya-toure": [GK, LB, W, ST], lahm: [GK, CB, W, ST], nedved: [GK, CB, RB, ST], bale: [GK, CB, RB, DM] };
 const position = (p) => p.position.split(" and ")[0];
 
 /** All the questions. The helpers come from bank.js. */

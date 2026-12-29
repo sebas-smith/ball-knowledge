@@ -1,4 +1,4 @@
-// Club badges for the Legends pages, the Premier League winners and Formations. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
+// Club badges for the Players pages, the Premier League winners and Formations. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
 // pattern, and a three-letter code. Clubs own their real badges, so never trace one, copy its layout or draw its emblem.
 // Each club: code, outline (S shield, P pointed shield, C circle, O oval), rim, colour of the code, then the layers from back to front:
 //   #colour fills it · v/h stripes down or across: v,how many,colour · b band behind the code · t top part: t,colour,height
@@ -143,6 +143,32 @@ const CLUBS = {
   "San Antonio Thunder": ["SAT", "S", W, W, "#213475", `f,${R},48`],
   "Seattle Sounders": ["SEA", "C", "#1f5fae", "#1f5fae", W, "f,#2c9a4b,48"],
   "Al-Hilal": ["HIL", "C", W, W, "#1440c0", "r,#fff"],
+  "Brøndby": ["BIF", "S", "#1c4fa1", "#1c4fa1", "#ffd91f", "f,#1c4fa1,48"],
+  "Hvidovre": ["HIF", "C", W, W, "#d3122a", "f,#1c4fa1,48"],
+  "Sparta Prague": ["SPA", "C", Y, W, "#8a1330", "r,#ffd21f", "f,#1c4fa1,50"],
+  "Rennes": ["REN", "S", K, W, "#dd1a22", `v,5,${K}`, `b,${K}`],
+  "Nottingham Forest": ["NFO", "P", W, W, "#dd0a14", "r,#fff"],
+  "Stuttgart": ["VFB", "P", Y, W, W, `b,${R}`],
+  "Genk": ["GNK", "C", W, W, "#1546a0", "r,#fff"],
+  "Werder Bremen": ["SVW", "P", W, W, "#0c8a4c", "f,#fff,49"],
+  "Wolfsburg": ["WOB", "C", W, W, "#58a618", "r,#fff"],
+  "Deportivo La Coruña": ["DEP", "C", G, W, W, "v,7,#1550b0", "b,#1550b0"],
+  "AEK Athens": ["AEK", "P", K, K, "#ffd91f", `f,${K},48`],
+  "Dukla Prague": ["DUK", "C", Y, Y, "#8a1f33", "f,#ffd21f,49"],
+  "Santa Cruz": ["STC", "S", W, W, K, `h,7,${R}`, `b,${K}`],
+  "Mogi Mirim": ["MOG", "S", R, W, W, `h,5,${R}`, `b,${R}`],
+  "Lyon": ["LYO", "P", G, W, "#17408f", `f,${R},48`, "l,#fff,47"],
+  "Al-Ittihad": ["ITT", "C", K, "#ffd91f", "#ffd91f", `v,5,${K}`, `b,${K}`],
+  "Independiente": ["IND", "S", W, W, "#d8172a", "r,#fff"],
+  "Lech Poznań": ["LPO", "P", W, W, "#1650a8", "f,#fff,49"],
+  "Borussia Dortmund": ["BVB", "C", K, K, "#ffe11f", `r,${K}`],
+  "Znicz Pruszków": ["ZNI", "S", R, R, "#ffd91f", `f,${R},49`],
+  "Chicago Fire": ["CHI", "C", "#7bb9e8", W, "#c4122e", `f,${N},48`],
+  "Los Angeles FC": ["LAF", "P", G, G, K, `r,${G}`],
+  "Lille": ["LIL", "P", W, W, "#dd1a22", `f,${N},48`],
+  "Al-Mokawloon": ["MOK", "S", K, K, "#ffd91f", `v,5,${K}`, "b,#ffd91f"],
+  "Basel": ["BSL", "S", G, W, R, "d,#174a9c", "b,#174a9c"],
+  "Trabzonspor": ["TRA", "C", W, W, "#7a1737", "v,5,#58a8dd", "b,#7a1737"],
 };
 CLUBS["Real Zaragoza"] = CLUBS.Zaragoza;
 

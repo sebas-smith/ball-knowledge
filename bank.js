@@ -99,7 +99,7 @@ const CUP_QUESTIONS = [
 // a go has. Questions with a set are always asked together, in the set's order, so a round must be a multiple of the set's length.
 export const CATEGORIES = [
   { id: "cups", name: "World Cup Winners", round: 10, questions: CUP_QUESTIONS },
-  { id: "legends", name: "Legends", round: 12, questions: legendQuestions({ four, typed, words }) },
+  { id: "legends", name: "Players", round: 12, questions: legendQuestions({ four, typed, words }) },
   { id: "laws", name: "Laws", round: 10, questions: lawQuestions({ four }) },
   { id: "league", name: "Premier League Winners", round: 10, questions: leagueQuestions({ four, typed, words, any, shuffle }) },
   { id: "formations", name: "Formations", round: 10, questions: formationQuestions({ four, typed }) },
