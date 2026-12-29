@@ -16,4 +16,4 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 
 Not built yet: more Learn topics, Quiz, the full question set, syncing between devices, and daily highlights videos.
 
-Font: Hanken Grotesk, SIL Open Font License (`fonts/LICENSE`).
+Font: Saira, SIL Open Font License (`fonts/LICENSE`). It is used for everything, headings included: new screens inherit it from `body`, with headings at weight 800.
