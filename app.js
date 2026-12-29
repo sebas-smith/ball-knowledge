@@ -30,13 +30,37 @@ function show(id) {
 
 // Learn
 function drawWinners() {
-  const trophy = $("cupsopen").querySelector("svg").outerHTML;
   $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, hosts, ball]) => `<li>
-   <div class="when"><h2>${year}</h2><div class="hosts">${hosts.split(" ").map((h) => `<img src="flags/${h}.svg" alt="Host: ${year === 1974 ? "West Germany" : HOSTS[h]}">`).join("")}</div></div>
+   <div class="when"><h2>${year}</h2><div class="hosts">${hosts.split(" ").map((h) => `<button data-name="${year === 1974 ? "West Germany" : HOSTS[h]}" aria-label="Host: ${year === 1974 ? "West Germany" : HOSTS[h]}"><img src="flags/${h}.svg" alt="" draggable="false"></button>`).join("")}</div></div>
    <img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}">
-   <div class="winner" role="group" aria-label="Winner: ${winner}">${trophy}<img src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
+   <div class="winner" role="group" aria-label="Winner: ${winner}"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
   $("credits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
 }
+
+// Press and hold a host flag to see the country's name. Scrolling or letting go puts it away.
+let hold;
+function showName(flag) {
+  const tip = $("tip"), app = $("app").getBoundingClientRect(), f = flag.firstChild.getBoundingClientRect();
+  tip.textContent = flag.dataset.name;
+  tip.hidden = false;
+  const middle = f.left + f.width / 2 - app.left, w = tip.offsetWidth;
+  const left = Math.max(8, Math.min(middle - w / 2, app.width - w - 8));
+  tip.style.left = left + "px";
+  tip.style.top = f.top - app.top - tip.offsetHeight - 12 + "px";
+  tip.style.setProperty("--point", middle - left + "px");
+}
+function hideName() { clearTimeout(hold); $("tip").hidden = true; }
+$("cups").addEventListener("pointerdown", (e) => {
+  const flag = e.target.closest("[data-name]");
+  hideName();
+  if (flag) hold = setTimeout(showName, 200, flag);
+});
+for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, hideName);
+$("screen").addEventListener("scroll", hideName, { passive: true });
+$("cups").addEventListener("contextmenu", (e) => { if (e.target.closest("[data-name]")) e.preventDefault(); });
+$("cups").addEventListener("focusin", (e) => { if (e.target.matches("[data-name]:focus-visible")) showName(e.target); });
+$("cups").addEventListener("focusout", hideName);
+
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
 // Unlimited play: goes through the questions in a new order each time, for ever

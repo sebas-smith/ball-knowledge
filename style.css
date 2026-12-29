@@ -68,18 +68,20 @@ dialog .round{background:#1a3d32}
 .topic{width:100%;display:flex;align-items:center;gap:16px;padding:20px 18px}
 .topic svg{flex:none}.topic svg:first-child{color:var(--lime)}
 .topic b{flex:1;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-/* The timeline, newest first: year and host flags, the match ball on the line, then the winner under a trophy */
+/* The timeline, newest first: year and host flags, the match ball on the line, then the winner */
 #cups{list-style:none;margin:0 auto;padding:14px 0 0;max-width:760px}
-#cups li{position:relative;display:grid;grid-template-columns:86px 1fr 174px;align-items:center;min-height:150px}
+#cups li{position:relative;display:grid;grid-template-columns:86px 1fr 174px;align-items:center;min-height:138px}
 #cups li::before{content:"";position:absolute;grid-column:2/3;left:calc(50% - 1.500px);top:0;bottom:0;width:3px;background:var(--line)}
 #cups li:first-child::before{top:50%}#cups li:last-child::before{bottom:50%}
 #cups img{display:block}
 .when,.winner{display:flex;flex-direction:column;align-items:center;text-align:center}
 .when h2{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
-.hosts{display:flex;gap:4px;margin-top:9px}.hosts img{width:26px;aspect-ratio:4/3;border-radius:4px}
+.hosts{display:flex}.hosts img{width:26px;aspect-ratio:4/3;border-radius:4px;pointer-events:none}
+.hosts button{padding:9px 2px 14px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tip{position:absolute;z-index:1;padding:8px 14px;border-radius:12px;background:var(--ink);color:#07160f;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;pointer-events:none}
+#tip::after{content:"";position:absolute;top:calc(100% - 1px);left:calc(var(--point) - 8px);border:8px solid transparent;border-bottom:0;border-top-color:var(--ink)}
 .ball{position:relative;grid-column:2;justify-self:center;width:76px;height:76px;border-radius:50%;background:var(--card);box-shadow:0 0 0 6px var(--bg)}
-.winner{position:relative;background:var(--play);border:2px solid var(--lime);border-radius:20px;padding:24px 8px 11px}
-.winner svg{position:absolute;top:-19px;width:40px;height:38px;padding:0 5px;background:var(--bg);color:var(--lime);border-radius:12px}
+.winner{background:var(--play);border:2px solid var(--lime);border-radius:20px;padding:14px 8px 11px}
 .winner img{width:72px;aspect-ratio:4/3;border-radius:8px}
 .winner b{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:8px}
 details{color:var(--soft);font-size:14px;margin-top:20px}
@@ -97,10 +99,10 @@ summary::-webkit-details-marker{display:none}
 #game{max-width:680px;margin:auto;padding:28px 20px 36px}#q{font-size:42px}.a{min-height:72px;font-size:21px}
 .learn{padding:0 36px 36px;max-width:1280px;margin:auto}.top{padding:28px 0 20px;gap:18px}.top h1{font-size:40px}
 .topic{padding:28px}.topic b{font-size:30px}
-#cups li{grid-template-columns:230px 1fr 230px;min-height:204px}
-.when h2{font-size:48px}.hosts{gap:7px;margin-top:13px}.hosts img{width:42px;border-radius:6px}
+#cups li{grid-template-columns:230px 1fr 230px;min-height:190px}
+.when h2{font-size:48px}.hosts img{width:42px;border-radius:6px}.hosts button{padding:13px 3.500px}#tip{font-size:21px;padding:10px 18px}
 .ball{width:124px;height:124px;box-shadow:0 0 0 9px var(--bg)}
-.winner{border-radius:26px;padding:32px 12px 16px}.winner svg{width:52px;height:50px;top:-25px}.winner img{width:104px;border-radius:11px}.winner b{font-size:29px;margin-top:11px}
+.winner{border-radius:26px;padding:20px 12px 16px}.winner img{width:104px;border-radius:11px}.winner b{font-size:29px;margin-top:11px}
 details{font-size:16px;max-width:680px;margin-inline:auto}
 dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;padding:26px 28px 30px}
 }
