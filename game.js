@@ -4,18 +4,26 @@ import { PHOTOS, credit } from "./photos.js";
 import { WORLD_CUPS } from "./worldcups.js";
 import { PLAYER_PHOTOS, PLAYER_FACES } from "./playermedia.js";
 import { badge } from "./badges.js";
+import { MANAGERS } from "./managers.js";
+import { LEAGUE_PHOTOS } from "./leaguephotos.js";
+import { seasonName } from "./leaguequiz.js";
 import { record } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 export const TICK = '<svg class="i" style="stroke-width:3.2" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
 const flagsOf = (flags = []) => flags.map((f) => `<img class="flag" src="flags/${f}.svg" alt="">`).join("");
-const inside = ({ label, flags, ball, club }) => club ? `${badge(club)}<span>${label}</span>` : ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
+const ARROW = '<svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const inside = ({ label, flags, ball, club, manager }) => manager ? `<img class="mface" src="managers/${manager}.webp" alt=""><span>${label}</span>` : club ? `${badge(club)}<span>${label}</span>` : ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
 
-let quiz, answered, score, missed, recent, q, item, upcoming, onAnswer = () => {}, onPlayer = () => {};
+let quiz, answered, score, missed, recent, q, item, upcoming, onAnswer = () => {}, onPlayer = () => {}, onSeason = () => {};
 let rest = []; // what is still to come of a set of questions that belong together, such as the four about one legend
 export const setOnAnswer = (f) => { onAnswer = f; };
 /** What to do when the photo of a legend is pressed: f(id, button). */
 export const setOnPlayer = (f) => { onPlayer = f; };
+// Keeps a season such as 2009–10 on one line
+const whole = (text) => text.replace(/\b\d{4}–\d\d\b/g, '<span class="nb">$&</span>');
+/** What to do when a Premier League season's picture is pressed: f(year, button). */
+export const setOnSeason = (f) => { onSeason = f; };
 
 /** Starts Unlimited Play, or a round from one category. */
 export function start(category) {
@@ -32,6 +40,7 @@ function prepare() {
   upcoming = { item: next, q: next.make() };
   for (const p of [upcoming.q.before, upcoming.q.after]) if (p) new Image().src = `photos/${p}.webp`;
   if (upcoming.q.player) new Image().src = `players/${upcoming.q.player}.webp`;
+  if (upcoming.q.plate?.season) new Image().src = `photos/league-${upcoming.q.plate.season}.webp`;
 }
 
 function photo(img, id) {
@@ -55,20 +64,32 @@ function legend(id) {
   void img.offsetWidth; img.style.transition = "";
 }
 
+// The picture above a Premier League question: a badge, the trophy or a title-winning photo. After the answer it shows the season's photo and opens the season.
+function plate(p, open) {
+  const box = $("plate"), id = p?.season && `league-${p.season}`;
+  box.hidden = !p;
+  if (!p) return box.replaceChildren();
+  box.className = open ? "open" : ""; box.disabled = !open;
+  box.setAttribute("aria-label", open ? `See ${q.crest} in ${seasonName(p.season)}` : p.photo ? "A title-winning photo" : p.club ? `${p.club} badge` : "Premier League trophy");
+  box.onclick = () => onSeason(p.season, box);
+  box.innerHTML = open || p.photo ? `<img src="photos/${id}.webp" alt="" draggable="false" style="object-position:${LEAGUE_PHOTOS[id][4]}">${open ? `<span class="corner">${badge(q.crest)}</span><span class="see">See ${seasonName(p.season)}${ARROW}</span>` : ""}`
+    : p.club ? badge(p.club) : `<img class="cup" src="icons/league-trophy.svg" alt="" draggable="false">`;
+}
+
 function ask() {
   if (!upcoming) prepare();
   ({ item, q } = upcoming); upcoming = null;
-  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""} ${q.long ? "long" : ""} ${q.wordy ? "wordy" : ""}`;
+  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""} ${q.plate ? "hasplate" : ""} ${q.crests ? "crests" : ""} ${q.long ? "long" : ""} ${q.wordy ? "wordy" : ""}`;
   photo($("before"), q.before); photo($("after"), q.after);
   $("before").classList.toggle("blur", !!q.blur);
-  legend(q.player);
+  legend(q.player); plate(q.plate);
   $("run").textContent = quiz ? `${answered + 1} of ${quiz.round}` : `${answered} answered this session`;
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
-  $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.lead ? `<small>${q.lead}</small>` : ""}${q.text}</span>`;
+  $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.lead ? `<small>${q.lead}</small>` : ""}${whole(q.text)}</span>`;
   $("told").innerHTML = ""; $("told").className = "";
   $("next").hidden = true; $("next").textContent = "Next";
-  $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before || q.player ? "tiles" : "";
+  $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before || q.player || q.plate ? "tiles" : "";
   (q.pairs ? askPairs : q.accept ? askTyped : askOptions)();
   $("screen").scrollTo(0, 0);
   $("q").focus({ preventScroll: true });
@@ -136,7 +157,7 @@ function askPairs() {
 function finish(right, slips) {
   record(item.id, right);
   answered++;
-  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(q.wordy ? "<br>" : ", ") } : { text: q.lead ? `${q.lead} ${q.text}` : q.text, ball: q.ball, player: q.player, answer: q.answer });
+  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(q.wordy ? "<br>" : ", ") } : { text: q.lead ? `${q.lead} ${q.text}` : q.text, ball: q.ball, player: q.player, crest: q.crest, answer: q.crest && q.lead && q.more ? `${q.answer}. ${q.more}` : q.answer });
   onAnswer();
   // The real photo and the real ball, now that they can't give anything away
   $("game").classList.add("shown");
@@ -144,14 +165,17 @@ function finish(right, slips) {
   for (const b of $("as").querySelectorAll("[data-ball]")) b.src = `balls/${b.dataset.ball}.webp`;
   const profile = q.player && item === item.set.at(-1);
   if (profile) { const box = $("legend"); box.disabled = false; box.className = "open"; box.setAttribute("aria-label", "See the player’s profile"); }
+  if (q.plate?.season) plate(q.plate, true);
+  // Matched seasons open too
+  for (const b of $("as").querySelectorAll("[data-pair]")) { const { season } = q.pairs[b.dataset.pair][0]; if (season) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => onSeason(season, b); } }
   if (!quiz) $("run").textContent = `${answered} answered this session`;
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
   const balls = q.ball ? [q.ball] : [...$("as").querySelectorAll("[data-ball]")].map((b) => +b.dataset.ball);
   const ballCredit = balls.map((y) => { const c = WORLD_CUPS.find(([x]) => x === y); return credit(balls.length > 1 ? c[4] : "Ball photo", c[5], c[6], c[7]); }).join("; ");
-  const p = PHOTOS[q.after], [by, cc, file] = PLAYER_PHOTOS[q.player] || [];
+  const p = PHOTOS[q.after] || (q.plate?.season && LEAGUE_PHOTOS[`league-${q.plate.season}`]), [by, cc, file] = PLAYER_PHOTOS[q.player] || [];
   $("told").className = right ? "good" : "bad";
-  $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : ""}<b>${verdict}</b></p>${q.more ? `<p>${q.more}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}${file ? `<p class="caption">${credit("Photo", by, cc, file)}, cropped.</p>` : ""}`;
+  $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : q.accept && q.face ? `<img class="mface" src="managers/${q.face}.webp" alt="">` : ""}<b>${verdict}</b></p>${q.more ? `<p>${whole(q.more)}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}${file ? `<p class="caption">${credit("Photo", by, cc, file)}, cropped.</p>` : ""}`;
   const last = quiz && answered === quiz.round;
   if (!last) prepareLater(); else $("next").textContent = "See your score";
   $("next").hidden = false;
@@ -164,12 +188,12 @@ function results() {
   const p = progress(quiz);
   $("game").className = "results";
   photo($("before")); photo($("after"));
-  $("bigball").hidden = true; legend();
+  $("bigball").hidden = true; legend(); plate();
   $("run").textContent = quiz.name;
   $("q").innerHTML = `<span>${score} out of ${quiz.round}</span>`;
   $("as").className = "";
   $("as").innerHTML = `<section class="card done"><p>${p.answered} of ${p.total} questions answered</p>${bar(p)}</section>
-   ${missed.length ? `<h3>To remember</h3><ul class="card missed">${missed.map((m) => `<li>${m.ball ? `<img src="balls/${m.ball}.webp" alt="">` : m.player ? `<img src="players/${m.player}.webp" alt="">` : ""}<span><span class="soft">${m.text}</span><b>${m.answer}</b></span></li>`).join("")}</ul>` : ""}`;
+   ${missed.length ? `<h3>To remember</h3><ul class="card missed">${missed.map((m) => `<li>${m.ball ? `<img src="balls/${m.ball}.webp" alt="">` : m.player ? `<img src="players/${m.player}.webp" alt="">` : m.crest ? badge(m.crest) : ""}<span><span class="soft">${whole(m.text)}</span><b>${m.answer}</b></span></li>`).join("")}</ul>` : ""}`;
   $("told").innerHTML = ""; $("told").className = "";
   $("next").textContent = `Play ${quiz.round} more`;
   $("next").hidden = false;
