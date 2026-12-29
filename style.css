@@ -61,6 +61,25 @@ dialog .round{background:#1a3d32}
 .row b{font-size:20px;font-weight:800}
 #app{position:relative;height:100%;container-type:size;overflow:hidden}#screen{height:100%;overflow-y:auto;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @supports(height:100dvh){html,body{height:100dvh}}
+/* Learn */
+.learn{padding:0 16px 24px}
+.top{position:sticky;top:0;z-index:1;background:var(--bg);box-shadow:0 -80px 0 80px var(--bg);clip-path:inset(-80px -40px 0);display:flex;align-items:center;gap:14px;padding:14px 0 12px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1;outline:0}
+.topic{width:100%;display:flex;align-items:center;gap:16px;padding:20px 18px}
+.topic>span{flex:1}.topic svg{flex:none}.topic svg:first-child{color:var(--lime)}
+.topic b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+#cups{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cup{display:flex;gap:18px;padding:12px}
+.logo{width:46%;aspect-ratio:4/5;flex:none;border-radius:14px;overflow:hidden}
+.logo svg,.logo img{display:block;width:100%;height:100%;object-fit:contain}
+.logo.real{background:#fff;padding:10px}
+.won{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:4px 0}
+.won h2{font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1;margin-bottom:auto;font-variant-numeric:tabular-nums}
+.flag{width:76px;aspect-ratio:4/3;border-radius:8px;margin:10px 0 8px}
+.won b{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.won a,.won .soft{font-size:15px;min-height:44px;display:flex;align-items:center;margin-bottom:-8px}
+.won a{color:var(--lime);text-underline-offset:3px}
+.won a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* iPad Air: portrait, then landscape */
 @container (min-width:700px){
 #home{padding:28px 36px 32px;gap:18px;max-width:1280px;margin:auto}
@@ -70,11 +89,15 @@ dialog .round{background:#1a3d32}
 #daily{padding:18px;gap:22px}#daily b{font-size:28px}#thumb{width:34%}
 #streak{padding:22px 28px}#days{font-size:46px}#streak p{font-size:17px}#week{max-width:480px}#week li{font-size:16px}#week span{width:38px;height:38px}
 #game{max-width:680px;margin:auto;padding:28px 20px 36px}#q{font-size:42px}.a{min-height:72px;font-size:21px}
+.learn{padding:0 36px 36px;max-width:1280px;margin:auto}.top{padding:28px 0 20px;gap:18px}.top h1{font-size:40px}
+.topic{padding:28px}.topic b{font-size:30px}.topic .soft{font-size:18px}
+#cups{grid-template-columns:1fr 1fr;gap:18px}.cup{padding:14px}
 dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;padding:26px 28px 30px}
 }
 @container (min-width:900px) and (orientation:landscape){
 #home{grid-template:"top top top" auto "play learn quiz" minmax(170px,1.15fr) "play daily daily" minmax(140px,1fr) "streak streak streak" minmax(96px,.62fr)/1.75fr 1fr 1fr;padding-block:20px 24px}
 #thumb{width:46%}
+#cups{grid-template-columns:repeat(3,1fr)}
 #play h1{font-size:52px}#play{column-gap:20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
