@@ -1,17 +1,12 @@
-import { QUESTIONS } from "./questions.js";
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
-import { record, summary, dayKey } from "./progress.js";
+import { summary, dayKey } from "./progress.js";
+import { CATEGORIES, progress } from "./bank.js";
+import { PHOTOS, credit } from "./photos.js";
+import { start, setOnAnswer, bar, TICK } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
-const TICK = '<svg class="i" style="stroke-width:3.2" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 
 // Home
 function draw() {
@@ -20,6 +15,10 @@ function draw() {
   $("p2").textContent = s.answered ? Math.round(s.correct / s.answered * 100) + "%" : "–";
   $("days").textContent = $("p3").textContent = s.streak;
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "done" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
+  $("topicprogress").innerHTML = CATEGORIES.map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
+  const cups = progress(CATEGORIES[0]);
+  $("cupsdone").textContent = `${cups.answered} of ${cups.total} answered`;
+  $("cupsbar").innerHTML = bar(cups);
 }
 
 let updated = false; // a new version is ready and loads on the next visit to the home screen
@@ -82,37 +81,17 @@ $("cups").addEventListener("focusout", hideName);
 
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
-// Unlimited play: goes through the questions in a new order each time, for ever
-let deck = [], last, run = 0;
-function ask() {
-  if (!deck.length) { deck = shuffle(QUESTIONS); if (deck.at(-1) === last) deck.reverse(); }
-  const [text, right, ...wrong] = last = deck.pop();
-  $("q").textContent = text;
-  $("next").style.visibility = "hidden";
-  $("run").textContent = `${run} answered this session`;
-  $("as").replaceChildren(...shuffle([right, ...wrong]).map((t) => {
-    const b = document.createElement("button");
-    b.className = "a"; b.textContent = t;
-    b.onclick = () => answer(b, right);
-    return b;
-  }));
-  $("screen").scrollTo(0, 0);
-  $("q").focus({ preventScroll: true });
+// Playing: Unlimited Play leaves to the home screen, a quiz to the list of quizzes
+let leave;
+function play(category, button, back) {
+  leave = () => { show(back); button.focus({ preventScroll: true }); };
+  show("game"); start(category);
 }
+setOnAnswer(draw);
 
-function answer(b, right) {
-  const correct = b.textContent === right;
-  for (const x of $("as").children) {
-    x.disabled = true;
-    if (x.textContent === right) { x.classList.add("yes"); x.insertAdjacentHTML("beforeend", TICK); }
-  }
-  if (!correct) b.classList.add("no");
-  record(correct);
-  run++;
-  $("run").textContent = `${run} answered this session`;
-  draw();
-  $("next").style.visibility = "";
-  $("next").focus({ preventScroll: true });
+function drawCredits() {
+  $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
 }
 
 // Panels
@@ -132,9 +111,9 @@ function closePanel() {
   from = null;
 }
 
-$("start").onclick = () => { run = 0; show("game"); ask(); };
-$("next").onclick = ask;
-$("quit").onclick = () => { show("home"); $("start").focus({ preventScroll: true }); };
+$("start").onclick = () => play(null, $("start"), "home");
+$("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
+$("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => openPanel("sync", $("menu"));
 $("daily").onclick = () => openPanel("hl", $("daily"));
@@ -144,7 +123,10 @@ $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); o
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
-$("quiz").onclick = () => { $("st").textContent = "Quiz"; openPanel("soon", $("quiz")); };
+$("quiz").onclick = () => openLearn("quizzes", "qt");
+$("quizzesback").onclick = () => { show("home"); $("quiz").focus({ preventScroll: true }); };
+$("creditsrow").onclick = () => { closePanel(); drawCredits(); openLearn("creditscreen", "ct"); };
+$("creditsback").onclick = () => { show("home"); $("menu").focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll("[data-x]")) b.onclick = closePanel;
 $("scrim").onclick = closePanel;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && from) closePanel(); });
@@ -165,4 +147,6 @@ if ("serviceWorker" in navigator) {
     if (!had) return;
     if ($("home").hidden) updated = true; else location.reload();
   });
+  // Fetches the quiz photos in the background, so that they show offline too.
+  navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: Object.keys(PHOTOS).map((p) => `photos/${p}.webp`) }), 4000));
 }

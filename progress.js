@@ -1,6 +1,7 @@
 // What has been answered, kept on this device.
 // Each device counts only its own answers, per day, under its own id. Syncing can then join two devices by
 // taking both sets, with nothing counted twice: { me, by: { deviceId: { "2026-12-29": [answered, correct] } } }
+// q holds the last answer to each question by its id in bank.js: { questionId: [1 if right or 0, time] }. To join two devices, keep the later.
 const KEY = "ballknowledge.progress.v1";
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -16,9 +17,13 @@ function load() {
   return { me, by: { [me]: {} } };
 }
 
-export function record(correct, now = new Date()) {
+/** The last answer to each question: { id: [right, time] } */
+export const answers = () => load().q || {};
+
+export function record(id, correct, now = new Date()) {
   const s = load(), mine = s.by[s.me], k = dayKey(now), [n, ok] = mine[k] || [0, 0];
   mine[k] = [n + 1, ok + (correct ? 1 : 0)];
+  (s.q ||= {})[id] = [correct ? 1 : 0, +now];
   try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }
 }
 

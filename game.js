@@ -1,0 +1,163 @@
+// The question screen, shared by Unlimited Play and the quizzes: options, typed answers and matching, over a photo.
+import { ALL, pick, progress, accepted, shuffle } from "./bank.js";
+import { PHOTOS, credit } from "./photos.js";
+import { WORLD_CUPS } from "./worldcups.js";
+import { record } from "./progress.js";
+
+const $ = (id) => document.getElementById(id);
+export const TICK = '<svg class="i" style="stroke-width:3.2" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
+const ROUND = 10;
+const flagsOf = (flags = []) => flags.map((f) => `<img class="flag" src="flags/${f}.svg" alt="">`).join("");
+const inside = ({ label, flags, ball }) => ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
+
+let quiz, answered, score, missed, recent, q, item, upcoming, onAnswer = () => {};
+export const setOnAnswer = (f) => { onAnswer = f; };
+
+/** Starts Unlimited Play, or a round of ten from one category. */
+export function start(category) {
+  quiz = category; answered = score = 0; missed = []; recent = []; upcoming = null;
+  ask();
+}
+
+// Decides the question after this one early, so that its photo is already loading
+function prepare() {
+  item = null;
+  const next = pick(quiz ? quiz.questions : ALL, recent);
+  recent.push(next.id); if (recent.length > (quiz ? ROUND : 5)) recent.shift();
+  upcoming = { item: next, q: next.make() };
+  for (const p of [upcoming.q.before, upcoming.q.after]) if (p) new Image().src = `photos/${p}.webp`;
+}
+
+function photo(img, id) {
+  img.hidden = !id;
+  if (!id) return img.removeAttribute("src");
+  img.src = `photos/${id}.webp`;
+  img.style.objectPosition = PHOTOS[id][4];
+}
+
+function ask() {
+  if (!upcoming) prepare();
+  ({ item, q } = upcoming); upcoming = null;
+  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""}`;
+  photo($("before"), q.before); photo($("after"), q.after);
+  $("before").classList.toggle("blur", !!q.blur);
+  $("run").textContent = quiz ? `${answered + 1} of ${ROUND}` : `${answered} answered this session`;
+  $("bigball").hidden = !q.ball;
+  if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
+  $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.text}</span>`;
+  $("told").innerHTML = ""; $("told").className = "";
+  $("next").hidden = true; $("next").textContent = "Next";
+  $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before ? "tiles" : "";
+  (q.pairs ? askPairs : q.accept ? askTyped : askOptions)();
+  $("screen").scrollTo(0, 0);
+  $("q").focus({ preventScroll: true });
+}
+
+function askOptions() {
+  $("as").replaceChildren(...q.options.map((o) => {
+    const b = document.createElement("button");
+    b.className = "a"; b.innerHTML = inside(o);
+    b.onclick = () => {
+      [...$("as").children].forEach((x, i) => {
+        x.disabled = true;
+        if (q.options[i].right) { x.classList.add("yes"); x.insertAdjacentHTML("beforeend", TICK); }
+      });
+      if (!o.right) b.classList.add("no");
+      finish(!!o.right);
+    };
+    return b;
+  }));
+}
+
+function askTyped() {
+  $("as").innerHTML = `<form><input id="typed" aria-label="${q.hint}" placeholder="${q.hint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${q.year ? 'inputmode="numeric" maxlength="4"' : 'autocapitalize="words" maxlength="60"'}>
+   <button class="go" id="check">Check</button><button type="button" class="plain" id="giveup">Show the answer</button></form>`;
+  const box = $("typed"), done = (right) => {
+    box.blur(); box.disabled = true; box.classList.add(right ? "yes" : "no");
+    $("check").remove(); $("giveup").remove();
+    finish(right);
+  };
+  $("as").firstChild.onsubmit = (e) => { e.preventDefault(); if (box.value.trim()) done(accepted(box.value, q)); else box.focus(); };
+  $("giveup").onclick = () => { box.hidden = true; done(false); };
+}
+
+// Matching: press one on each side. A pair moves to the top together once it is right.
+function askPairs() {
+  let chosen = [null, null], found = 0, slips = 0;
+  const sides = [0, 1].map((side) => {
+    const col = document.createElement("div");
+    col.append(...shuffle(q.pairs.map((p, i) => i)).map((i, at) => {
+      const b = document.createElement("button");
+      b.className = "a"; b.innerHTML = inside(q.pairs[i][side]); b.dataset.pair = i; b.style.order = 10 + at;
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => press(b, side);
+      return b;
+    }));
+    return col;
+  });
+  const set = (side, b) => { chosen[side]?.setAttribute("aria-pressed", "false"); chosen[side] = b; b?.setAttribute("aria-pressed", "true"); };
+  function press(b, side) {
+    set(side, chosen[side] === b ? null : b);
+    const [l, r] = chosen;
+    if (!l || !r) return;
+    set(0, null); set(1, null);
+    if (l.dataset.pair === r.dataset.pair) {
+      for (const x of [l, r]) { x.disabled = true; x.classList.add("yes"); x.style.order = found; }
+      if (++found === q.pairs.length) finish(!slips, slips);
+    } else {
+      slips++;
+      for (const x of [l, r]) { x.classList.remove("shake"); void x.offsetWidth; x.classList.add("shake"); x.onanimationend = () => x.classList.remove("shake"); }
+    }
+  }
+  $("as").replaceChildren(...sides);
+}
+
+function finish(right, slips) {
+  record(item.id, right);
+  answered++;
+  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(", ") } : { text: q.text, ball: q.ball, answer: q.answer });
+  onAnswer();
+  // The real photo and the real ball, now that they can't give anything away
+  $("game").classList.add("shown");
+  if (q.ball) $("bigball").src = `balls/${q.ball}.webp`;
+  for (const b of $("as").querySelectorAll("[data-ball]")) b.src = `balls/${b.dataset.ball}.webp`;
+  if (!quiz) $("run").textContent = `${answered} answered this session`;
+  const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
+    : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
+  const balls = q.ball ? [q.ball] : [...$("as").querySelectorAll("[data-ball]")].map((b) => +b.dataset.ball);
+  const ballCredit = balls.map((y) => { const c = WORLD_CUPS.find(([x]) => x === y); return credit(balls.length > 1 ? c[4] : "Ball photo", c[5], c[6], c[7]); }).join("; ");
+  const p = PHOTOS[q.after];
+  $("told").className = right ? "good" : "bad";
+  $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : ""}<b>${verdict}</b></p>${q.more ? `<p>${q.more}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}`;
+  const last = quiz && answered === ROUND;
+  if (!last) prepareLater(); else $("next").textContent = "See your score";
+  $("next").hidden = false;
+  $("next").focus({ preventScroll: true });
+  $("next").scrollIntoView({ block: "nearest" });
+}
+function prepareLater() { const keep = [item, q]; prepare(); [item, q] = keep; }
+
+function results() {
+  const p = progress(quiz);
+  $("game").className = "results";
+  photo($("before")); photo($("after"));
+  $("bigball").hidden = true;
+  $("run").textContent = quiz.name;
+  $("q").innerHTML = `<span>${score} out of ${ROUND}</span>`;
+  $("as").className = "";
+  $("as").innerHTML = `<section class="card done"><p>${p.answered} of ${p.total} questions answered</p>${bar(p)}</section>
+   ${missed.length ? `<h3>To remember</h3><ul class="card missed">${missed.map((m) => `<li>${m.ball ? `<img src="balls/${m.ball}.webp" alt="">` : ""}<span><span class="soft">${m.text}</span><b>${m.answer}</b></span></li>`).join("")}</ul>` : ""}`;
+  $("told").innerHTML = ""; $("told").className = "";
+  $("next").textContent = "Play 10 more";
+  $("next").hidden = false;
+  $("screen").scrollTo(0, 0);
+  $("q").focus({ preventScroll: true });
+}
+
+$("next").onclick = () => {
+  if ($("game").classList.contains("results")) start(quiz);
+  else if (quiz && answered === ROUND) results();
+  else ask();
+};
+
+export const bar = ({ answered, total }) => `<span class="meter" aria-hidden="true"><span style="width:${answered / total * 100}%"></span></span>`;
