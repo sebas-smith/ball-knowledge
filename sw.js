@@ -1,7 +1,7 @@
 // Keeps the app on the device so it opens with no connection. Change VERSION whenever any file changes.
-const VERSION = "2026-12-29-13";
+const VERSION = "2026-12-29-14";
 const CACHE = "ball-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "bank.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "manifest.webmanifest",
   "fonts/saira-normal.woff2", "fonts/saira-italic.woff2", "fonts/saira-normal-ext.woff2", "fonts/saira-italic-ext.woff2",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/trophy.svg",
   ...["ar", "br", "ca", "cl", "cz", "de", "es", "fr", "gb-eng", "hr", "it", "jp", "kr", "mx", "nl", "qa", "ru", "us", "za"].map((f) => `flags/${f}.svg`),

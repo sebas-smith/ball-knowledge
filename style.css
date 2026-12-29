@@ -192,3 +192,5 @@ dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;pad
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
 .off{background:#1a3d32;color:var(--soft);font-size:20px;cursor:default}#syncrow{width:100%}#days{color:var(--ink)}#sheet h2+.row{margin-top:0}#settings,.sub{margin-top:22px}#sheet .sub{font-size:20px}#creditsrow{width:100%}#sheet{max-height:calc(100cqh - 24px);overflow-y:auto}#sync p{margin:6px 0 16px}
+#joinform{display:grid;gap:10px;margin-top:22px}#joinform label{font-weight:700}#joinlink{width:100%;min-height:56px;padding:10px 16px;border-radius:18px;border:2px solid var(--soft);background:var(--card);color:var(--ink);font:500 18px/1.2 "Saira",system-ui,sans-serif}
+#joinlink::placeholder{color:var(--soft);opacity:1}#joinlink:focus{outline:0;border-color:var(--ink)}.go.second{background:#1a3d32;color:var(--ink)}#sync .go{font-size:21px;min-height:56px}#sync .small{font-size:15px;margin-bottom:0}#sync #syncstatus{margin:16px 0 8px;font-weight:700}

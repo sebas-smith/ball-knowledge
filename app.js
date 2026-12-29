@@ -3,6 +3,7 @@ import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
+import * as cloud from "./sync.js";
 import { start, setOnAnswer, bar, TICK } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
@@ -87,16 +88,46 @@ function play(category, button, back) {
   leave = () => { show(back); button.focus({ preventScroll: true }); };
   show("game"); start(category);
 }
-setOnAnswer(draw);
+setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
   $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
 }
 
+// Sync
+let said = ""; // the outcome of the last press, shown until the next sync finishes
+function drawSync() {
+  const { at, failed } = cloud.status;
+  $("syncstatus").textContent = said || (!cloud.connected() ? "Not connected yet. This device keeps its own progress."
+    : failed ? "Couldn't sync just now. Your answers are safe on this device and it will try again."
+    : at ? `Synced at ${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Syncing…");
+}
+cloud.setOnChange(() => { draw(); drawSync(); });
+$("copylink").onclick = async () => {
+  cloud.create();
+  try { await navigator.clipboard.writeText(cloud.link()); said = "Link copied. Now paste it on your other device."; }
+  catch { $("joinlink").value = cloud.link(); $("joinlink").select(); said = "Couldn't copy it for you. The link is in the box above, ready to copy."; }
+  drawSync();
+  await cloud.sync();
+  if (cloud.status.failed) { said = ""; drawSync(); }
+};
+$("joinform").onsubmit = async (e) => {
+  e.preventDefault();
+  const code = cloud.codeIn($("joinlink").value);
+  $("joinlink").blur();
+  if (!code) { said = "That isn't a sync link. Copy it again on your other device."; return drawSync(); }
+  said = ""; $("joinlink").value = "";
+  const done = cloud.join(code);
+  drawSync();
+  await done;
+  if (!cloud.status.failed) { said = "Connected. Both devices now share your progress."; drawSync(); }
+};
+
 // Panels
 let from;
 function openPanel(id, button) {
+  said = "";
   for (const d of document.querySelectorAll("dialog")) d.close();
   from = button;
   $(id).show();
@@ -115,7 +146,7 @@ $("start").onclick = () => play(null, $("start"), "home");
 $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
-$("syncrow").onclick = () => openPanel("sync", $("menu"));
+$("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
 $("daily").onclick = () => openPanel("hl", $("daily"));
 $("learn").onclick = () => openLearn("topics", "tt");
 $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
@@ -150,3 +181,12 @@ if ("serviceWorker" in navigator) {
   // Fetches the quiz photos in the background, so that they show offline too.
   navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active?.postMessage({ photos: Object.keys(PHOTOS).map((p) => `photos/${p}.webp`) }), 4000));
 }
+
+// A sync link opened in the browser: fill it in, and let the person press Connect.
+if (cloud.codeIn(location.hash)) {
+  const url = location.href;
+  history.replaceState(null, "", location.pathname);
+  openPanel("sync", $("menu")); drawSync();
+  $("joinlink").value = url;
+}
+cloud.sync();
