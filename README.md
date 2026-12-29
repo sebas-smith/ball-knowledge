@@ -15,7 +15,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `balls/hidden/`: the ball photos with their printed names and years painted out, for questions
 - `worldcups.js`: the World Cup winners timeline in Learn, with the ball photo credits. No tournament logos or posters
 - `finals.js`: score, scorers, date and stadium of each final, opened by pressing the winner
-- `players.js`: the Players section in Learn: 20 legends, 20 current players and 20 wonderkids. Clubs and caps go out of date, so check them again now and then
+- `players.js`: Legends in Learn: 60 players by position. Clubs and caps of those still playing go out of date, so check them again now and then
 - `playermedia.js` and `players/`: each player's photo, with its credit, and highlights video on YouTube
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
 - `flags/`: from [flag-icons](https://github.com/lipis/flag-icons), MIT licence (`flags/LICENSE`)
