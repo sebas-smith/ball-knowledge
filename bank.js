@@ -4,6 +4,7 @@
 import { QUESTIONS } from "./questions.js";
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { FINALS } from "./finals.js";
+import { legendQuestions } from "./legendsquiz.js";
 import { answers } from "./progress.js";
 
 export function shuffle(list) {
@@ -91,16 +92,21 @@ const CUP_QUESTIONS = [
   ...Object.entries(SETS).flatMap(([kind, sets]) => sets.map((years) => ({ id: `cups:match-${kind}:${years[0]}`, kind: "match", make: () => match(kind, years) }))),
 ];
 
-// The quiz categories. A new one added here also joins Unlimited Play and the progress list in settings.
-export const CATEGORIES = [{ id: "cups", name: "World Cup Winners", questions: CUP_QUESTIONS }];
+// The quiz categories. A new one added here also joins Unlimited Play and the progress list in settings. round is how many questions
+// a go has. Questions with a set are always asked together, in the set's order, so a round must be a multiple of the set's length.
+export const CATEGORIES = [
+  { id: "cups", name: "World Cup Winners", round: 10, questions: CUP_QUESTIONS },
+  { id: "legends", name: "Legends", round: 12, questions: legendQuestions({ four, typed, words }) },
+];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const GENERAL = QUESTIONS.map(([text, right, ...wrong]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, options: four({ label: right }, wrong.map((label) => ({ label }))) }) }));
 export const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
 
-/** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance. */
+/** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance.
+ *  For a question from a set, the caller asks the whole set. */
 export function pick(pool, avoid = []) {
-  const done = answers(), left = pool.filter((q) => !avoid.includes(q.id)), fresh = left.filter((q) => !done[q.id]);
+  const done = answers(), left = pool.filter((q) => !(q.set || [q]).some((x) => avoid.includes(x.id))), fresh = left.filter((q) => !done[q.id]);
   if (!fresh.length) return any(left.sort((a, b) => done[a.id][1] - done[b.id][1]).slice(0, Math.ceil(left.length / 3)));
   const kind = any([...new Set(fresh.map((q) => q.kind))]);
   return any(fresh.filter((q) => q.kind === kind));

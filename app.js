@@ -7,7 +7,7 @@ import { LEGENDS, CHECKED } from "./players.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
-import { start, setOnAnswer, bar, TICK } from "./game.js";
+import { start, setOnAnswer, setOnPlayer, bar, TICK } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -21,9 +21,11 @@ function draw() {
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
   $("topicprogress").innerHTML = CATEGORIES.map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
-  const cups = progress(CATEGORIES[0]);
-  $("cupsdone").textContent = `${cups.answered} of ${cups.total} answered`;
-  $("cupsbar").innerHTML = bar(cups);
+  for (const c of CATEGORIES) {
+    const p = progress(c);
+    $(`${c.id}done`).textContent = `${p.answered} of ${p.total} answered`;
+    $(`${c.id}bar`).innerHTML = bar(p);
+  }
 }
 
 let updated = false; // a new version is ready and loads on the next visit to the home screen
@@ -72,8 +74,9 @@ function age(born, on = dayKey()) {
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 // "Hamburg (loan)" or "Antalyaspor, Konyaspor" with a badge before each club
 const clubs = (text) => (text.startsWith("Clubs in") ? [text] : text.split(", ")).map((c) => `<span class="club">${badge(c.replace(/ (\(.*|and others)$/, ""))}<span>${c}</span></span>`).join("");
-function openPlayer(button) {
-  const p = everyLegend.find((x) => x.id === button.dataset.player), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
+let cameFrom; // the screen a player's page was opened from: the grid, or a question about the player
+function openPlayer(id, button, screen) {
+  const p = everyLegend.find((x) => x.id === id), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
   const list = (title, items) => items.length ? `<section class="card part"><h2>${title}</h2>${items.join("")}</section>` : "";
   $("pn").textContent = p.name;
@@ -89,7 +92,8 @@ function openPlayer(button) {
    ${list("Trophies and Awards", p.won.map((w) => { const at = w.lastIndexOf(" "); return `<div class="row"><span>${w.slice(0, at)}</span><b>${w.slice(at + 1)}</b></div>`; }))}
    <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
-  opened = button;
+  opened = button; cameFrom = screen;
+  $("playerback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Legends");
   openLearn("player", "pn");
 }
 
@@ -183,6 +187,7 @@ function closePanel() {
 // #filter beside Play does nothing yet: Seb wants it there first, its choices come later.
 $("start").onclick = () => play(null, $("start"), "home");
 $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
+$("legendsquiz").onclick = () => play(CATEGORIES[1], $("legendsquiz"), "quizzes");
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
@@ -193,8 +198,9 @@ $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); o
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
 $("finalback").onclick = () => { show("winners"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
-$("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b); };
-$("playerback").onclick = () => { $("profile").innerHTML = ""; show("players"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
+$("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };
+setOnPlayer((id, button) => openPlayer(id, button, "game"));
+$("playerback").onclick = () => { $("profile").innerHTML = ""; show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("quiz").onclick = () => openLearn("quizzes", "qt");

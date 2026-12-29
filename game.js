@@ -2,30 +2,36 @@
 import { ALL, pick, progress, accepted, shuffle } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
 import { WORLD_CUPS } from "./worldcups.js";
+import { PLAYER_PHOTOS, PLAYER_FACES } from "./playermedia.js";
+import { badge } from "./badges.js";
 import { record } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
 export const TICK = '<svg class="i" style="stroke-width:3.2" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5 9-11"/></svg>';
-const ROUND = 10;
 const flagsOf = (flags = []) => flags.map((f) => `<img class="flag" src="flags/${f}.svg" alt="">`).join("");
-const inside = ({ label, flags, ball }) => ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
+const inside = ({ label, flags, ball, club }) => club ? `${badge(club)}<span>${label}</span>` : ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
 
-let quiz, answered, score, missed, recent, q, item, upcoming, onAnswer = () => {};
+let quiz, answered, score, missed, recent, q, item, upcoming, onAnswer = () => {}, onPlayer = () => {};
+let rest = []; // what is still to come of a set of questions that belong together, such as the four about one legend
 export const setOnAnswer = (f) => { onAnswer = f; };
+/** What to do when the photo of a legend is pressed: f(id, button). */
+export const setOnPlayer = (f) => { onPlayer = f; };
 
-/** Starts Unlimited Play, or a round of ten from one category. */
+/** Starts Unlimited Play, or a round from one category. */
 export function start(category) {
-  quiz = category; answered = score = 0; missed = []; recent = []; upcoming = null;
+  quiz = category; answered = score = 0; missed = []; recent = []; rest = []; upcoming = null;
   ask();
 }
 
 // Decides the question after this one early, so that its photo is already loading
 function prepare() {
   item = null;
-  const next = pick(quiz ? quiz.questions : ALL, recent);
-  recent.push(next.id); if (recent.length > (quiz ? ROUND : 5)) recent.shift();
+  if (!rest.length) { const first = pick(quiz ? quiz.questions : ALL, recent); rest = [...(first.set || [first])]; }
+  const next = rest.shift();
+  recent.push(next.id); if (recent.length > (quiz ? quiz.round : 5)) recent.shift();
   upcoming = { item: next, q: next.make() };
   for (const p of [upcoming.q.before, upcoming.q.after]) if (p) new Image().src = `photos/${p}.webp`;
+  if (upcoming.q.player) new Image().src = `players/${upcoming.q.player}.webp`;
 }
 
 function photo(img, id) {
@@ -35,19 +41,34 @@ function photo(img, id) {
   img.style.objectPosition = PHOTOS[id][4];
 }
 
+// A legend's photo. Until their last question is answered it shows only the face, as the shirt could give an answer away.
+function legend(id) {
+  const box = $("legend"), img = box.firstElementChild;
+  box.hidden = !id;
+  if (!id) return img.removeAttribute("src");
+  const [left, top, width] = PLAYER_FACES[id];
+  box.className = ""; box.disabled = true; box.setAttribute("aria-label", "Photo of the player");
+  box.onclick = () => onPlayer(id, box);
+  if (img.dataset.id !== id) { img.style.transition = "none"; img.src = `players/${id}.webp`; } // a new face appears at once, without a zoom
+  img.dataset.id = id;
+  img.style.setProperty("--zoom", 1 / width); img.style.setProperty("--left", -left); img.style.setProperty("--top", -top);
+  void img.offsetWidth; img.style.transition = "";
+}
+
 function ask() {
   if (!upcoming) prepare();
   ({ item, q } = upcoming); upcoming = null;
-  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""}`;
+  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""}`;
   photo($("before"), q.before); photo($("after"), q.after);
   $("before").classList.toggle("blur", !!q.blur);
-  $("run").textContent = quiz ? `${answered + 1} of ${ROUND}` : `${answered} answered this session`;
+  legend(q.player);
+  $("run").textContent = quiz ? `${answered + 1} of ${quiz.round}` : `${answered} answered this session`;
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
   $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.text}</span>`;
   $("told").innerHTML = ""; $("told").className = "";
   $("next").hidden = true; $("next").textContent = "Next";
-  $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before ? "tiles" : "";
+  $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before || q.player ? "tiles" : "";
   (q.pairs ? askPairs : q.accept ? askTyped : askOptions)();
   $("screen").scrollTo(0, 0);
   $("q").focus({ preventScroll: true });
@@ -115,21 +136,23 @@ function askPairs() {
 function finish(right, slips) {
   record(item.id, right);
   answered++;
-  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(", ") } : { text: q.text, ball: q.ball, answer: q.answer });
+  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(", ") } : { text: q.text, ball: q.ball, player: q.player, answer: q.answer });
   onAnswer();
   // The real photo and the real ball, now that they can't give anything away
   $("game").classList.add("shown");
   if (q.ball) $("bigball").src = `balls/${q.ball}.webp`;
   for (const b of $("as").querySelectorAll("[data-ball]")) b.src = `balls/${b.dataset.ball}.webp`;
+  const profile = q.player && item === item.set.at(-1);
+  if (profile) { const box = $("legend"); box.disabled = false; box.className = "open"; box.setAttribute("aria-label", "See the player’s profile"); }
   if (!quiz) $("run").textContent = `${answered} answered this session`;
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
   const balls = q.ball ? [q.ball] : [...$("as").querySelectorAll("[data-ball]")].map((b) => +b.dataset.ball);
   const ballCredit = balls.map((y) => { const c = WORLD_CUPS.find(([x]) => x === y); return credit(balls.length > 1 ? c[4] : "Ball photo", c[5], c[6], c[7]); }).join("; ");
-  const p = PHOTOS[q.after];
+  const p = PHOTOS[q.after], [by, cc, file] = PLAYER_PHOTOS[q.player] || [];
   $("told").className = right ? "good" : "bad";
-  $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : ""}<b>${verdict}</b></p>${q.more ? `<p>${q.more}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}`;
-  const last = quiz && answered === ROUND;
+  $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : ""}<b>${verdict}</b></p>${q.more ? `<p>${q.more}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}${file ? `<p class="caption">${credit("Photo", by, cc, file)}, cropped.</p>` : ""}`;
+  const last = quiz && answered === quiz.round;
   if (!last) prepareLater(); else $("next").textContent = "See your score";
   $("next").hidden = false;
   $("next").focus({ preventScroll: true });
@@ -141,14 +164,14 @@ function results() {
   const p = progress(quiz);
   $("game").className = "results";
   photo($("before")); photo($("after"));
-  $("bigball").hidden = true;
+  $("bigball").hidden = true; legend();
   $("run").textContent = quiz.name;
-  $("q").innerHTML = `<span>${score} out of ${ROUND}</span>`;
+  $("q").innerHTML = `<span>${score} out of ${quiz.round}</span>`;
   $("as").className = "";
   $("as").innerHTML = `<section class="card done"><p>${p.answered} of ${p.total} questions answered</p>${bar(p)}</section>
-   ${missed.length ? `<h3>To remember</h3><ul class="card missed">${missed.map((m) => `<li>${m.ball ? `<img src="balls/${m.ball}.webp" alt="">` : ""}<span><span class="soft">${m.text}</span><b>${m.answer}</b></span></li>`).join("")}</ul>` : ""}`;
+   ${missed.length ? `<h3>To remember</h3><ul class="card missed">${missed.map((m) => `<li>${m.ball ? `<img src="balls/${m.ball}.webp" alt="">` : m.player ? `<img src="players/${m.player}.webp" alt="">` : ""}<span><span class="soft">${m.text}</span><b>${m.answer}</b></span></li>`).join("")}</ul>` : ""}`;
   $("told").innerHTML = ""; $("told").className = "";
-  $("next").textContent = "Play 10 more";
+  $("next").textContent = `Play ${quiz.round} more`;
   $("next").hidden = false;
   $("screen").scrollTo(0, 0);
   $("q").focus({ preventScroll: true });
@@ -156,7 +179,7 @@ function results() {
 
 $("next").onclick = () => {
   if ($("game").classList.contains("results")) start(quiz);
-  else if (quiz && answered === ROUND) results();
+  else if (quiz && answered === quiz.round) results();
   else ask();
 };
 
