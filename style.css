@@ -209,6 +209,20 @@ summary::-webkit-details-marker{display:none}
 .rule{padding:18px}.rule h2{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
 .short{color:var(--lime);font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 8px}
 .grey{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:11px;background:#1a3d32;font-size:14px;font-weight:700}
+/* Formations: the grid of small pitches, then a page about each */
+#shapes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:4px}
+#shapes h2{grid-column:1/-1;margin:14px 0 0;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.2}.hint{grid-column:1/-1;padding:14px 18px}
+.shape{padding:12px 12px 14px;display:flex;flex-direction:column}.shape .pitch{border-radius:14px;margin-bottom:10px}
+.shape b{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15;padding:0 4px}.shape>span{font-size:14px;line-height:1.25;padding:3px 4px 0}
+.pitch{width:100%;background:var(--play)}.pitch text{font-size:5.200px;font-weight:800;text-anchor:middle;fill:#07160f}
+#tactics{display:grid;gap:14px;max-width:1080px;margin:auto;padding-top:4px}.notes{display:grid;gap:14px}
+.board{background:var(--play);overflow:hidden}
+.roles{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:14px;line-height:1.3;color:var(--soft)}.roles b{color:var(--ink);font-weight:800}
+.dot{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--lime);margin-right:9px}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:12px}.points li{position:relative;padding-left:26px}.points li::before{content:"+";position:absolute;left:0;top:-3px;font-size:24px;font-weight:800;line-height:1.2;color:var(--lime)}
+.bad .points li::before{content:"–";color:var(--bad)}#tactics .bad h2,#tactics .good h2{color:inherit}.points b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.3}.points li>span{color:#d3e2da}
+.users ul{list-style:none;margin:0;padding:0}.users li{display:flex;gap:14px;padding:13px 0}.users li+li{border-top:1px solid var(--line)}.users li:first-child{padding-top:2px}.users li:last-child{padding-bottom:0}
+.users img{width:40px;height:30px;border-radius:5px;flex:none;margin-top:4px}.users .badge{width:40px;height:45px}.users li b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.25}.users li .soft{display:block;font-size:15px}.users p{margin-top:4px}.nb{white-space:nowrap}
 /* iPad Air: portrait, then landscape */
 @container (min-width:700px){
 #home{padding:28px 36px 32px;gap:18px;max-width:1280px;margin:auto}
@@ -239,10 +253,14 @@ summary::-webkit-details-marker{display:none}
 details{font-size:16px;max-width:680px;margin-inline:auto}
 #squad{grid-template-columns:repeat(4,1fr);gap:16px}#squad h2{font-size:26px}.face b{font-size:20px}
 #profile{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.portrait{height:0;min-height:100%;aspect-ratio:auto}.film,.source{grid-column:1/-1}.part .badge{width:43px;height:48px}.facts .club{font-size:20px}.part{padding:20px 24px;height:100%}.film{height:auto}.part h2{font-size:24px}#profile{font-size:17px}
+#shapes{grid-template-columns:repeat(4,1fr);gap:16px}#shapes h2{font-size:26px}.hint{font-size:18px;padding:18px 24px}.shape b{font-size:22px}.shape span{font-size:15px}
+#tactics{grid-template-columns:1fr 1fr;gap:18px;font-size:17px}#tactics .source,.users{grid-column:1/-1}.board{align-self:start}.notes{gap:18px;align-content:start}.notes .part,.users,#tactics>.part:has(.know){height:auto}#tactics>.part:has(.know){grid-column:1/-1}.points b,.users li b{font-size:20px}.roles{font-size:15px}
+.users ul{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.users li:nth-child(2){border-top:0;padding-top:2px}
 dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;padding:26px 28px 30px}
 }
 @container (min-width:900px) and (orientation:landscape){
-#squad{grid-template-columns:repeat(5,1fr)}
+#squad,#shapes{grid-template-columns:repeat(5,1fr)}
+#tactics{grid-template-columns:repeat(6,1fr)}.board{grid-column:span 2}.notes{grid-column:span 4}#tactics .good,#tactics .bad{grid-column:span 3}
 #home{grid-template:"top top top" auto "play learn quiz" minmax(170px,1.15fr) "play daily daily" minmax(140px,1fr) "streak streak streak" minmax(96px,.62fr)/1.75fr 1fr 1fr;padding-block:20px 24px}
 #thumb{width:46%}
 #play h1{font-size:52px}#play{column-gap:20px}

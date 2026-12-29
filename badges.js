@@ -1,4 +1,4 @@
-// Club badges for the Legends pages and the Premier League winners. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
+// Club badges for the Legends pages, the Premier League winners and Formations. They are our own drawings: a club's colours, stripes, sometimes its founding year or a public flag
 // pattern, and a three-letter code. Clubs own their real badges, so never trace one, copy its layout or draw its emblem.
 // Each club: code, outline (S shield, P pointed shield, C circle, O oval), rim, colour of the code, then the layers from back to front:
 //   #colour fills it · v/h stripes down or across: v,how many,colour · b band behind the code · t top part: t,colour,height
@@ -113,6 +113,12 @@ const CLUBS = {
   "Southampton": ["SOU", "S", K, R, W, `v,5,${R}`, "b,#fff"],
   "Blackburn Rovers": ["BLB", "C", G, "#1650a8", "#1650a8", "d,#fff", "b,#fff", "r,#1650a8"],
   "Leicester City": ["LEI", "C", G, W, "#0a48b0", "r,#fff", "y,1884,#fff"],
+  "Crystal Palace": ["CRY", "S", W, W, "#1b458f", "v,5,#c4122e", "b,#1b458f"],
+  "Atalanta": ["ATA", "O", W, W, "#1e71b8", `v,5,${K}`, `b,${K}`],
+  "RB Leipzig": ["RBL", "S", R, R, W, `f,${N},48`, `l,${R},47`],
+  "Celtic": ["CEL", "C", "#0a7a43", "#0a7a43", W, "h,7,#0a8a4a", "b,#fff"],
+  "Brighton": ["BHA", "C", W, "#0057b8", "#0057b8", "b,#fff"],
+  "Aston Villa": ["AVL", "P", "#95bfe5", W, "#670e36", "e,#95bfe5"],
   "Sporting CP": ["SCP", "S", G, W, "#0b7a45", "h,7,#fff", "b,#0b7a45"],
   "Cruzeiro": ["CRU", "C", W, W, "#1440a0", "r,#fff"],
   "New York Red Bulls": ["NYR", "S", N, R, W, `f,${N},48`, `l,${Y},47`],
