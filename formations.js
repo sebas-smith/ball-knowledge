@@ -414,12 +414,20 @@ export const FORMATIONS = {
 
 export const ROLES = { GK: "Goalkeeper", LB: "Left-back", RB: "Right-back", CB: "Centre-back", FB: "Full-back", LWB: "Left wing-back", RWB: "Right wing-back", CDM: "Holding midfielder", CM: "Central midfielder", CAM: "Number 10", LM: "Left midfielder", RM: "Right midfielder", LW: "Left winger", RW: "Right winger", SS: "Second striker", ST: "Striker", F9: "False nine", HB: "Half-back", CH: "Centre-half", IF: "Inside forward", CF: "Centre-forward" };
 
-// The pitch with the players on it. The small one in the list has no numbers or letters.
+/** Where each player goes in a shape: "start", "attack" or "defend". */
+export const places = (f, shape) => shape === "start" ? f.spots.split(",").map((s) => s.split(" ").slice(1)) : f[shape][2].split(",").map((s) => s.split(" "));
+/** Slides the players of a drawn pitch into a shape. */
+export function move(box, f, shape) {
+  const to = places(f, shape);
+  box.querySelectorAll(".man").forEach((m, i) => { m.style.transform = `translate(${to[i][0]}px,${to[i][1]}px)`; });
+}
+
+// The pitch with the players on it. The small one in the list has no numbers or letters. light says who is lime: roles, or places in spots.
 const LINES = `<path fill="none" stroke="#bfe0cd" stroke-opacity=".38" stroke-width=".7" d="M3 3h94v120H3zM3 63h94M27 3v17h46V3M39 3v7h22V3M27 123v-17h46v17M39 123v-7h22v7M41 20a10.500 10.500 0 0 0 18 0M41 106a10.500 10.500 0 0 1 18 0"/><circle cx="50" cy="63" r="12" fill="none" stroke="#bfe0cd" stroke-opacity=".38" stroke-width=".7"/>`;
-export function pitch(f, letters) {
-  const keys = f.key.split(" "), spots = f.spots.split(",").map((s) => s.split(" ")), numbers = f.numbers.split(" ");
+export function pitch(f, letters, light = letters ? f.key : "") {
+  const keys = light.split(" "), spots = f.spots.split(",").map((s) => s.split(" ")), numbers = f.numbers.split(" ");
   return `<svg class="pitch" viewBox="0 0 100 126" ${letters ? `role="img" aria-label="${f.name}: ${spots.map(([r], i) => `${numbers[i]} ${ROLES[r]}`).join(", ")}"` : `aria-hidden="true"`}>${LINES}${spots.map(([role, x, y], i) => {
-    const fill = letters && keys.includes(role) ? "#cbfa4f" : role === "GK" ? "#8fb5a4" : "#f5faf6";
-    return letters ? `<g class="man" style="transform:translate(${x}px,${y}px)"><circle r="7.2" fill="${fill}"/><text y=".9">${numbers[i]}</text><text class="role" y="4.7">${role}</text></g>` : `<circle cx="${x}" cy="${y}" r="5.4" fill="${fill}"/>`;
+    const fill = keys.includes(role) || keys.includes(String(i)) ? "#cbfa4f" : role === "GK" ? "#8fb5a4" : "#f5faf6";
+    return letters ? `<g class="man" style="transform:translate(${x}px,${y}px)"><circle r="7.2" fill="${fill}"/><text y=".9">${numbers[i]}</text><text class="role" y="4.7">${role}</text></g>` : `<circle class="man" r="5.4" fill="${fill}" style="transform:translate(${x}px,${y}px)"/>`;
   }).join("")}</svg>`;
 }
