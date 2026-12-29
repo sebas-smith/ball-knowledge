@@ -1,4 +1,4 @@
-// Men's World Cups, newest first: year, winner, flag file, host flag files, then the match ball: name, photographer, Creative Commons licence
+// Men's World Cups from 1962 (Seb wants nothing earlier in the app), newest first: year, winner, flag file, host flag files, then the match ball: name, photographer, Creative Commons licence
 // ("" is public domain) and file name on Wikimedia Commons. The photos are cut to the ball in balls/, and the licences need
 // the credits shown under the timeline. Winners, balls and licences checked on Wikipedia and Commons on 29 December 2026.
 export const WORLD_CUPS = [
@@ -19,13 +19,7 @@ export const WORLD_CUPS = [
   [1970, "Brazil", "br", "mx", "Telstar", "Zac allan", "", "Adidas_Telstar_Mexico_1970_Official_ball.jpg"],
   [1966, "England", "gb-eng", "gb-eng", "Challenge 4-Star", "MDBR", "by-sa/3.0", "Challenge_4-star-1966.jpg"],
   [1962, "Brazil", "br", "cl", "Crack", "MDBR", "by-sa/3.0", "Crack-1962.jpg"],
-  [1958, "Brazil", "br", "se", "Top Star", "MDBR", "by-sa/3.0", "Top_Star-1958.jpg"],
-  [1954, "West Germany", "de", "ch", "Swiss World Champion", "MDBR", "by-sa/3.0", "Swiss_World_Champion-1954.jpg"],
-  [1950, "Uruguay", "uy", "br", "Duplo T", "MDBR", "by-sa/3.0", "Duplo_T-1950.jpg"],
-  [1938, "Italy", "it", "fr", "Allen", "MDBR", "by-sa/3.0", "Allen-1938.jpg"],
-  [1934, "Italy", "it", "it", "Federale 102", "MDBR", "by-sa/3.0", "Federale_102.jpg"],
-  [1930, "Uruguay", "uy", "uy", "T-Model", "Oldelpaso", "by-sa/3.0", "1930_World_Cup_Final_Ball_Uruguay.jpg"],
 ];
 
-export const HOSTS = { ar: "Argentina", br: "Brazil", ca: "Canada", ch: "Switzerland", cl: "Chile", de: "Germany", es: "Spain", fr: "France", "gb-eng": "England",
-  it: "Italy", jp: "Japan", kr: "South Korea", mx: "Mexico", qa: "Qatar", ru: "Russia", se: "Sweden", us: "United States", uy: "Uruguay", za: "South Africa" };
+export const HOSTS = { ar: "Argentina", br: "Brazil", ca: "Canada", cl: "Chile", de: "Germany", es: "Spain", fr: "France", "gb-eng": "England",
+  it: "Italy", jp: "Japan", kr: "South Korea", mx: "Mexico", qa: "Qatar", ru: "Russia", us: "United States", za: "South Africa" };

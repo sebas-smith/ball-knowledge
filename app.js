@@ -33,8 +33,8 @@ function show(id) {
 function drawWinners() {
   $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, hosts, ball]) => `<li>
    <div class="when"><h2>${year}</h2><div class="hosts">${hosts.split(" ").map((h) => `<button data-name="${year === 1974 ? "West Germany" : HOSTS[h]}" aria-label="Host: ${year === 1974 ? "West Germany" : HOSTS[h]}"><img src="flags/${h}.svg" alt="" draggable="false"></button>`).join("")}</div></div>
-   <img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}">
-   <button class="winner" data-year="${year}" aria-label="Winner: ${winner}. See the ${year === 1950 ? "deciding match" : "final"}"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></button></li>`).join("");
+   <button class="ball" data-name="${ball}" aria-label="Match ball: ${ball}"><img src="balls/${year}.webp" alt="" draggable="false"></button>
+   <button class="winner" data-year="${year}" aria-label="Winner: ${winner}. See the final"><img src="flags/${flag}.svg" alt=""><b>${winner}</b></button></li>`).join("");
   $("credits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
 }
 
@@ -42,14 +42,13 @@ function drawWinners() {
 let place = 0, opened;
 function openFinal(button) {
   const year = +button.dataset.year, [, winner, flag] = WORLD_CUPS.find(([y]) => y === year);
-  const [other, otherFlag, score, date, stadium, city, goals, otherGoals, { aet, pens, note } = {}] = FINALS[year];
+  const [other, otherFlag, score, date, stadium, city, goals, otherGoals, { aet, pens } = {}] = FINALS[year];
   const [video, length] = HIGHLIGHTS[year];
   const team = (name, file) => `<div class="team"><img src="flags/${file}.svg" alt=""><b>${name}</b></div>`;
   const scorers = (list) => `<ul>${list.map((g) => `<li>${g.replace(/ (?=\d)/, " <span>")}</span></li>`).join("")}</ul>`;
-  $("ft").textContent = year === 1950 ? "1950 Deciding Match" : `${year} Final`;
+  $("ft").textContent = `${year} Final`;
   $("match").innerHTML = `<section class="card score">${team(winner, flag)}<div class="goals"><strong>${score.join("–")}</strong></div>${team(other, otherFlag)}
    ${pens || aet ? `<p>${pens ? `${winner} won ${pens.join("–")} on penalties` : "After extra time"}</p>` : ""}${goals.length + otherGoals.length ? scorers(goals) + scorers(otherGoals) : ""}</section>
-   ${note ? `<p class="soft note">${note}</p>` : ""}
    <a class="card watch" href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#cbfa4f"/><path d="M19 14.500v19l16-9.500z" fill="#07160f"/></svg><span><b>Watch Highlights</b><span class="soft">${length} on YouTube</span></span></a>
    <section class="card facts"><div class="row"><span class="soft">Date</span><b>${date}</b></div><div class="row"><span class="soft">Stadium</span><b>${stadium}</b></div><div class="row"><span class="soft">City</span><b>${city}</b></div></section>`;
   place = $("screen").scrollTop;
@@ -57,7 +56,7 @@ function openFinal(button) {
   openLearn("final", "ft");
 }
 
-// Press and hold a host flag to see the country's name. Scrolling or letting go puts it away.
+// Press and hold a host flag to see the country's name, or a ball to see what it is called. Scrolling or letting go puts it away.
 let hold;
 function showName(flag) {
   const tip = $("tip"), app = $("app").getBoundingClientRect(), f = flag.firstChild.getBoundingClientRect();
