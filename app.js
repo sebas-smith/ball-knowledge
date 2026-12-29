@@ -30,7 +30,8 @@ function show(id) {
 
 // Learn
 function drawWinners() {
-  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag]) => `<li><h2>${year}</h2><img src="flags/${flag}.svg" alt=""><b>${winner}</b></li>`).join("");
+  $("cups").innerHTML = WORLD_CUPS.map(([year, winner, flag, ball]) => `<li><h2>${year}</h2><img class="ball" src="balls/${year}.webp" alt="Match ball: ${ball}"><div><img class="flag" src="flags/${flag}.svg" alt=""><b>${winner}</b></div></li>`).join("");
+  $("credits").innerHTML = WORLD_CUPS.map(([year, , , ball, by, cc, file]) => `<li>${year}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">${ball}</a>, by ${by}, ${cc ? `<a href="https://creativecommons.org/licenses/${cc}/" target="_blank" rel="noopener">CC ${cc.replace("/", " ").toUpperCase()}</a>` : "public domain"}</li>`).join("");
 }
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
