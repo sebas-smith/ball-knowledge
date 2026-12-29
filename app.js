@@ -17,6 +17,7 @@ import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import { playerOfTheDay } from "./daily.js";
 import * as cloud from "./sync.js";
 import { start, setOnAnswer, setOnPlayer, setOnSeason, setOnFormation, bar, TICK } from "./game.js";
+import "./haptics.js";
 
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -235,6 +236,10 @@ function drawTopics() {
     const p = progress(c);
     return `<button class="choice" data-topic="${c.id}" aria-pressed="${chosen.includes(c.id)}"><img src="icons/${c.icon}.svg" alt=""><span class="grow"><b>${c.name}</b><span class="soft">${p.answered} of ${p.total} answered</span></span><i class="check">${TICK}</i></button>`;
   }).join("");
+  drawPicked();
+}
+function drawPicked() {
+  for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
   $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "Everything";
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
@@ -244,8 +249,7 @@ $("choices").onclick = (e) => {
   if (id === undefined) return;
   chosen = !id ? [] : chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
   try { localStorage.setItem(TOPICS, JSON.stringify(chosen)); } catch {}
-  drawTopics();
-  document.querySelector(`[data-topic="${id}"]`).focus({ preventScroll: true });
+  drawPicked(); // not redrawn, as a button taken away while it is pressed gives no tick
 };
 function play() { show("game"); start(CATEGORIES.filter((c) => chosen.includes(c.id))); }
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
