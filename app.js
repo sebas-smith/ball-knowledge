@@ -4,6 +4,7 @@ import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
 import { PHOTOS, credit } from "./photos.js";
 import { LEGENDS, CHECKED } from "./players.js";
+import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
 import { start, setOnAnswer, bar, TICK } from "./game.js";
@@ -69,6 +70,8 @@ function age(born, on = dayKey()) {
   return Y - y - (M < m || (M === m && D < d) ? 1 : 0);
 }
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+// "Hamburg (loan)" or "Antalyaspor, Konyaspor" with a badge before each club
+const clubs = (text) => (text.startsWith("Clubs in") ? [text] : text.split(", ")).map((c) => `<span class="club">${badge(c.replace(/ (\(.*|and others)$/, ""))}<span>${c}</span></span>`).join("");
 function openPlayer(button) {
   const p = everyLegend.find((x) => x.id === button.dataset.player), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
@@ -76,13 +79,13 @@ function openPlayer(button) {
   $("pn").textContent = p.name;
   $("profile").innerHTML = `<img class="portrait" src="players/${p.id}.webp" alt="${p.name}">
    <section class="card facts">${row("Age", p.died ? `Died in ${p.died.slice(0, 4)}, aged ${age(p.born, p.died)}` : age(p.born))}${row("Born", longDate(p.born))}${row("Position", p.position)}
-    ${row("Country", `${p.flag ? `<img src="flags/${p.flag}.svg" alt="">` : ""}${p.country}`)}${row(p.active ? "Club" : "Best known at", p.club)}${row("Height", p.height.toFixed(2) + " m")}
+    ${row("Country", `${p.flag ? `<img src="flags/${p.flag}.svg" alt="">` : ""}${p.country}`)}${row(p.active ? "Club" : "Best known at", clubs(p.club))}${row("Height", p.height.toFixed(2) + " m")}
     ${p.caps ? row(`For ${p.country}`, `${p.caps[0]} games${p.caps.length > 1 ? `, ${p.caps[1]} ${p.caps[1] === 1 ? "goal" : "goals"}` : ""}`) : ""}</section>
    <section class="card part"><h2>Best Attributes</h2><ul class="chips">${p.best.map((b) => `<li>${b}</li>`).join("")}</ul></section>
    <section class="card part"><h2>What to Know</h2><ul class="know">${p.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
    <section class="card part film"><h2>Highlights</h2>${navigator.onLine ? `<iframe src="https://www.youtube.com/embed/${video}?playsinline=1&rel=0" title="${p.name} highlights" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<p>The video needs an internet connection.</p>`}
     <p class="soft">${length}, by ${channel}. <a href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener">Open in YouTube</a></p></section>
-   ${list("Career", p.career.map((c) => { const at = c.indexOf(" "); return `<div class="row"><span class="soft">${c.slice(0, at)}</span><b>${c.slice(at + 1)}</b></div>`; }))}
+   ${list("Career", p.career.map((c) => { const at = c.indexOf(" "); return `<div class="row"><span class="soft">${c.slice(0, at)}</span><b>${clubs(c.slice(at + 1))}</b></div>`; }))}
    ${list("Trophies and Awards", p.won.map((w) => { const at = w.lastIndexOf(" "); return `<div class="row"><span>${w.slice(0, at)}</span><b>${w.slice(at + 1)}</b></div>`; }))}
    <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
