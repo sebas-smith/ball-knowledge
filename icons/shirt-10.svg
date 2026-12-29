@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100">
+<defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="6" x2="54" y1="18" y2="84"><stop offset="0" stop-color="#7db4ff"/><stop offset=".4" stop-color="#3b7cf0"/><stop offset="1" stop-color="#1d44a8"/></linearGradient>
+<clipPath id="c"><path d="M20 19c5 5 15 5 20 0l8 3.500c3 1.300 5 3.500 6 6.500l5 15-10.500 4L46 42v37c0 2-1.500 3.500-3.500 3.500h-25C15.500 82.500 14 81 14 79V42l-2.500 6L1 44l5-15c1-3 3-5.200 6-6.500z"/></clipPath>
+</defs>
+<g clip-path="url(#c)">
+<path fill="url(#g)" d="M0 10h60v80H0z"/>
+<path fill="#fff" d="M-1 39.500l13.500 5L10 51-3 46zM61 39.500l-13.500 5L50 51l13-5zM14 77.500h32V84H14z"/>
+</g>
+<path fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" d="M20 19.500c5 6 15 6 20 0"/>
+<path fill="none" stroke="#16357f" stroke-width="2" stroke-linecap="round" d="M14 43v-8M46 43v-8"/>
+<path fill="none" stroke="#fff" stroke-width="4.800" stroke-linecap="round" stroke-linejoin="round" d="M20 42l4-3.500V62M36 38.500c-3.300 0-5 3-5 7V55c0 4 1.700 7 5 7s5-3 5-7v-9.500c0-4-1.700-7-5-7z"/>
+</svg>
