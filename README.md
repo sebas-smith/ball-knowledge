@@ -11,6 +11,8 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `bank.js`: every question in one list, the quiz categories, and how typed answers are checked. Quiz and Unlimited Play share it, and answers are kept by question id, so never change an id
 - `game.js`: the question screen for both: options, typed answers, matching, and the score after a round
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page
+- `lawsquiz.js`: the Laws quiz: multiple choice, true or false (one of two statements, by chance) and matching. Check it with `laws.js` when the laws change each July
+- `lawphotos.js`: a photo of its own for each Laws question, named by the question’s id, with its credit
 - `questions.js`: general questions for Unlimited Play
 - `photos.js` and `photos/`: quiz backgrounds from Wikimedia Commons, two per World Cup, with their credits. Most licences need the credit shown
 - `balls/hidden/`: the ball photos with their printed names and years painted out, for questions

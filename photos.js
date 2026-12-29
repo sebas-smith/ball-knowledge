@@ -1,7 +1,8 @@
 // Two background photos for each World Cup, in photos/: YEAR-won.webp shows the winners, YEAR-place.webp the stadium of the final.
 // Each is [caption, photographer, licence as in worldcups.js, file name on Wikimedia Commons, what to keep in view (x% y%)].
 // Licences read on each photo's page on 29 December 2026. Most need the credit, which shows with the caption and on the credits screen.
-export const PHOTOS = {
+import { LAW_PHOTOS } from "./lawphotos.js";
+export const CUP_PHOTOS = {
   "1962-won": ["Brazil’s team at the 1962 World Cup", "Correio da Manhã", "", "Seleção_Brasileira_de_Futebol_na_Copa_do_Mundo_de_1962.tiff", "45% 40%"],
   "1962-place": ["Estadio Nacional in Santiago, where the 1962 final was played", "Unknown photographer", "", "Estadio_Nacional_Julio_Martínez_Prádanos_1962.jpg", "50% 60%"],
   "1966-won": ["Bobby Moore leads England out for the 1966 final", "El Gráfico", "", "England_germany_entering_pitch.jpg", "90% 50%"],
@@ -37,6 +38,9 @@ export const PHOTOS = {
   "2026-won": ["Ferran Torres in the 2026 final, which he won for Spain", "Bryan Berlin", "by-sa/4.0", "Ferran_Torres_Argentina_v_Spain_19_July_2026-233.jpg", "55% 40%"],
   "2026-place": ["MetLife Stadium near New York, where the 2026 final was played", "MiracleMiles", "by/4.0", "MetLife_Stadium_Exterior,_2026_FIFA_World_Cup_(June_20,_2026)_(cropped).jpg", "50% 45%"],
 };
+
+/** Every question photo, by its name in photos/. */
+export const PHOTOS = { ...CUP_PHOTOS, ...LAW_PHOTOS };
 
 const licence = (cc) => cc === "credit" ? "free to use with this credit" : cc ? `<a href="https://creativecommons.org/${cc.startsWith("zero") ? "publicdomain" : "licenses"}/${cc}/" target="_blank" rel="noopener">${cc.startsWith("zero") ? "CC0" : "CC " + cc.replaceAll("/", " ").toUpperCase()}</a>` : "public domain";
 /** "by NAME, LICENCE", with links to the photo and the licence. */

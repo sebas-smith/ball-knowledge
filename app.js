@@ -5,7 +5,8 @@ import { MANAGERS } from "./managers.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
 import { CATEGORIES, progress } from "./bank.js";
-import { PHOTOS, credit } from "./photos.js";
+import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
+import { LAW_PHOTOS } from "./lawphotos.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
 import { badge } from "./badges.js";
@@ -175,7 +176,8 @@ function play(category, button, back) {
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
-  $("photocredits").innerHTML = Object.entries(PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("playercredits").innerHTML = everyLegend.map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
   $("managercredits").innerHTML = Object.values(MANAGERS).map((m) => `<li>${credit(...m)}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");
@@ -232,6 +234,7 @@ function closePanel() {
 $("start").onclick = () => play(null, $("start"), "home");
 $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
 $("legendsquiz").onclick = () => play(CATEGORIES[1], $("legendsquiz"), "quizzes");
+$("lawsquiz").onclick = () => play(CATEGORIES[2], $("lawsquiz"), "quizzes");
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
