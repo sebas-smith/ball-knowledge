@@ -17,7 +17,8 @@ function draw() {
   $("total").textContent = $("p1").textContent = s.answered.toLocaleString("en-GB");
   $("p2").textContent = s.answered ? Math.round(s.correct / s.answered * 100) + "%" : "–";
   $("days").textContent = $("p3").textContent = s.streak;
-  $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "done" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
+  $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
+  $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
   $("topicprogress").innerHTML = CATEGORIES.map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
   const cups = progress(CATEGORIES[0]);
   $("cupsdone").textContent = `${cups.answered} of ${cups.total} answered`;
