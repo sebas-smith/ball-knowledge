@@ -147,7 +147,7 @@ function openFormation(button, screen) {
   openLearn("formation", "fmt");
 }
 
-// Legends: a grid by position, and a page about each player
+// Players (Legends at first, hence the names in the code): a grid by position, and a page about each player
 const everyLegend = Object.values(LEGENDS).flat();
 function drawPlayers() {
   $("squad").innerHTML = Object.entries(LEGENDS).map(([position, players]) => `<h2>${position}</h2>` + players.map((p) => `<button class="card face" data-player="${p.id}"><img src="players/${p.id}.webp" alt="" loading="lazy" draggable="false"><b>${p.name}</b></button>`).join("")).join("");
@@ -182,7 +182,7 @@ function openPlayer(id, button, screen) {
    <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
   opened = button; cameFrom = screen;
-  $("playerback").setAttribute("aria-label", { game: "Back to your questions", today: "Back to Daily Highlights" }[screen] || "Back to Legends");
+  $("playerback").setAttribute("aria-label", { game: "Back to your questions", today: "Back to Daily Highlights" }[screen] || "Back to Players");
   openLearn("player", "pn");
 }
 

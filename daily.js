@@ -4,11 +4,13 @@
 // Anyone in players.js who is missing here takes a turn at the end.
 const START = "2026-12-29";
 const ORDER = [
-  "ronaldinho", "kroos", "maldini", "cruyff", "scholes", "cannavaro", "yashin", "moore",
-  "raul", "vieira", "gascoigne", "figo", "matthaus", "yaya-toure", "henry", "ramos",
-  "cafu", "puyol", "busquets", "gerrard", "muller", "zidane", "weah", "villa",
-  "pele", "etoo", "beckham", "neuer", "messi", "best", "xabi-alonso", "drogba",
-  "gullit", "torres", "neymar", "vanbasten", "ibrahimovic", "ronaldo-r9", "cristiano-ronaldo", "eusebio",
+  "ronaldinho", "kroos", "maldini", "salah", "cruyff", "scholes", "totti", "cannavaro",
+  "yashin", "cech", "moore", "raul", "bale", "vieira", "gascoigne", "rivaldo",
+  "figo", "matthaus", "lewandowski", "yaya-toure", "henry", "lahm", "ramos", "cafu",
+  "hazard", "puyol", "busquets", "schmeichel", "gerrard", "muller", "de-bruyne", "zidane",
+  "weah", "nedved", "villa", "pele", "aguero", "etoo", "beckham", "van-dijk",
+  "neuer", "messi", "benzema", "best", "xabi-alonso", "terry", "drogba", "gullit",
+  "robben", "torres", "neymar", "vanbasten", "ibrahimovic", "ronaldo-r9", "cristiano-ronaldo", "eusebio",
   "baggio", "suarez", "bergkamp", "iniesta", "kaka", "buffon", "cantona", "xavi",
   "zico", "modric", "maradona", "rooney", "beckenbauer", "casillas", "shearer", "charlton",
   "roberto-carlos", "pirlo", "lampard", "platini",
