@@ -7,6 +7,7 @@ import { FINALS } from "./finals.js";
 import { legendQuestions } from "./legendsquiz.js";
 import { lawQuestions } from "./lawsquiz.js";
 import { leagueQuestions } from "./leaguequiz.js";
+import { formationQuestions } from "./formationsquiz.js";
 import { answers } from "./progress.js";
 
 export function shuffle(list) {
@@ -101,6 +102,7 @@ export const CATEGORIES = [
   { id: "legends", name: "Legends", round: 12, questions: legendQuestions({ four, typed, words }) },
   { id: "laws", name: "Laws", round: 10, questions: lawQuestions({ four }) },
   { id: "league", name: "Premier League Winners", round: 10, questions: leagueQuestions({ four, typed, words, any, shuffle }) },
+  { id: "formations", name: "Formations", round: 10, questions: formationQuestions({ four, typed }) },
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
