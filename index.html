@@ -27,7 +27,7 @@
   <span class="gorow"><button class="go" id="start"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor"><path d="M1 2.5v17a1.5 1.5 0 0 0 2.3 1.3l14-8.500a1.500 1.500 0 0 0 0-2.600l-14-8.500A1.500 1.500 0 0 0 1 2.500z"/></svg>Play</button><button id="filter" aria-label="Filter questions"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button></span></section>
  <button class="card half" id="learn"><svg class="i" width="40" height="36" viewBox="0 0 26 22"><path d="M13 5v15M13 5C11 2.500 7 2 2 2v15c5 0 9 .5 11 3 2-2.500 6-3 11-3V2c-5 0-9 .5-11 3z"/></svg><b>Learn</b><span class="soft">Study topics</span></button>
  <button class="card half" id="quiz"><svg class="i" width="36" height="36" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v1a4 4 0 0 0 4 4M17 5h4v1a4 4 0 0 1-4 4M12 15v4M8 21h8M9.500 19h5"/></svg><b>Quiz</b><span class="soft">Pick a category</span></button>
- <button class="card" id="daily"><svg id="thumb" viewBox="0 0 104 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="net" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h10M0 0v10" stroke="#8fc4a8" stroke-width="1" opacity=".5"/></pattern></defs><path fill="#0b5a3c" d="M0 0h104v62H0z"/><path fill="url(#net)" d="M0 0h104v62H0z"/><circle cx="52" cy="31" r="17" fill="#cbfa4f"/><path d="M47 22.500v17l14-8.500z" fill="#07160f"/></svg><span><b>Daily Highlights</b></span></button>
+ <button class="card" id="daily"><span id="thumb"><img id="dailyphoto" alt=""><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#cbfa4f"/><path d="M19 14.500v19l16-9.500z" fill="#07160f"/></svg></span><span><b>Daily Highlights</b><span class="soft" id="dailyname"></span></span></button>
  <section class="card" id="streak"><p class="soft"><b id="days"></b><span id="fire" aria-hidden="true">🔥</span><br>day streak</p><ol id="week" aria-label="This week"></ol></section>
 </main>
 <main id="game" hidden><div id="shot" aria-hidden="true"><img id="before" alt="" hidden><img id="after" alt="" hidden></div>
@@ -66,6 +66,9 @@
  <div id="campaign"></div></main>
 <main id="final" class="learn" hidden><div class="top"><button class="round" id="finalback" aria-label="Back to World Cup Winners"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ft" tabindex="-1"></h1></div>
  <div id="match"></div></main>
+<main id="today" class="learn" hidden><div class="top"><button class="round" id="todayback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="tdt" tabindex="-1">Daily Highlights</h1></div>
+ <div id="todaybox"><section class="film" id="todayfilm"></section>
+ <button class="card" id="todayplayer"><img id="todayphoto" alt=""><span class="grow"><b id="todayname"></b><span class="soft" id="todayabout"></span><span class="see-profile">See profile</span></span><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></main>
 <main id="players" class="learn" hidden><div class="top"><button class="round" id="playersback" aria-label="Back to Learn"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="plt" tabindex="-1">Legends</h1></div>
  <div id="squad"></div></main>
 <main id="player" class="learn" hidden><div class="top"><button class="round" id="playerback" aria-label="Back to Legends"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pn" tabindex="-1"></h1></div>
@@ -82,8 +85,6 @@
  <button class="go" id="copylink">Copy sync link</button>
  <form id="joinform"><label for="joinlink">Link from your other device</label><input id="joinlink" placeholder="Paste it here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="go second">Connect</button></form>
  <p id="syncstatus" role="status"></p><p class="soft small">Keep the link private. Anyone who has it can see and change your progress.</p></dialog>
-<dialog id="hl" aria-label="Daily Highlights"><div class="bar"><h2>Daily Highlights</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="vid"><p>Today’s video will play here</p></div><p class="soft">No videos have been added yet.</p></dialog>
 </div>
 <script type="module" src="app.js"></script>
 </body>
