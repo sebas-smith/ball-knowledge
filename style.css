@@ -68,14 +68,20 @@ dialog .round{background:#1a3d32}
 .topic{width:100%;display:flex;align-items:center;gap:16px;padding:20px 18px}
 .topic svg{flex:none}.topic svg:first-child{color:var(--lime)}
 .topic b{flex:1;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-/* The timeline: year, then the flag on the line, then the winner */
+/* The timeline: year, then the match ball on the line, then the winner */
 #cups{list-style:none;margin:0;padding:0}
-#cups li{position:relative;display:grid;grid-template-columns:78px 64px 1fr;gap:16px;align-items:center;min-height:92px}
-#cups li::before{content:"";position:absolute;left:124.500px;top:0;bottom:0;width:3px;background:var(--line)}
+#cups li{position:relative;display:grid;grid-template-columns:78px 84px 1fr;gap:18px;align-items:center;min-height:116px}
+#cups li::before{content:"";position:absolute;left:136.500px;top:0;bottom:0;width:3px;background:var(--line)}
 #cups li:first-child::before{top:50%}#cups li:last-child::before{bottom:50%}
 #cups h2{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1;text-align:right;color:var(--lime);font-variant-numeric:tabular-nums}
-#cups img{position:relative;display:block;width:64px;aspect-ratio:4/3;border-radius:8px;box-shadow:0 0 0 6px var(--bg)}
-#cups b{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+#cups img{display:block}
+.ball{position:relative;width:84px;height:84px;border-radius:50%;background:var(--card);box-shadow:0 0 0 6px var(--bg)}
+.flag{width:48px;aspect-ratio:4/3;border-radius:6px;margin-bottom:8px}
+#cups b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+details{color:var(--soft);font-size:14px;margin-top:20px}
+summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+summary::-webkit-details-marker{display:none}
+#credits{list-style:none;margin:10px 0 0;padding:0}#credits li{padding:5px 0;overflow-wrap:anywhere}#credits a{color:var(--ink)}
 /* iPad Air: portrait, then landscape */
 @container (min-width:700px){
 #home{padding:28px 36px 32px;gap:18px;max-width:1280px;margin:auto}
@@ -87,8 +93,10 @@ dialog .round{background:#1a3d32}
 #game{max-width:680px;margin:auto;padding:28px 20px 36px}#q{font-size:42px}.a{min-height:72px;font-size:21px}
 .learn{padding:0 36px 36px;max-width:1280px;margin:auto}.top{padding:28px 0 20px;gap:18px}.top h1{font-size:40px}
 .topic{padding:28px}.topic b{font-size:30px}
-#cups li{grid-template-columns:1fr 96px 1fr;gap:32px;min-height:132px}#cups li::before{left:calc(50% - 1.500px)}
-#cups h2{font-size:46px}#cups img{width:96px;border-radius:11px;box-shadow:0 0 0 9px var(--bg)}#cups b{font-size:34px}
+#cups li{grid-template-columns:1fr 124px 1fr;gap:34px;min-height:164px}#cups li::before{left:calc(50% - 1.500px)}
+#cups h2{font-size:46px}.ball{width:124px;height:124px;box-shadow:0 0 0 9px var(--bg)}
+#cups li div{display:flex;align-items:center;gap:16px}.flag{width:64px;flex:none;border-radius:8px;margin:0}#cups b{font-size:29px}
+details{font-size:16px;max-width:680px;margin-inline:auto}
 dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;padding:26px 28px 30px}
 }
 @container (min-width:900px) and (orientation:landscape){
