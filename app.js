@@ -240,6 +240,7 @@ function drawTopics() {
 }
 function drawPicked() {
   for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
+  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "Everything";
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
 }
