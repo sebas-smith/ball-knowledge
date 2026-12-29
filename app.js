@@ -11,11 +11,11 @@ import { LEAGUE_PHOTOS } from "./leaguephotos.js";
 import { seasonName } from "./leaguequiz.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
-import { FORMATIONS, FLAGS, pitch } from "./formations.js";
+import { FORMATIONS, FLAGS, pitch, move } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import * as cloud from "./sync.js";
-import { start, setOnAnswer, setOnPlayer, setOnSeason, bar, TICK } from "./game.js";
+import { start, setOnAnswer, setOnPlayer, setOnSeason, setOnFormation, bar, TICK } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -125,12 +125,11 @@ const phase = (f, k) => {
 };
 function changeShape(button) {
   const f = Object.values(FORMATIONS).flat().find((x) => x.id === opened.dataset.formation), k = button.dataset.shape;
-  const spots = k === "start" ? f.spots.split(",").map((s) => s.split(" ").slice(1)) : f[k][2].split(",").map((s) => s.split(" "));
   for (const b of $("tactics").querySelectorAll("[data-shape]")) b.setAttribute("aria-pressed", b === button);
-  $("tactics").querySelectorAll(".man").forEach((m, i) => { m.style.transform = `translate(${spots[i][0]}px,${spots[i][1]}px)`; });
+  move($("tactics"), f, k);
   $("phase").innerHTML = whole(phase(f, k));
 }
-function openFormation(button) {
+function openFormation(button, screen) {
   const f = Object.values(FORMATIONS).flat().find((x) => x.id === button.dataset.formation);
   const points = (title, kind, list) => `<section class="card part ${kind}"><h2>${title}</h2><ul class="points">${list.map(([point, why]) => `<li><b>${point}</b>${why ? `<span>${why}</span>` : ""}</li>`).join("")}</ul></section>`;
   $("fmt").textContent = f.name;
@@ -142,7 +141,8 @@ function openFormation(button) {
    <section class="card part"><h2>What to Know</h2><ul class="know">${f.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
    <p class="source">Teams change shape during a game, so this is the one each is best known for. The numbers are the usual ones for each position, but teams differ. So do the attacking and defending shapes. Checked on 29 December 2026.</p>`);
   place = $("screen").scrollTop;
-  opened = button;
+  opened = button; cameFrom = screen;
+  $("formationback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Formations");
   openLearn("formation", "fmt");
 }
 
@@ -158,7 +158,7 @@ function age(born, on = dayKey()) {
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 // "Hamburg (loan)" or "Antalyaspor, Konyaspor" with a badge before each club
 const clubs = (text) => (text.startsWith("Clubs in") ? [text] : text.split(", ")).map((c) => `<span class="club">${badge(c.replace(/ (\(.*|and others)$/, ""))}<span>${c}</span></span>`).join("");
-let cameFrom; // the screen a player or a season was opened from: Learn, or a question
+let cameFrom; // the screen a player, a season or a formation was opened from: Learn, or a question
 function openPlayer(id, button, screen) {
   const p = everyLegend.find((x) => x.id === id), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
@@ -277,6 +277,7 @@ $("cupsquiz").onclick = () => play(CATEGORIES[0], $("cupsquiz"), "quizzes");
 $("legendsquiz").onclick = () => play(CATEGORIES[1], $("legendsquiz"), "quizzes");
 $("lawsquiz").onclick = () => play(CATEGORIES[2], $("lawsquiz"), "quizzes");
 $("leaguequiz").onclick = () => play(CATEGORIES[3], $("leaguequiz"), "quizzes");
+$("formationsquiz").onclick = () => play(CATEGORIES[4], $("formationsquiz"), "quizzes");
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
@@ -291,9 +292,10 @@ $("subjects").onclick = (e) => { const b = e.target.closest("[data-subject]"); i
 $("lawback").onclick = () => { show("laws"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("lawsback").onclick = () => { show("topics"); $("lawsopen").focus({ preventScroll: true }); };
 $("formationsopen").onclick = () => { if (!$("shapes").children.length) drawFormations(); openLearn("formations", "fst"); };
-$("shapes").onclick = (e) => { const b = e.target.closest("[data-formation]"); if (b) openFormation(b); };
+$("shapes").onclick = (e) => { const b = e.target.closest("[data-formation]"); if (b) openFormation(b, "formations"); };
+setOnFormation((button) => openFormation(button, "game"));
 $("tactics").onclick = (e) => { const b = e.target.closest("[data-shape]"); if (b) changeShape(b); };
-$("formationback").onclick = () => { show("formations"); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
+$("formationback").onclick = () => { show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("formationsback").onclick = () => { show("topics"); $("formationsopen").focus({ preventScroll: true }); };
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
 $("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(+b.dataset.season, b, "champions"); };

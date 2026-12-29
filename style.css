@@ -76,6 +76,10 @@ button.card:active,.go:active{transform:scale(.98)}
 .corner{position:absolute;top:9px;left:10px}.corner .badge{width:44px;height:50px;filter:drop-shadow(0 2px 6px #000a)}
 .see{position:absolute;inset:auto 9px 9px auto;min-height:44px;padding:0 10px 0 16px;border-radius:14px;background:var(--lime);color:#07160f;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;gap:2px}.see svg{stroke-width:2.8}
 .hasplate #q{margin-top:0;font-size:24px}
+/* The diagram above a Formations question */
+.hasboard #plate{height:31cqh;aspect-ratio:100/126}.hasboard #plate .man{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .5s}#plate.empty .man{opacity:0}
+.hasboard .see{inset:auto 7px 7px auto;min-height:36px;padding:0 5px 0 12px;font-size:17px}.hasboard .a{min-height:54px;padding-block:9px;font-size:17px;margin-bottom:8px}.hasboard .tiles .a{margin:0;min-height:58px;font-size:21px}
+.pictures .pairs{grid-template-columns:.8fr 1.2fr}.pictures .pairs .a{height:122px}.pictures .pairs .pitch{width:auto;height:106px;border-radius:9px}.pictures .pairs>div:last-child .a{font-size:21px;font-weight:700}
 #q{font-size:30px;line-height:1.12;font-weight:800;letter-spacing:-.02em;margin:auto 4px 0;padding:24px 0 8px;display:flex;align-items:center;gap:14px;outline:0}
 .pic #q{text-shadow:0 1px 14px var(--bg),0 0 3px var(--bg)}
 .hasball #q{margin-top:0;font-size:26px}
@@ -247,6 +251,7 @@ summary::-webkit-details-marker{display:none}
 .tiles{gap:14px}.tiles .a{min-height:104px;font-size:23px}.tiles .flag{width:76px}.tiles .flags:has(.flag+.flag+.flag) .flag{width:60px}
 #typed{min-height:72px;font-size:26px}.pairs{gap:14px}.pairs>div{gap:12px}.pairs .a{height:88px;font-size:22px}.pairs>div:first-child .a{font-size:27px}.pairs>div:last-child .flag{width:52px}.pairs .flags:has(.flag+.flag)+span{font-size:20px}.mball{width:72px;height:72px}
 .long #q{font-size:36px}#q small{font-size:21px}.wordy .pairs .a,.wordy .pairs>div:first-child .a{font-size:20px;height:84px}
+.hasboard #plate{height:36cqh}.hasboard .see{font-size:21px;min-height:46px;inset:auto 11px 11px auto}.hasboard .a{min-height:66px;font-size:21px}.hasboard .tiles .a{min-height:84px;font-size:26px}.pictures .pairs .a{height:176px}.pictures .pairs .pitch{height:156px}.pictures .pairs>div:last-child .a{font-size:27px}
 #told{font-size:18px}#told .verdict{font-size:28px}#told .caption{font-size:15px}.done{font-size:19px}
 #match{gap:18px}.score{padding:38px 28px 34px;gap:26px 20px}.team img{width:132px;border-radius:14px}.team b{font-size:29px}.goals strong{font-size:88px}.score p{font-size:21px}.score ul{font-size:19px;gap:13px}
 .watch{padding:20px 28px;gap:22px;font-size:18px}.watch svg{width:68px}.watch b{font-size:27px}.facts{padding:8px 28px}.facts .row{min-height:64px;font-size:19px}.facts .row b{font-size:22px}
@@ -284,6 +289,7 @@ dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;pad
 #plate{position:absolute!important;left:25cqw;top:50%;translate:-50% -50%;width:min(43cqw,88cqh);height:auto;margin:0}
 #game:not(.pic,.haslegend,.hasplate){padding-inline:calc(50% - 340px)}
 .long #q{font-size:31px}.wordy .pairs .a,.wordy .pairs>div:first-child .a{height:78px}
+.hasboard #plate{height:min(80cqh,54cqw);width:auto}.pictures .pairs .a{height:126px}.pictures .pairs .pitch{height:112px}
 #game::after{content:"";margin-top:auto}.pairs .a{height:78px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
