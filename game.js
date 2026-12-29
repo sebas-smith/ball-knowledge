@@ -58,14 +58,14 @@ function legend(id) {
 function ask() {
   if (!upcoming) prepare();
   ({ item, q } = upcoming); upcoming = null;
-  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""}`;
+  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""} ${q.long ? "long" : ""} ${q.wordy ? "wordy" : ""}`;
   photo($("before"), q.before); photo($("after"), q.after);
   $("before").classList.toggle("blur", !!q.blur);
   legend(q.player);
   $("run").textContent = quiz ? `${answered + 1} of ${quiz.round}` : `${answered} answered this session`;
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
-  $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.text}</span>`;
+  $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.lead ? `<small>${q.lead}</small>` : ""}${q.text}</span>`;
   $("told").innerHTML = ""; $("told").className = "";
   $("next").hidden = true; $("next").textContent = "Next";
   $("as").className = q.pairs ? "pairs" : q.accept ? "typed" : q.before || q.player ? "tiles" : "";
@@ -136,7 +136,7 @@ function askPairs() {
 function finish(right, slips) {
   record(item.id, right);
   answered++;
-  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(", ") } : { text: q.text, ball: q.ball, player: q.player, answer: q.answer });
+  if (right) score++; else missed.push(q.pairs ? { text: q.text, answer: q.pairs.map(([l, r]) => `${l.label || WORLD_CUPS.find(([y]) => y === l.ball)[4]}: ${r.label}`).filter((s) => !/^(.+): \1$/.test(s)).join(q.wordy ? "<br>" : ", ") } : { text: q.lead ? `${q.lead} ${q.text}` : q.text, ball: q.ball, player: q.player, answer: q.answer });
   onAnswer();
   // The real photo and the real ball, now that they can't give anything away
   $("game").classList.add("shown");

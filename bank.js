@@ -5,6 +5,7 @@ import { QUESTIONS } from "./questions.js";
 import { WORLD_CUPS, HOSTS } from "./worldcups.js";
 import { FINALS } from "./finals.js";
 import { legendQuestions } from "./legendsquiz.js";
+import { lawQuestions } from "./lawsquiz.js";
 import { answers } from "./progress.js";
 
 export function shuffle(list) {
@@ -97,6 +98,7 @@ const CUP_QUESTIONS = [
 export const CATEGORIES = [
   { id: "cups", name: "World Cup Winners", round: 10, questions: CUP_QUESTIONS },
   { id: "legends", name: "Legends", round: 12, questions: legendQuestions({ four, typed, words }) },
+  { id: "laws", name: "Laws", round: 10, questions: lawQuestions({ four }) },
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
