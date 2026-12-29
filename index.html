@@ -2,28 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ball Knowledge</title>
-<meta name="description" content="Football knowledge for serious players: decisions, tactics, laws and the players to learn from.">
-<meta name="theme-color" id="theme" content="#5b1230">
+<meta name="description" content="Football questions on anything, for as long as you like.">
+<meta name="theme-color" content="#04110e">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ball Knowledge">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="preload" href="fonts/sofia.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/sofia-tight.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <main id="main" tabindex="-1"></main>
-  <nav id="nav" aria-label="Sections">
-    <a href="#train"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9M12 9l-4 4M12 9l4 4M4 4h16"/></svg>Train</a>
-    <a href="#learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.500.5 8.500 2 2-1.5 5-2 8.500-2v-14C17 4.5 14 5 12 6.500zM12 6.500v14"/></svg>Learn</a>
-    <a href="#you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4L3 7l2 4.5 2.500-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z"/></svg>You</a>
-  </nav>
-  <div id="toast" role="status" hidden></div>
+<div id="app"><div id="screen">
+<main id="home">
+ <header><div><div id="name">Ball Knowledge</div><div class="soft"><span id="total"></span> questions answered</div></div>
+  <button class="round" id="menu" aria-label="Progress and settings"><svg class="i" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.18-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+ <section id="play"><div><h1>Unlimited play</h1><p class="soft">Questions on anything, for as long as you like</p></div>
+  <span class="pit"><svg viewBox="0 0 136 210" fill="none" stroke="#bfe0cd" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+   <path d="M2 2h132v206H2zM2 105h132M28 2v33h80V2M50 2v11h36V2M28 208v-33h80v33M50 208v-11h36v11M54 35a18 18 0 0 0 28 0M54 175a18 18 0 0 1 28 0M2 8a6 6 0 0 0 6-6M128 2a6 6 0 0 0 6 6M2 202a6 6 0 0 1 6 6M128 208a6 6 0 0 1 6-6"/><circle cx="68" cy="105" r="18"/>
+   <g stroke="#f5faf6" stroke-width="2.4"><path d="M34 50l9 9m0-9l-9 9M108 66l9 9m0-9l-9 9M46 78l9 9m0-9l-9 9"/><circle cx="34" cy="146" r="5.5"/><circle cx="100" cy="132" r="5.5"/></g>
+   <g stroke="#cbfa4f" stroke-width="2.6"><path d="M35 137C34 104 60 102 78 78S92 48 78 27" stroke-dasharray="5 6"/><path d="M87 30l-10-5-2 11"/></g></svg></span>
+  <button class="go" id="start"><svg width="20" height="22" viewBox="0 0 20 22" fill="currentColor"><path d="M1 2.5v17a1.5 1.5 0 0 0 2.3 1.3l14-8.500a1.500 1.500 0 0 0 0-2.600l-14-8.500A1.500 1.500 0 0 0 1 2.500z"/></svg>Play</button></section>
+ <button class="card half" id="learn"><svg class="i" width="40" height="36" viewBox="0 0 26 22"><path d="M13 5v15M13 5C11 2.500 7 2 2 2v15c5 0 9 .5 11 3 2-2.500 6-3 11-3V2c-5 0-9 .5-11 3z"/></svg><b>Learn</b><span class="soft">Study topics</span></button>
+ <button class="card half" id="quiz"><svg class="i" width="36" height="36" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v1a4 4 0 0 0 4 4M17 5h4v1a4 4 0 0 1-4 4M12 15v4M8 21h8M9.500 19h5"/></svg><b>Quiz</b><span class="soft">Pick a category</span></button>
+ <button class="card" id="daily"><svg id="thumb" viewBox="0 0 104 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="net" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h10M0 0v10" stroke="#8fc4a8" stroke-width="1" opacity=".5"/></pattern></defs><path fill="#0b5a3c" d="M0 0h104v62H0z"/><path fill="url(#net)" d="M0 0h104v62H0z"/><circle cx="52" cy="31" r="17" fill="#cbfa4f"/><path d="M47 22.500v17l14-8.500z" fill="#07160f"/></svg><span><b>Daily highlights</b><span class="soft">A new player every day</span></span></button>
+ <section class="card" id="streak"><p class="soft"><b id="days"></b>day streak</p><ol id="week" aria-label="This week"></ol></section>
+</main>
+<main id="game" hidden><div class="bar"><button class="round" id="quit" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="soft" id="run" role="status"></span></div>
+ <h2 id="q" tabindex="-1"></h2><div id="as"></div><button class="go" id="next" style="visibility:hidden">Next</button></main>
+</div><div id="scrim" hidden></div>
+<dialog id="sheet" aria-label="Progress and settings"><div class="bar"><h2>Progress</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="row">Questions answered<b id="p1"></b></div><div class="row">Correct<b id="p2"></b></div><div class="row">Day streak<b id="p3"></b></div>
+ <h2 id="settings">Settings</h2>
+ <button class="row" id="syncrow">Sync iPhone and iPad<svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></dialog>
+<dialog id="sync" aria-label="Sync"><div class="bar"><h2>Sync iPhone and iPad</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <p class="soft">Copy your sync link on one device and open it on the other. Your questions answered and day streak will then match on both.</p>
+ <button class="go off" disabled>Copy sync link</button>
+ <p>Not connected yet, so there is no link to copy. Each device keeps its own progress for now.</p></dialog>
+<dialog id="hl" aria-label="Daily highlights"><div class="bar"><h2>Daily highlights</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="vid"><p>Today’s video will play here</p></div><p class="soft">No videos have been added yet.</p></dialog>
+<dialog id="soon" aria-labelledby="st"><h2 id="st"></h2><p class="soft">This part is still being built.</p><button class="go" data-x>Back to home</button></dialog>
 </div>
 <script type="module" src="app.js"></script>
 </body>
