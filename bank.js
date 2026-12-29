@@ -1,4 +1,4 @@
-// Every question in the app, in one list. The quiz categories and Unlimited Play both draw from it, and an answer is
+// Every question in the app, by topic. Unlimited Play draws from it, from every topic or those chosen in its filter, and an answer is
 // remembered against the question's id (see progress.js), so a question answered in one place counts in the other.
 // Never change or reuse an id: that would lose the answers already given to it.
 import { QUESTIONS } from "./questions.js";
@@ -95,23 +95,23 @@ const CUP_QUESTIONS = [
   ...Object.entries(SETS).flatMap(([kind, sets]) => sets.map((years) => ({ id: `cups:match-${kind}:${years[0]}`, kind: "match", make: () => match(kind, years) }))),
 ];
 
-// The quiz categories. A new one added here also joins Unlimited Play and the progress list in settings. round is how many questions
-// a go has. Questions with a set are always asked together, in the set's order, so a round must be a multiple of the set's length.
+// The topics. A new one added here also joins Unlimited Play, its filter and the progress list in settings.
+// Questions with a set are always asked together, in the set's order.
 export const CATEGORIES = [
-  { id: "cups", name: "World Cup Winners", round: 10, questions: CUP_QUESTIONS },
-  { id: "legends", name: "Players", round: 12, questions: legendQuestions({ four, typed, words }) },
-  { id: "laws", name: "Laws", round: 10, questions: lawQuestions({ four }) },
-  { id: "league", name: "Premier League Winners", round: 10, questions: leagueQuestions({ four, typed, words, any, shuffle }) },
-  { id: "formations", name: "Formations", round: 10, questions: formationQuestions({ four, typed }) },
+  { id: "cups", name: "World Cup Winners", icon: "trophy", questions: CUP_QUESTIONS },
+  { id: "legends", name: "Players", icon: "shirt-10", questions: legendQuestions({ four, typed, words }) },
+  { id: "laws", name: "Laws", icon: "cards", questions: lawQuestions({ four }) },
+  { id: "league", name: "Premier League Winners", icon: "league-trophy", questions: leagueQuestions({ four, typed, words, any, shuffle }) },
+  { id: "formations", name: "Formations", icon: "tactics", questions: formationQuestions({ four, typed }) },
 ];
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const GENERAL = QUESTIONS.map(([text, right, ...wrong]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, options: four({ label: right }, wrong.map((label) => ({ label }))) }) }));
-export const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
+const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
 
 /** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance.
  *  For a question from a set, the caller asks the whole set. Two questions about the same thing, such as one season, are kept apart. */
-export function pick(pool, avoid = []) {
+function pick(pool, avoid = []) {
   const done = answers(), about = pool.filter((q) => q.about && avoid.includes(q.id)).map((q) => q.about);
   const left = pool.filter((q) => !about.includes(q.about) && !(q.set || [q]).some((x) => avoid.includes(x.id))), fresh = left.filter((q) => !done[q.id]);
   if (!fresh.length) return any(left.sort((a, b) => done[a.id][1] - done[b.id][1]).slice(0, Math.ceil(left.length / 3)));
@@ -119,7 +119,18 @@ export function pick(pool, avoid = []) {
   return any(fresh.filter((q) => q.kind === kind));
 }
 
-/** How far through a category: questions answered at least once, and how many were right the last time. */
+/** The next question from these topics, or from everything if there are none. Several topics share the questions evenly: the one asked
+ *  least so far is next, passing over any with nothing new while another still has some. asked counts them, and starts as {}. */
+export function nextFrom(topics, asked, avoid) {
+  if (!topics.length) return pick(ALL, avoid);
+  const fresh = topics.filter((c) => { const p = progress(c); return p.answered < p.total; }), from = fresh.length ? fresh : topics;
+  const count = (c) => asked[c.id] || 0, least = Math.min(...from.map(count)), topic = any(from.filter((c) => count(c) === least));
+  const q = pick(topic.questions, avoid);
+  asked[topic.id] = count(topic) + (q.set?.length || 1);
+  return q;
+}
+
+/** How far through a topic: questions answered at least once, and how many were right the last time. */
 export function progress({ questions }) {
   const done = answers(), mine = questions.filter((q) => done[q.id]);
   return { total: questions.length, answered: mine.length, right: mine.filter((q) => done[q.id][0]).length };
