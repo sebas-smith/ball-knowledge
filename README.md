@@ -29,11 +29,12 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `players.js`: Legends in Learn: 60 players by position. Clubs and caps of those still playing go out of date, so check them again now and then
 - `badges.js`: club badges for the Legends pages and the Premier League winners, all our own drawings in each club's colours. Never trace a real badge, copy its layout or draw its emblem
 - `playermedia.js` and `players/`: each player's photo, with its credit, and highlights video on YouTube
+- `daily.js`: Daily Highlights: which player’s video is on the home screen each day, by date. Add new players to its order
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
 - `flags/`: from [flag-icons](https://github.com/lipis/flag-icons), MIT licence (`flags/LICENSE`)
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
 - `sw.js`: offline copy. Change `VERSION` in it with every release, or devices keep the old files
 
-Not built yet: more Learn topics, more quiz categories, and daily highlights videos.
+Not built yet: more Learn topics and more quiz categories.
 
 Font: Saira, SIL Open Font License (`fonts/LICENSE`). It is used for everything, headings included: new screens inherit it from `body`, with headings at weight 800.

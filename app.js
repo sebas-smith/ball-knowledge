@@ -14,6 +14,7 @@ import { LAWS, LAWS_CHECKED } from "./laws.js";
 import { FORMATIONS, FLAGS, pitch, move } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
+import { playerOfTheDay } from "./daily.js";
 import * as cloud from "./sync.js";
 import { start, setOnAnswer, setOnPlayer, setOnSeason, setOnFormation, bar, TICK } from "./game.js";
 
@@ -158,9 +159,14 @@ function age(born, on = dayKey()) {
 const longDate = (day) => new Date(day + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 // "Hamburg (loan)" or "Antalyaspor, Konyaspor" with a badge before each club
 const clubs = (text) => (text.startsWith("Clubs in") ? [text] : text.split(", ")).map((c) => `<span class="club">${badge(c.replace(/ (\(.*|and others)$/, ""))}<span>${c}</span></span>`).join("");
+const film = (p) => {
+  const [video, length, channel] = PLAYER_VIDEOS[p.id];
+  return `${navigator.onLine ? `<iframe src="https://www.youtube.com/embed/${video}?playsinline=1&rel=0" title="${p.name} highlights" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<p>The video needs an internet connection.</p>`}
+    <p class="soft">${length}, by ${channel}. <a href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener">Open in YouTube</a></p>`;
+};
 let cameFrom; // the screen a player, a season or a formation was opened from: Learn, or a question
 function openPlayer(id, button, screen) {
-  const p = everyLegend.find((x) => x.id === id), [video, length, channel] = PLAYER_VIDEOS[p.id], [by, cc, file] = PLAYER_PHOTOS[p.id];
+  const p = everyLegend.find((x) => x.id === id), [by, cc, file] = PLAYER_PHOTOS[p.id];
   const row = (label, value) => `<div class="row"><span class="soft">${label}</span><b>${value}</b></div>`;
   const list = (title, items) => items.length ? `<section class="card part"><h2>${title}</h2>${items.join("")}</section>` : "";
   $("pn").textContent = p.name;
@@ -170,14 +176,13 @@ function openPlayer(id, button, screen) {
     ${p.caps ? row(`For ${p.country}`, `${p.caps[0]} games${p.caps.length > 1 ? `, ${p.caps[1]} ${p.caps[1] === 1 ? "goal" : "goals"}` : ""}`) : ""}</section>
    <section class="card part"><h2>Best Attributes</h2><ul class="chips">${p.best.map((b) => `<li>${b}</li>`).join("")}</ul></section>
    <section class="card part"><h2>What to Know</h2><ul class="know">${p.know.map((k) => `<li>${k}</li>`).join("")}</ul></section>
-   <section class="card part film"><h2>Highlights</h2>${navigator.onLine ? `<iframe src="https://www.youtube.com/embed/${video}?playsinline=1&rel=0" title="${p.name} highlights" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : `<p>The video needs an internet connection.</p>`}
-    <p class="soft">${length}, by ${channel}. <a href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener">Open in YouTube</a></p></section>
+   <section class="card part film"><h2>Highlights</h2>${film(p)}</section>
    ${list("Career", p.career.map((c) => { const at = c.indexOf(" "); return `<div class="row"><span class="soft">${c.slice(0, at)}</span><b>${clubs(c.slice(at + 1))}</b></div>`; }))}
    ${list("Trophies and Awards", p.won.map((w) => { const at = w.lastIndexOf(" "); return `<div class="row"><span>${w.slice(0, at)}</span><b>${w.slice(at + 1)}</b></div>`; }))}
    <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
   opened = button; cameFrom = screen;
-  $("playerback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Legends");
+  $("playerback").setAttribute("aria-label", { game: "Back to your questions", today: "Back to Daily Highlights" }[screen] || "Back to Legends");
   openLearn("player", "pn");
 }
 
@@ -204,6 +209,24 @@ $("screen").addEventListener("scroll", hideName, { passive: true });
 $("cups").addEventListener("contextmenu", (e) => { if (e.target.closest("[data-name]")) e.preventDefault(); });
 $("cups").addEventListener("focusin", (e) => { if (e.target.matches("[data-name]:focus-visible")) showName(e.target); });
 $("cups").addEventListener("focusout", hideName);
+
+// Daily Highlights: the player of the day on the home screen, then their video and a way to their profile
+let todays;
+function drawDaily() {
+  const p = everyLegend.find((x) => x.id === playerOfTheDay(everyLegend, dayKey()));
+  $("dailyphoto").src = `players/${p.id}.webp`;
+  $("dailyname").textContent = p.name;
+  return p;
+}
+function drawFilm() { $("todayfilm").innerHTML = film(todays); }
+function openToday() {
+  todays = drawDaily();
+  $("todayphoto").src = `players/${todays.id}.webp`;
+  $("todayname").textContent = todays.name;
+  $("todayabout").textContent = `${todays.position}, ${todays.country}`;
+  drawFilm();
+  openLearn("today", "tdt");
+}
 
 function openLearn(id, title) { show(id); $(title).focus({ preventScroll: true }); }
 
@@ -281,7 +304,9 @@ $("formationsquiz").onclick = () => play(CATEGORIES[4], $("formationsquiz"), "qu
 $("quit").onclick = () => leave();
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
-$("daily").onclick = () => openPanel("hl", $("daily"));
+$("daily").onclick = openToday;
+$("todayplayer").onclick = () => { $("todayfilm").innerHTML = ""; openPlayer(todays.id, $("todayplayer"), "today"); }; // emptied so the video stops
+$("todayback").onclick = () => { $("todayfilm").innerHTML = ""; show("home"); $("daily").focus({ preventScroll: true }); };
 $("learn").onclick = () => openLearn("topics", "tt");
 $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
@@ -305,7 +330,7 @@ $("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ pre
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };
 setOnPlayer((id, button) => openPlayer(id, button, "game"));
-$("playerback").onclick = () => { $("profile").innerHTML = ""; show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
+$("playerback").onclick = () => { $("profile").innerHTML = ""; if (cameFrom === "today") drawFilm(); show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("quiz").onclick = () => openLearn("quizzes", "qt");
@@ -318,9 +343,10 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && from) closePanel(
 
 // An app left open overnight shows the new day when it is looked at again, and a second tab's answers show here.
 let shown = dayKey();
-document.addEventListener("visibilitychange", () => { if (!document.hidden && shown !== dayKey()) { shown = dayKey(); draw(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && shown !== dayKey()) { shown = dayKey(); draw(); drawDaily(); } });
 addEventListener("storage", draw);
 draw();
+drawDaily();
 
 if ("serviceWorker" in navigator) {
   const had = !!navigator.serviceWorker.controller;
