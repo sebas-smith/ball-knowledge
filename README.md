@@ -9,6 +9,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `progress.js`: answers per day and the streak, kept on the device
 - `questions.js`: starter questions
 - `worldcups.js`: the World Cup winners timeline in Learn, with the ball photo credits. No tournament logos or posters
+- `finals.js`: score, scorers, date and stadium of each final, opened by pressing the winner
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
 - `flags/`: from [flag-icons](https://github.com/lipis/flag-icons), MIT licence (`flags/LICENSE`)
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
