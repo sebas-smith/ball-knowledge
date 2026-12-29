@@ -24,7 +24,7 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 // Home
 function draw() {
   const s = summary();
-  $("total").textContent = $("p1").textContent = s.answered.toLocaleString("en-GB");
+  $("p1").textContent = s.answered.toLocaleString("en-GB");
   $("p2").textContent = s.answered ? Math.round(s.correct / s.answered * 100) + "%" : "–";
   $("days").textContent = $("p3").textContent = s.streak;
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
