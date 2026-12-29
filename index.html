@@ -30,8 +30,14 @@
  <button class="card" id="daily"><svg id="thumb" viewBox="0 0 104 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="net" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0h10M0 0v10" stroke="#8fc4a8" stroke-width="1" opacity=".5"/></pattern></defs><path fill="#0b5a3c" d="M0 0h104v62H0z"/><path fill="url(#net)" d="M0 0h104v62H0z"/><circle cx="52" cy="31" r="17" fill="#cbfa4f"/><path d="M47 22.500v17l14-8.500z" fill="#07160f"/></svg><span><b>Daily Highlights</b></span></button>
  <section class="card" id="streak"><p class="soft"><b id="days"></b>day streak</p><ol id="week" aria-label="This week"></ol></section>
 </main>
-<main id="game" hidden><div class="bar"><button class="round" id="quit" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="soft" id="run" role="status"></span></div>
- <h2 id="q" tabindex="-1"></h2><div id="as"></div><button class="go" id="next" style="visibility:hidden">Next</button></main>
+<main id="game" hidden><div id="shot" aria-hidden="true"><img id="before" alt="" hidden><img id="after" alt="" hidden></div>
+ <div class="bar"><button class="round" id="quit" aria-label="Stop playing"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="run" role="status"></span></div>
+ <img id="bigball" alt="A World Cup match ball" hidden>
+ <h2 id="q" tabindex="-1"></h2><div id="as"></div><div id="told" role="status"></div><button class="go" id="next" hidden>Next</button></main>
+<main id="quizzes" class="learn" hidden><div class="top"><button class="round" id="quizzesback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="qt" tabindex="-1">Quiz</h1></div>
+ <button class="card topic" id="cupsquiz"><img src="icons/trophy.svg" width="36" height="60" alt=""><span class="grow"><b>World Cup Winners</b><span class="soft" id="cupsdone"></span><span id="cupsbar"></span></span><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></main>
+<main id="creditscreen" class="learn" hidden><div class="top"><button class="round" id="creditsback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ct" tabindex="-1">Photo Credits</h1></div>
+ <div class="credits"><p>Photos from Wikimedia Commons, some of them cropped. In quiz questions the names and years printed on the balls are hidden until you answer. Changed versions keep the same licences.</p><h2>World Cups</h2><ul id="photocredits"></ul><h2>Balls</h2><ul id="ballcredits"></ul></div></main>
 <main id="topics" class="learn" hidden><div class="top"><button class="round" id="topicsback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="tt" tabindex="-1">Learn</h1></div>
  <button class="card topic" id="cupsopen"><img src="icons/trophy.svg" width="36" height="60" alt=""><b>World Cup Winners</b><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></main>
 <main id="winners" class="learn" hidden><div class="top"><button class="round" id="winnersback" aria-label="Back to Learn"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="wt" tabindex="-1">World Cup Winners</h1></div>
@@ -42,15 +48,16 @@
 </div><div id="tip" role="status" hidden></div><div id="scrim" hidden></div>
 <dialog id="sheet" aria-label="Progress and settings"><div class="bar"><h2>Progress</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="row">Questions answered<b id="p1"></b></div><div class="row">Correct<b id="p2"></b></div><div class="row">Day streak<b id="p3"></b></div>
+ <h2 class="sub">Progress by Topic</h2><div id="topicprogress"></div>
  <h2 id="settings">Settings</h2>
- <button class="row" id="syncrow">Sync iPhone and iPad<svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></dialog>
+ <button class="row" id="syncrow">Sync iPhone and iPad<svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+ <button class="row" id="creditsrow">Photo credits<svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></dialog>
 <dialog id="sync" aria-label="Sync"><div class="bar"><h2>Sync iPhone and iPad</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <p class="soft">Copy your sync link on one device and open it on the other. Your questions answered and day streak will then match on both.</p>
  <button class="go off" disabled>Copy sync link</button>
  <p>Not connected yet, so there is no link to copy. Each device keeps its own progress for now.</p></dialog>
 <dialog id="hl" aria-label="Daily Highlights"><div class="bar"><h2>Daily Highlights</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="vid"><p>Today’s video will play here</p></div><p class="soft">No videos have been added yet.</p></dialog>
-<dialog id="soon" aria-labelledby="st"><h2 id="st"></h2><p class="soft">This part is still being built.</p><button class="go" data-x>Back to home</button></dialog>
 </div>
 <script type="module" src="app.js"></script>
 </body>

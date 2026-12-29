@@ -1,11 +1,13 @@
 // Keeps the app on the device so it opens with no connection. Change VERSION whenever any file changes.
-const VERSION = "2026-12-29-12";
+const VERSION = "2026-12-29-13";
 const CACHE = "ball-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "questions.js", "worldcups.js", "finals.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "bank.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "manifest.webmanifest",
   "fonts/saira-normal.woff2", "fonts/saira-italic.woff2", "fonts/saira-normal-ext.woff2", "fonts/saira-italic-ext.woff2",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/trophy.svg",
   ...["ar", "br", "ca", "cl", "cz", "de", "es", "fr", "gb-eng", "hr", "it", "jp", "kr", "mx", "nl", "qa", "ru", "us", "za"].map((f) => `flags/${f}.svg`),
-  ...[1962, 1966, 1970, 1974, 1978, 1982, 1986, 1990, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2022, 2026].map((y) => `balls/${y}.webp`)];
+  ...[1962, 1966, 1970, 1974, 1978, 1982, 1986, 1990, 1994, 1998, 2002, 2006, 2010, 2014, 2018, 2022, 2026].flatMap((y) => [`balls/${y}.webp`, `balls/hidden/${y}.webp`])];
+// The quiz photos are kept apart, so a new version doesn't download them all again. Give a changed photo a new file name.
+const PHOTOS = "photos-ball-1";
 
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
@@ -21,8 +23,21 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  if (/\/photos\/[^/]+\.webp$/.test(new URL(e.request.url).pathname)) return e.respondWith((async () => {
+    const cache = await caches.open(PHOTOS), kept = await cache.match(e.request);
+    if (kept) return kept;
+    const got = await fetch(e.request);
+    if (got.ok) await cache.put(e.request, got.clone()).catch(() => {});
+    return got;
+  })());
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     return await cache.match(e.request, { ignoreSearch: true }) || (e.request.mode === "navigate" && await cache.match("./")) || fetch(e.request);
   })());
 });
+
+// Once the app is open and idle it sends the list of photos, to fetch any that this device doesn't have yet for playing offline.
+self.addEventListener("message", (e) => { if (e.data?.photos) e.waitUntil((async () => {
+  const cache = await caches.open(PHOTOS);
+  for (const p of e.data.photos) if (!(await cache.match(p))) await cache.add(p).catch(() => {});
+})()); });

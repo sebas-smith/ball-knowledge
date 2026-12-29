@@ -7,7 +7,11 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 
 - `index.html`, `style.css`, `app.js`: the home screen, a simple question screen and the panels
 - `progress.js`: answers per day and the streak, kept on the device
-- `questions.js`: starter questions
+- `bank.js`: every question in one list, the quiz categories, and how typed answers are checked. Quiz and Unlimited Play share it, and answers are kept by question id, so never change an id
+- `game.js`: the question screen for both: options, typed answers, matching, and the score after a round of ten
+- `questions.js`: general questions for Unlimited Play
+- `photos.js` and `photos/`: quiz backgrounds from Wikimedia Commons, two per World Cup, with their credits. Most licences need the credit shown
+- `balls/hidden/`: the ball photos with their printed names and years painted out, for questions
 - `worldcups.js`: the World Cup winners timeline in Learn, with the ball photo credits. No tournament logos or posters
 - `finals.js`: score, scorers, date and stadium of each final, opened by pressing the winner
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
@@ -15,6 +19,6 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
 - `sw.js`: offline copy. Change `VERSION` in it with every release, or devices keep the old files
 
-Not built yet: more Learn topics, Quiz, the full question set, syncing between devices, and daily highlights videos.
+Not built yet: more Learn topics and quiz categories, syncing between devices, and daily highlights videos.
 
 Font: Saira, SIL Open Font License (`fonts/LICENSE`). It is used for everything, headings included: new screens inherit it from `body`, with headings at weight 800.

@@ -1,6 +1,5 @@
-// Starter questions for Unlimited play: text, right answer, three wrong ones.
+// General questions for Unlimited Play: text, right answer, three wrong ones. World Cup winners, hosts and balls are in bank.js.
 export const QUESTIONS = [
-  ["Who won the men's World Cup in 2022?","Argentina","France","Croatia","Brazil"],
   ["Which club plays home games at Anfield?","Liverpool","Everton","Leeds United","Aston Villa"],
   ["Which club is nicknamed the Old Lady?","Juventus","AC Milan","Roma","Napoli"],
   ["Who went unbeaten through the 2003–04 Premier League season?","Arsenal","Manchester United","Chelsea","Liverpool"],
