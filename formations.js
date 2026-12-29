@@ -1,7 +1,8 @@
 // Formations in Learn: the popular ones by how many play at the back, with a diagram, strengths, weaknesses and who used each.
 // spots draws the diagram: "role x y", with the pitch 100 wide and 126 long, our goal at the bottom. numbers are
 // the usual shirt numbers, in the same order. key is the role shown in lime.
-// good and bad are [point, why], and the why is left out when it is obvious. used is [team, when or who, what happened]; a badge
+// attack and defend are the shape with and without the ball: [its name, or "" if it stays the same, what happens, where each player goes].
+// They are the usual ones; teams differ. good and bad are [point, why], and the why is left out when it is obvious. used is [team, when or who, what happened]; a badge
 // or flag shows if badges.js or FLAGS has the team. Teams change shape during games, so these are the shapes they are best known for.
 // Checked on 29 December 2026 against the Premier League's and Coaches' Voice's tactics guides, FourFourTwo, UEFA and Wikipedia.
 export const FLAGS = { Spain: "es", Netherlands: "nl", Argentina: "ar", "West Germany": "de", Brazil: "br", France: "fr", England: "gb-eng", Italy: "it", Croatia: "hr", Greece: "gr", Australia: "au", Uruguay: "uy" };
@@ -13,6 +14,8 @@ export const FORMATIONS = {
   "Four at the Back": [
     { id: "433", name: "4-3-3", known: "The Attacking Classic", spots: BACK4 + ",CDM 50 75,CM 27 60,CM 73 60,LW 15 28,ST 50 18,RW 85 28", numbers: "1 3 5 4 2 6 10 8 11 9 7", key: "CDM",
       about: "Four defenders, three central midfielders, and a striker with a winger on each side.",
+      attack: ["2-3-5", "The full-backs move up beside the holding midfielder. The other two midfielders join the attack, so five players stretch the defence.", "50 112,22 62,36 84,64 84,78 62,50 64,32 35,68 35,10 24,50 18,90 24"],
+      defend: ["4-1-4-1", "The wingers drop back level with the midfield, and the holding midfielder guards the space behind them.", "50 116,14 92,37 96,63 96,86 92,50 79,36 64,64 64,12 64,50 40,88 64"],
       good: [
         ["Pressing high up the pitch", "Three forwards can close down a whole back four, so the other team struggles to pass out."],
         ["Keeping the ball", "The players naturally form triangles, so whoever has the ball usually has two easy passes."],
@@ -34,6 +37,8 @@ export const FORMATIONS = {
       know: ["Many wingers now play on the “wrong” side, such as a left-footer on the right, so they can cut inside and shoot. The full-back runs outside them.", "Without the ball it often becomes a 4-5-1 or 4-1-4-1, as the wingers drop back."] },
     { id: "4231", name: "4-2-3-1", known: "The Modern Favourite", spots: BACK4 + ",CDM 35 73,CDM 65 73,LW 15 42,CAM 50 45,RW 85 42,ST 50 19", numbers: "1 3 5 4 2 6 8 11 10 7 9", key: "CAM",
       about: "Two midfielders protect the defence, and a number 10 plays between them and the striker, with a winger on each side.",
+      attack: ["3-2-5", "One full-back goes forward like a winger while the other stays back to make a three. The winger on the attacking side moves inside.", "50 112,10 28,28 84,52 86,76 82,38 62,62 62,30 35,70 35,90 26,50 17"],
+      defend: ["4-4-2", "The number 10 steps up beside the striker to press, and the wingers drop into a line of four.", "50 116,14 92,37 96,63 96,86 92,37 75,63 75,13 71,36 48,87 71,64 46"],
       good: [
         ["Safe but still attacking", "The two holding midfielders cover, so both full-backs can go forward."],
         ["A creator in the best place", "The number 10 stands between the other team’s midfield and defence, where it isn’t clear who should mark them."],
@@ -56,6 +61,8 @@ export const FORMATIONS = {
       know: ["The two holding midfielders are called a double pivot. Usually one wins the ball and the other passes it.", "It was the most used formation in the Premier League in 2024–25.", "It grew out of the 4-4-2: one striker dropped back to become the number 10."] },
     { id: "442", name: "4-4-2", known: "The Traditional One", spots: BACK4 + ",LM 13 57,CM 37 62,CM 63 62,RM 87 57,ST 36 22,ST 64 22", numbers: "1 3 5 4 2 11 6 8 7 10 9", key: "CM",
       about: "Two straight lines of four, with two strikers in front.",
+      attack: ["4-2-4", "The wide midfielders push up level with the strikers, and the full-backs move up behind them.", "50 112,16 70,37 82,63 82,84 70,11 26,37 56,63 56,89 26,37 19,63 19"],
+      defend: ["", "The two lines of four just move closer together and drop back. This is the shape it is best at.", "50 116,14 92,37 96,63 96,86 92,13 71,37 75,63 75,87 71,38 48,62 48"],
       good: [
         ["Solid and simple", "Everyone has a clear job, and the two lines of four cover the whole width of the pitch."],
         ["Two strikers together", "They keep both centre-backs busy, so neither is free to help out."],
@@ -77,6 +84,8 @@ export const FORMATIONS = {
       know: ["It was the most common formation in the 1990s and early 2000s.", "Plenty of teams still defend in a 4-4-2 even when they attack in something else, because it covers the pitch so evenly."] },
     { id: "442d", name: "4-4-2 Diamond", known: "Also Called 4-1-2-1-2", spots: BACK4 + ",CDM 50 78,CM 26 62,CM 74 62,CAM 50 46,ST 34 21,ST 66 21", numbers: "1 3 5 4 2 6 8 7 10 11 9", key: "CAM",
       about: "A 4-4-2 with the midfield in a diamond: one holding, two in the middle and a number 10. There are no wingers.",
+      attack: ["2-3-5", "The full-backs go very high because nobody else plays out wide. The number 10 joins the strikers.", "50 112,10 32,36 84,64 84,90 32,50 68,28 58,72 58,50 38,34 19,66 19"],
+      defend: ["", "The diamond gets narrower and slides across to whichever side the ball is on.", "50 116,14 92,37 96,63 96,86 92,50 80,28 71,72 71,50 60,36 44,64 44"],
       good: [
         ["Controlling the middle", "Four central midfielders outnumber almost every other formation there."],
         ["Two strikers and a number 10", "The other team’s centre-backs have no spare player."],
@@ -96,6 +105,8 @@ export const FORMATIONS = {
       know: ["Ancelotti chose it to fit his best passers into one team. Pirlo moved back from attacking midfield, and it made his career."] },
     { id: "4411", name: "4-4-1-1", known: "One Striker Drops Off", spots: BACK4 + ",LM 13 59,CM 37 64,CM 63 64,RM 87 59,SS 50 39,ST 50 18", numbers: "1 3 5 4 2 11 6 8 7 10 9", key: "SS",
       about: "A 4-4-2 where one striker plays deeper, behind the other.",
+      attack: ["4-2-3-1", "The wide midfielders push up level with the second striker.", "50 112,16 70,37 82,63 82,84 70,12 32,36 58,64 58,88 32,50 36,50 17"],
+      defend: ["", "The second striker drops back to help the midfield, and the other one waits for a counter-attack.", "50 116,14 92,37 96,63 96,86 92,13 71,37 75,63 75,87 71,50 58,50 38"],
       good: [
         ["Keeps the solid lines of a 4-4-2", "The deeper striker can also help the midfield, so it is less outnumbered."],
         ["Awkward to mark", "If a centre-back follows the deeper striker, a gap opens for the other one."],
@@ -114,6 +125,8 @@ export const FORMATIONS = {
       know: ["The line between this, a 4-4-2 and a 4-2-3-1 is blurry. It depends how deep the second striker plays and how high the wide players are."] },
     { id: "4141", name: "4-1-4-1", known: "One Player as the Shield", spots: BACK4 + ",CDM 50 78,LM 13 53,CM 37 57,CM 63 57,RM 87 53,ST 50 21", numbers: "1 3 5 4 2 6 11 10 8 7 9", key: "CDM",
       about: "One holding midfielder sits between a line of four defenders and a line of four midfielders.",
+      attack: ["4-3-3", "The wide midfielders become wingers, and the two central midfielders move up to support.", "50 112,16 70,37 82,63 82,84 70,50 64,12 26,29 48,71 48,88 26,50 18"],
+      defend: ["", "It is mostly a defending shape already, so everyone just drops back and closes the gaps.", "50 116,14 92,37 96,63 96,86 92,50 80,12 65,36 64,64 64,88 65,50 40"],
       good: [
         ["Closes the most dangerous space", "The holding midfielder stands exactly where a number 10 wants the ball."],
         ["Strong in the middle and out wide"],
@@ -133,6 +146,8 @@ export const FORMATIONS = {
       know: ["You will see this more when a team is defending than when it is attacking."] },
     { id: "451", name: "4-5-1", known: "Pack the Midfield", spots: BACK4 + ",LM 11 57,CM 31 63,CM 50 65,CM 69 63,RM 89 57,ST 50 22", numbers: "1 3 5 4 2 11 10 6 8 7 9", key: "ST",
       about: "Five across the midfield and one striker. It is mainly a defensive shape.",
+      attack: ["4-3-3", "The wide midfielders run forward to join the striker as soon as the ball is won.", "50 112,16 70,37 82,63 82,84 70,12 26,29 48,50 62,71 48,88 26,50 18"],
+      defend: ["", "It is a defending shape already. The five midfielders drop back in front of the defence.", "50 116,14 92,37 96,63 96,86 92,10 70,30 74,50 76,70 74,90 70,50 46"],
       good: [
         ["Very hard to pass through", "Five midfielders leave few gaps."],
         ["Holding on to a lead"],
@@ -151,6 +166,8 @@ export const FORMATIONS = {
       know: ["It is a close relative of the 4-3-3. The difference is mostly how high the wide players stand."] },
     { id: "4321", name: "4-3-2-1", known: "The Christmas Tree", spots: BACK4 + ",CM 25 66,CDM 50 71,CM 75 66,CAM 33 43,CAM 67 43,ST 50 19", numbers: "1 3 5 4 2 8 6 7 11 10 9", key: "CAM",
       about: "It gets narrower towards the front, like a Christmas tree: three midfielders, two number 10s, then one striker.",
+      attack: ["2-3-5", "The full-backs run high to give width, and both number 10s play just behind the striker.", "50 112,10 28,36 84,64 84,90 28,26 60,50 66,74 60,32 37,68 37,50 18"],
+      defend: ["", "It keeps the tree shape but drops back. The three midfielders have to slide across to cover the sides.", "50 116,14 92,37 96,63 96,86 92,27 73,50 76,73 73,35 55,65 55,50 38"],
       good: [
         ["Room for two number 10s", "Both play in the gap in front of the defence, and it is hard to mark two there."],
         ["Strong in the middle", "Five midfielders play there, so it is good for keeping the ball."],
@@ -170,6 +187,8 @@ export const FORMATIONS = {
       know: ["Ancelotti wrote a coaching book called My Christmas Tree."] },
     { id: "4222", name: "4-2-2-2", known: "The Magic Box", spots: BACK4 + ",CDM 35 73,CDM 65 73,CAM 24 46,CAM 76 46,ST 38 20,ST 62 20", numbers: "1 3 5 4 2 6 8 10 7 11 9", key: "CAM",
       about: "Two holding midfielders, two number 10s and two strikers. The four midfielders make a box.",
+      attack: ["2-4-2-2", "The full-backs move up level with the holding midfielders to give the width.", "50 112,11 53,36 84,64 84,89 53,36 61,64 61,26 37,74 37,37 18,63 18"],
+      defend: ["4-4-2", "The number 10s drop back and out wide to make a line of four.", "50 116,14 92,37 96,63 96,86 92,37 75,63 75,13 71,87 71,38 48,62 48"],
       good: [
         ["Pressing and winning the ball high", "Four attackers are close together, so they can trap the other team in the middle."],
         ["Fast attacks through the middle", "Once the ball is won, four players are already near goal."],
@@ -189,6 +208,8 @@ export const FORMATIONS = {
       know: ["It is the style most linked to the Red Bull clubs and to the coach Ralf Rangnick."] },
     { id: "424", name: "4-2-4", known: "All-Out Attack", spots: BACK4 + ",CM 36 63,CM 64 63,LW 13 27,ST 37 20,ST 63 20,RW 87 27", numbers: "1 3 5 4 2 6 8 11 10 9 7", key: "CM",
       about: "Four attackers in a line, and only two midfielders.",
+      attack: ["", "It is an attacking shape already. The wingers stay wide and high to stretch the defence.", "50 112,16 70,37 82,63 82,84 70,36 56,64 56,10 25,37 18,63 18,90 25"],
+      defend: ["4-4-2", "The wingers drop back beside the two midfielders. If they don’t, the middle is wide open.", "50 116,14 92,37 96,63 96,86 92,37 75,63 75,13 71,38 48,62 48,87 71"],
       good: [
         ["Lots of players up front", "Every defender in a back four has someone to mark, with nobody spare."],
         ["Pressing from the front", "Four players can press a back four one against one."],
@@ -208,6 +229,8 @@ export const FORMATIONS = {
       know: ["It was the first formation to be described with numbers.", "Teams often switch to it late in a game when they need a goal."] },
     { id: "460", name: "4-6-0", known: "No Real Striker", spots: BACK4 + ",CDM 50 76,CM 28 65,CM 72 65,LW 18 40,F9 50 31,RW 82 40", numbers: "1 3 5 4 2 6 10 8 11 9 7", key: "F9",
       about: "A midfielder or number 10 plays where the striker would be. That player is called a false nine.",
+      attack: ["4-3-3", "The wide players run in behind the defence while the false nine stays deeper than them.", "50 112,16 70,37 82,63 82,84 70,50 63,30 50,70 50,22 20,50 34,78 20"],
+      defend: ["4-5-1", "The wide players drop into the midfield, leaving the false nine up front.", "50 116,14 92,37 96,63 96,86 92,50 76,30 74,70 74,10 70,50 46,90 70"],
       good: [
         ["Confusing for centre-backs", "If they follow the false nine, they leave a gap. If they stay, the false nine is free."],
         ["Keeping the ball", "There is an extra player in midfield."],
@@ -227,6 +250,8 @@ export const FORMATIONS = {
   "Three at the Back": [
     { id: "343", name: "3-4-3", known: "Width and Three Forwards", spots: BACK3 + ",LWB 10 60,CM 37 66,CM 63 66,RWB 90 60,LW 20 27,ST 50 18,RW 80 27", numbers: "1 6 5 4 3 10 8 2 11 9 7", key: "LWB RWB",
       about: "Three centre-backs, a wing-back on each side, two central midfielders and three forwards.",
+      attack: ["3-2-5", "The wing-backs go all the way up, and the wide forwards move inside to make room for them.", "50 112,24 82,50 85,76 82,9 28,37 60,63 60,91 28,30 33,50 17,70 33"],
+      defend: ["5-4-1", "The wing-backs drop into the defence, and the wide forwards drop into midfield.", "50 116,28 95,50 98,72 95,8 86,38 73,62 73,92 86,14 66,50 42,86 66"],
       good: [
         ["Five players can attack", "The wing-backs join the three forwards, one more than a back four can mark."],
         ["Safe behind them", "Three centre-backs and two midfielders stay back."],
@@ -247,6 +272,8 @@ export const FORMATIONS = {
       know: ["Without the ball the wing-backs drop back, making a 5-4-1.", "The diamond version is very attacking, with no wing-backs at all."] },
     { id: "3421", name: "3-4-2-1", known: "Two Number 10s", spots: BACK3 + ",LWB 10 58,CM 37 67,CM 63 67,RWB 90 58,CAM 32 38,CAM 68 38,ST 50 18", numbers: "1 6 5 4 3 8 7 2 11 10 9", key: "CAM",
       about: "A 3-4-3 where the two wide forwards move inside and play as number 10s.",
+      attack: ["3-2-5", "The wing-backs go all the way up, with the number 10s just inside them.", "50 112,24 82,50 85,76 82,9 28,37 60,63 60,91 28,31 34,69 34,50 17"],
+      defend: ["5-4-1", "The wing-backs drop into the defence, and the number 10s move out to cover the sides of midfield.", "50 116,28 95,50 98,72 95,8 86,38 73,62 73,92 86,14 66,86 66,50 42"],
       good: [
         ["Four players in the middle", "The two number 10s join the two midfielders, so it can outnumber most midfields."],
         ["The wing-backs have the sides to themselves"],
@@ -266,6 +293,8 @@ export const FORMATIONS = {
       know: ["Many people call this a 3-4-3, and the two do overlap. Look at whether the wide forwards stay wide or play inside."] },
     { id: "352", name: "3-5-2", known: "Strong Down the Middle", spots: BACK3 + ",LWB 10 58,CM 31 62,CDM 50 71,CM 69 62,RWB 90 58,ST 36 21,ST 64 21", numbers: "1 6 5 4 3 10 8 7 2 11 9", key: "LWB RWB",
       about: "Three centre-backs, a wing-back on each side, three central midfielders and two strikers.",
+      attack: ["3-3-4", "Both wing-backs run up level with the strikers. Inter Milan did this a lot under Simone Inzaghi.", "50 112,24 82,50 85,76 82,9 28,28 50,50 60,72 50,91 28,37 18,63 18"],
+      defend: ["5-3-2", "The wing-backs drop back to make a line of five.", "50 116,28 95,50 98,72 95,8 86,26 70,50 75,74 70,92 86,38 46,62 46"],
       good: [
         ["A spare centre-back", "Against two strikers, there are three defenders for two attackers."],
         ["Three midfielders and two strikers", "Most formations have to choose one or the other."],
@@ -285,6 +314,8 @@ export const FORMATIONS = {
       know: ["It has long been popular in Italy.", "Moving one midfielder up behind the strikers makes it a 3-4-1-2."] },
     { id: "3241", name: "3-2-4-1", known: "The Box Midfield", spots: BACK3 + ",CDM 36 74,CDM 64 74,LW 11 38,CAM 36 46,CAM 64 46,RW 89 38,ST 50 18", numbers: "1 3 5 2 6 4 11 10 8 7 9", key: "CDM",
       about: "A shape for when a team has the ball. Four central midfielders make a box, with a winger on each side.",
+      attack: ["", "This is the attacking shape. Teams line up in something else and move into it when they have the ball.", "50 112,24 80,50 83,76 80,36 60,64 60,10 26,33 37,67 37,90 26,50 17"],
+      defend: ["4-4-2", "The number 4 drops from midfield back into the defence, and one number 10 joins the striker to press.", "50 116,14 92,37 96,86 92,37 75,63 96,13 71,36 48,63 75,87 71,64 46"],
       good: [
         ["Controls the middle", "Four central midfielders against the usual two or three."],
         ["Stops counter-attacks early", "Five players are already behind the ball, close together."],
@@ -305,6 +336,8 @@ export const FORMATIONS = {
   "Five at the Back": [
     { id: "532", name: "5-3-2", known: "Defend and Counter", spots: "GK 50 116,LWB 9 82,CB 28 94,CB 50 97,CB 72 94,RWB 91 82,CM 27 62,CM 50 66,CM 73 62,ST 36 23,ST 64 23", numbers: "1 3 6 5 4 2 10 8 7 11 9", key: "LWB RWB",
       about: "The same players as a 3-5-2, but the wing-backs start much deeper, in line with the defence.",
+      attack: ["3-5-2", "The wing-backs move up level with the midfield, or higher.", "50 112,10 46,24 82,50 85,76 82,90 46,30 50,50 61,70 50,37 20,63 20"],
+      defend: ["", "It is a defending shape already. The five defenders stay in line, with three midfielders just in front.", "50 116,8 86,28 95,50 98,72 95,92 86,26 70,50 75,74 70,38 46,62 46"],
       good: [
         ["Very hard to break down", "Three centre-backs guard the middle, with a player on each side."],
         ["Still dangerous", "Two strikers stay up for counter-attacks."],
@@ -323,6 +356,8 @@ export const FORMATIONS = {
       know: ["A sweeper is a spare defender behind the others who cleans up anything that gets through. Hardly anyone uses one now, because it plays attackers onside.", "Herrera’s defensive style is known as catenaccio, Italian for “door bolt”."] },
     { id: "541", name: "5-4-1", known: "Park the Bus", spots: "GK 50 116,LWB 9 84,CB 28 94,CB 50 97,CB 72 94,RWB 91 84,LM 14 60,CM 38 66,CM 62 66,RM 86 60,ST 50 26", numbers: "1 3 6 5 4 2 11 10 8 7 9", key: "CB",
       about: "Five defenders and four midfielders, with one striker left up front. The most defensive of the popular formations.",
+      attack: ["3-4-3", "The wing-backs move up into midfield, and the wide midfielders join the striker.", "50 112,10 50,24 82,50 85,76 82,90 50,20 26,37 59,63 59,80 26,50 18"],
+      defend: ["", "It is a defending shape already, so everyone stays behind the ball.", "50 116,8 86,28 95,50 98,72 95,92 86,14 66,38 73,62 73,86 66,50 42"],
       good: [
         ["Hardly any gaps", "Nine players defend in two lines across the whole pitch."],
         ["Lets a weaker team compete with a stronger one"],
@@ -343,6 +378,8 @@ export const FORMATIONS = {
   "Where It All Began": [
     { id: "wm", name: "WM", known: "3-2-2-3", spots: "GK 50 116,FB 16 92,CB 50 96,FB 84 92,HB 34 73,HB 66 73,IF 34 47,IF 66 47,LW 13 24,CF 50 18,RW 87 24", numbers: "1 3 5 2 6 4 10 8 11 9 7", key: "CB",
       about: "Named after the letters it makes on the pitch: the front five form a W and the back five an M.",
+      attack: ["", "Players mostly kept their positions back then. The front five, the W, did the attacking.", "50 112,18 80,50 84,82 80,35 60,65 60,32 37,68 37,10 22,50 17,90 22"],
+      defend: ["", "The back five, the M, did most of the defending, with the inside forwards dropping back to help.", "50 116,16 92,50 97,84 92,34 78,66 78,34 58,66 58,12 42,50 36,88 42"],
       good: [
         ["The first proper centre-back", "Before this, the middle player of that line was a midfielder."],
         ["A box in midfield", "Four players there gave good control, and still do today."],
@@ -357,6 +394,8 @@ export const FORMATIONS = {
       know: ["It was a reply to the 1925 offside change. Attackers then needed only two opponents between them and the goal instead of three, so goals shot up.", "Guardiola’s 3-2-4-1 at Manchester City is often compared to it."] },
     { id: "235", name: "2-3-5", known: "The Pyramid", spots: "GK 50 116,FB 32 95,FB 68 95,HB 18 70,CH 50 72,HB 82 70,LW 10 28,IF 30 34,CF 50 22,IF 70 34,RW 90 28", numbers: "1 3 2 6 5 4 11 10 9 8 7", key: "CH",
       about: "Two defenders, three half-backs and five forwards. The standard way to play from the 1890s to the 1920s.",
+      attack: ["", "Players mostly kept their positions back then, with all five forwards in a line.", "50 112,33 82,67 82,20 56,50 60,80 56,9 24,30 32,50 17,70 32,91 24"],
+      defend: ["", "The three half-backs dropped back to help the two defenders. The forwards mostly stayed up the pitch.", "50 116,33 96,67 96,16 80,50 80,84 80,11 42,32 56,50 38,68 56,89 42"],
       good: [
         ["Five attackers across the whole pitch"],
         ["Better balanced than what came before", "Early teams played with six or more forwards."],
@@ -381,6 +420,6 @@ export function pitch(f, letters) {
   const keys = f.key.split(" "), spots = f.spots.split(",").map((s) => s.split(" ")), numbers = f.numbers.split(" ");
   return `<svg class="pitch" viewBox="0 0 100 126" ${letters ? `role="img" aria-label="${f.name}: ${spots.map(([r], i) => `${numbers[i]} ${ROLES[r]}`).join(", ")}"` : `aria-hidden="true"`}>${LINES}${spots.map(([role, x, y], i) => {
     const fill = letters && keys.includes(role) ? "#cbfa4f" : role === "GK" ? "#8fb5a4" : "#f5faf6";
-    return `<circle cx="${x}" cy="${y}" r="${letters ? 7.2 : 5.4}" fill="${fill}"/>${letters ? `<text x="${x}" y="${+y + .9}">${numbers[i]}</text><text class="role" x="${x}" y="${+y + 4.7}">${role}</text>` : ""}`;
+    return letters ? `<g class="man" style="transform:translate(${x}px,${y}px)"><circle r="7.2" fill="${fill}"/><text y=".9">${numbers[i]}</text><text class="role" y="4.7">${role}</text></g>` : `<circle cx="${x}" cy="${y}" r="5.4" fill="${fill}"/>`;
   }).join("")}</svg>`;
 }
