@@ -1,5 +1,5 @@
 // Keeps the app on the device so it opens with no connection. Change VERSION whenever any file changes.
-const VERSION = "2026-12-29-15";
+const VERSION = "2026-12-29-16";
 const CACHE = "ball-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "photos.js", "game.js", "questions.js", "worldcups.js", "finals.js", "players.js", "playermedia.js", "manifest.webmanifest",
   "fonts/saira-normal.woff2", "fonts/saira-italic.woff2", "fonts/saira-normal-ext.woff2", "fonts/saira-italic-ext.woff2",
