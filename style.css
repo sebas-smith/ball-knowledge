@@ -37,8 +37,8 @@ header .tally{font-size:calc(20*var(--u));margin-right:calc(4*var(--u))}header .
 #menu{width:calc(44*var(--u));height:calc(44*var(--u));display:grid;place-items:center;margin-right:calc(-8*var(--u))}#menu>svg{width:calc(24*var(--u));height:auto}
 #play{grid-area:3/1;position:relative;display:grid;place-items:center;container-type:size}
 #halfway{position:absolute;left:50%;top:0;bottom:0;width:calc(3*var(--u));translate:-50%;background:#d6e5dd}
-/* in the exact centre of the pitch; its size leaves room below for the filter */
-#circle{--d:calc(100cqh - 114*var(--u));--r:calc(var(--d)*.31);position:relative;width:var(--d);height:var(--d);border-radius:50%;border:calc(3*var(--u)) solid #d6e5dd;display:grid;place-items:center}
+/* in the exact centre of the pitch; the filter may cover the ring but never Play */
+#circle{--d:calc(100cqh - 50*var(--u));--r:calc(var(--d)*.285);position:relative;width:var(--d);height:var(--d);border-radius:50%;border:calc(3*var(--u)) solid #d6e5dd;display:grid;place-items:center}
 #start{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:var(--lime);color:#07160f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--r)*.09);font-size:calc(var(--r)*.38);font-weight:800;font-style:italic;line-height:1;transition:transform .12s}#start:active,#filter:active{transform:scale(.96)}
 #start .tri{width:calc(var(--r)*.46);margin-left:calc(var(--r)*.08)}
 #play h1{position:absolute;left:0;top:calc(8*var(--u));font-size:calc(38*var(--u));font-weight:800;letter-spacing:-.02em;line-height:1.05;padding-top:calc(4*var(--u))}
@@ -67,7 +67,7 @@ header .tally{font-size:calc(20*var(--u));margin-right:calc(4*var(--u))}header .
 @container app (min-width:900px) and (orientation:landscape){
 #home{--u:1.3px;grid-template:auto minmax(0,.6fr) minmax(0,1fr) auto/1.35fr 1fr;gap:calc(16*var(--u)) calc(26*var(--u));padding:calc(18*var(--u)) calc(26*var(--u)) calc(24*var(--u))}
 #turf{grid-area:1/1/5/2;margin:calc(-18*var(--u) - env(safe-area-inset-top)) calc(-13*var(--u)) calc(-24*var(--u) - env(safe-area-inset-bottom)) calc(-26*var(--u) - env(safe-area-inset-left));border-radius:0 calc(30*var(--u)) calc(30*var(--u)) 0;background:repeating-linear-gradient(90deg,#07382a 0 calc(76*var(--u)),#063124 calc(76*var(--u)) calc(152*var(--u)))}
-#play{grid-area:2/1/5/2;padding-bottom:calc(54*var(--u))}#play h1{top:0}#circle{--d:min(calc(370*var(--u)),calc(100cqh - 60*var(--u)));--r:calc(var(--d)*.285);left:calc(-6.5*var(--u))}#halfway{left:calc(50% - 6.5*var(--u));top:calc(-8*var(--u));bottom:calc(-24*var(--u) - env(safe-area-inset-bottom))}#filter{bottom:0}
+#play{grid-area:2/1/5/2;padding-bottom:calc(54*var(--u))}#play h1{top:0}#circle{--d:min(calc(370*var(--u)),calc(100cqh - 60*var(--u)));left:calc(-6.5*var(--u))}#halfway{left:calc(50% - 6.5*var(--u));top:calc(-8*var(--u));bottom:calc(-24*var(--u) - env(safe-area-inset-bottom))}#filter{bottom:0}
 #scenes{grid-area:1/2/3/3}#tiles{grid-area:3/2;gap:calc(14*var(--u))}.tile{border-radius:calc(22*var(--u))}#learn>img{object-position:74% 10%}.words b,#scenes b{font-size:calc(21*var(--u))}.tac{width:88%;left:8%;top:30%}
 #streak{grid-area:4/2}
 }
