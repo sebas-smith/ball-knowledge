@@ -28,6 +28,7 @@ export function record(id, correct, now = new Date()) {
 }
 
 // The streak still stands if today has no answer yet, and is lost once a whole day is missed.
+// A star for every right answer and a red card for every wrong one. Both come from the same counts, so they sync with everything else.
 export function summary(now = new Date()) {
   const days = new Set(); let answered = 0, correct = 0;
   for (const d of Object.values(load().by)) for (const [k, [n, ok]] of Object.entries(d)) { days.add(k); answered += n; correct += ok; }
@@ -35,7 +36,7 @@ export function summary(now = new Date()) {
   while (days.has(dayKey(shift(now, i)))) { streak++; i--; }
   const today = (now.getDay() + 6) % 7; // Monday is 0
   const week = [0, 1, 2, 3, 4, 5, 6].map((j) => days.has(dayKey(shift(now, j - today))));
-  return { answered, correct, streak, week, today };
+  return { answered, correct, stars: correct, reds: answered - correct, streak, week, today };
 }
 
 // Syncing (see sync.js). Counts are per device and day and only ever go up, and the later answer to a question wins, so joining
