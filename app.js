@@ -8,6 +8,7 @@ import { CATEGORIES, SITUATION_GROUPS, ALL_SITUATIONS, progress } from "./bank.j
 import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
 import { LAW_PHOTOS } from "./lawphotos.js";
 import { LEAGUE_PHOTOS } from "./leaguephotos.js";
+import { EXTRA_PHOTOS } from "./extraphotos.js";
 import { seasonName } from "./leaguequiz.js";
 import { LEGENDS, CHECKED } from "./players.js";
 import { LAWS, LAWS_CHECKED } from "./laws.js";
@@ -288,6 +289,7 @@ function drawCredits() {
   $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("leaguecredits").innerHTML = Object.values(LEAGUE_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
+  $("extracredits").innerHTML = Object.values(EXTRA_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("playercredits").innerHTML = everyLegend.map((p) => `<li>${credit(p.name, ...PLAYER_PHOTOS[p.id])}</li>`).join("");
   $("managercredits").innerHTML = Object.values(MANAGERS).map((m) => `<li>${credit(...m)}</li>`).join("");
   $("ballcredits").innerHTML = WORLD_CUPS.map(([year, , , , ball, by, cc, file]) => `<li>${year}, ${credit(ball, by, cc, file)}</li>`).join("");

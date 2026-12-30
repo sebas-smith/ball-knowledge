@@ -124,13 +124,13 @@ const SHAPES = [
 
 // [id, question, four pairs, what to learn from it]. A pair is what is shown and its formation.
 const MATCH = [
-  ["strengths-1", "Match each strength to its formation", [["Two solid lines of four", "442"], ["Two strikers and a spare centre-back", "352"], ["Front three to press a back four", "433"], ["Two number 10s to help two strikers press", "4222"]], ""],
-  ["strengths-2", "Match each strength to its formation", [["Nine players in two lines at the back", "541"], ["A box of four in midfield", "3241"], ["One player shielding the back four", "4141"], ["Three midfielders behind two number 10s", "4321"]], ""],
-  ["weaknesses-1", "Match each weakness to its formation", [["Two in midfield often face three", "442"], ["Space behind the wing-backs", "343"], ["Narrow midfield with no wingers", "442d"], ["Nobody waiting for a cross", "460"]], ""],
-  ["weaknesses-2", "Match each weakness to its formation", [["Two midfielders behind four attackers", "424"], ["Striker alone ahead of five midfielders", "451"], ["Only two defenders", "235"], ["One player on each wing, and three in the middle", "352"]], ""],
-  ["teams-1", "Match each team to its formation", [["Herbert Chapman’s Arsenal", "wm"], ["Arrigo Sacchi’s AC Milan", "442"], ["Antonio Conte’s Chelsea", "343"], ["Jürgen Klopp’s Liverpool", "433"]], ""],
-  ["teams-2", "Match each team to its formation", [["Jock Stein’s Celtic", "424"], ["Xabi Alonso’s Bayer Leverkusen", "3421"], ["Simone Inzaghi’s Inter Milan", "352"], ["Jupp Heynckes’s Bayern Munich", "4231"]], ""],
-  ["roles", "Match each role to its formation", [["Wing-back", "532"], ["False nine", "460"], ["Second striker", "4411"], ["Inside forward", "wm"]], "An inside forward played between the winger and the centre-forward"],
+  ["strengths-1", "Match each strength to its formation", [["Two solid lines of four", "442"], ["Two strikers and a spare centre-back", "352"], ["Front three to press a back four", "433"], ["Two number 10s to help two strikers press", "4222"]], "", "extra-press"],
+  ["strengths-2", "Match each strength to its formation", [["Nine players in two lines at the back", "541"], ["A box of four in midfield", "3241"], ["One player shielding the back four", "4141"], ["Three midfielders behind two number 10s", "4321"]], "", "league-2022"],
+  ["weaknesses-1", "Match each weakness to its formation", [["Two in midfield often face three", "442"], ["Space behind the wing-backs", "343"], ["Narrow midfield with no wingers", "442d"], ["Nobody waiting for a cross", "460"]], "", "extra-spain"],
+  ["weaknesses-2", "Match each weakness to its formation", [["Two midfielders behind four attackers", "424"], ["Striker alone ahead of five midfielders", "451"], ["Only two defenders", "235"], ["One player on each wing, and three in the middle", "352"]], "", "extra-shapes"],
+  ["teams-1", "Match each team to its formation", [["Herbert Chapman’s Arsenal", "wm"], ["Arrigo Sacchi’s AC Milan", "442"], ["Antonio Conte’s Chelsea", "343"], ["Jürgen Klopp’s Liverpool", "433"]], "", "league-2016"],
+  ["teams-2", "Match each team to its formation", [["Jock Stein’s Celtic", "424"], ["Xabi Alonso’s Bayer Leverkusen", "3421"], ["Simone Inzaghi’s Inter Milan", "352"], ["Jupp Heynckes’s Bayern Munich", "4231"]], "", "extra-heynckes"],
+  ["roles", "Match each role to its formation", [["Wing-back", "532"], ["False nine", "460"], ["Second striker", "4411"], ["Inside forward", "wm"]], "An inside forward played between the winger and the centre-forward", "extra-false-nine"],
 ];
 const PICTURES = ["433 451 4141 4231", "442 442d 4411 424", "343 3421 352 3241", "4321 4222 532 541"];
 
@@ -150,7 +150,7 @@ export function formationQuestions({ four, typed }) {
       const right = get(id)[when][0];
       return { lead: `A ${nameOf(id)} ${when === "attack" ? "attacks" : "defends"}. What shape does it make?`, text, answer: right, more: "Teams differ, but this is a common way to do it", long: true, names: true, board: { id, to: when }, options: four({ label: right }, wrong.split(" ").map((label) => ({ label }))) };
     })),
-    ...MATCH.map(([id, text, list, more]) => q("match", `match-${id}`, "", () => ({ text, more, wordy: true, pairs: pairs(list.map(([label, f]) => [{ label }, f])) }))),
+    ...MATCH.map(([id, text, list, more, photo]) => q("match", `match-${id}`, "", () => ({ text, before: photo, after: photo, more, wordy: true, pairs: pairs(list.map(([label, f]) => [{ label }, f])) }))),
     ...PICTURES.map((set) => set.split(" ")).map((ids) => q("match", `match-pictures-${ids[0]}`, "", () => ({ text: "Match each diagram to its formation", pictures: true, pairs: pairs(ids.map((id) => [{ pitch: id, label: get(id).known }, id])) }))),
   ];
 }

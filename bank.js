@@ -111,7 +111,7 @@ export const SITUATION_GROUPS = situationGroups({ shuffle });
 export const ALL_SITUATIONS = { name: "Match Situations", questions: SITUATION_GROUPS.flatMap((g) => g.questions) };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const GENERAL = QUESTIONS.map(([text, right, ...wrong]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, options: four({ label: right }, wrong.map((label) => ({ label }))) }) }));
+const GENERAL = QUESTIONS.map(([text, right, a, b, c, { photo, blur }]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, before: photo, after: photo, blur, options: four({ label: right }, [a, b, c].map((label) => ({ label }))) }) }));
 const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
 
 /** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance.
