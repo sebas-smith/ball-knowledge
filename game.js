@@ -251,4 +251,4 @@ function prepareLater() { const keep = [item, q]; prepare(); [item, q] = keep; }
 $("next").onclick = () => only && !upcoming ? only.onEnd() : ask();
 
 /** A topic's bar: green for the questions last answered right, red for those last answered wrong, and empty for the rest. */
-export const bar = ({ answered, right, total }) => `<span class="meter" aria-hidden="true">${[["yes", right], ["no", answered - right]].map(([kind, n]) => n ? `<span class="${kind}" style="width:${n / total * 100}%"></span>` : "").join("")}</span>`;
+export const bar = ({ answered, right, total }) => `<span class="meter" role="img" aria-label="${right} right, ${answered - right} wrong">${[["yes", right], ["no", answered - right]].map(([kind, n]) => n ? `<span class="${kind}" style="width:${n / total * 100}%"></span>` : "").join("")}</span>`;
