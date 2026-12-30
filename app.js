@@ -85,7 +85,7 @@ function openSeason(year, button, screen) {
    <p class="source">${STAR} Picked in the PFA Team of the Year, voted for by the league’s players. The top scorer is the club’s own. Goals and games are Premier League only. ${credit("Manager photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
   opened = button; cameFrom = screen;
-  $("seasonback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Premier League Winners");
+  $("seasonback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Premier League");
   openLearn("season", "st");
 }
 
@@ -255,7 +255,7 @@ function drawTopics() {
 }
 function drawPicked() {
   for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
-  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => c.short || c.name).join(", ") || "All Topics";
+  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => c.name).join(", ") || "All Topics";
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", `Choose topics. Now: ${$("playing").textContent}`);
 }

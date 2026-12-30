@@ -97,12 +97,12 @@ const CUP_QUESTIONS = [
 ];
 
 // The topics. A new one added here also joins the Quiz, its filter and the progress list in settings.
-// short is the name on the home screen, if it differs. Questions with a set are always asked together, in the set's order.
+// Questions with a set are always asked together, in the set's order.
 export const CATEGORIES = [
-  { id: "cups", name: "World Cup Winners", short: "World Cup", icon: "trophy", questions: CUP_QUESTIONS },
+  { id: "cups", name: "World Cup", icon: "trophy", questions: CUP_QUESTIONS },
   { id: "legends", name: "Players", icon: "shirt-10", questions: legendQuestions({ four, typed, words }) },
   { id: "laws", name: "Laws", icon: "cards", questions: lawQuestions({ four }) },
-  { id: "league", name: "Premier League Winners", short: "Premier League", icon: "league-trophy", questions: leagueQuestions({ four, typed, words, any, shuffle }) },
+  { id: "league", name: "Premier League", icon: "league-trophy", questions: leagueQuestions({ four, typed, words, any, shuffle }) },
   { id: "formations", name: "Formations", icon: "tactics", questions: formationQuestions({ four, typed }) },
 ];
 

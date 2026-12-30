@@ -13,7 +13,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `haptics.js`: a tick on every press of a button, and what iPhone allows. It finds every `<button>` by itself, so new ones need nothing
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page
 - `lawsquiz.js`: the Laws quiz: multiple choice, true or false (one of two statements, by chance) and matching. Check it with `laws.js` when the laws change each July
-- `leaguequiz.js`: the Premier League Winners quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. The season’s photo shows with the question, blurred where it gives the answer away, and once answered it opens that season, and back returns to the question
+- `leaguequiz.js`: the Premier League quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. The season’s photo shows with the question, blurred where it gives the answer away, and once answered it opens that season, and back returns to the question
 - `formationsquiz.js`: the Formations quiz: strengths and weaknesses, what a position does, naming a diagram, how a shape changes, who used it, and matching. The diagram above each question comes from `formations.js`, and once answered it opens that formation
 - `leaguephotos.js`: a photo for each winning season, `photos/league-YEAR.webp`. A new season needs one
 - `lawphotos.js`: a photo of its own for each Laws question, named by the question’s id, with its credit
