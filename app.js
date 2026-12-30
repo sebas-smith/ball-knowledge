@@ -3,7 +3,7 @@ import { CHAMPIONS } from "./champions.js";
 import { SEASONS } from "./seasons.js";
 import { MANAGERS } from "./managers.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
-import { summary, dayKey } from "./progress.js";
+import { summary, dayKey, answers } from "./progress.js";
 import { CATEGORIES, SITUATION_GROUPS, ALL_SITUATIONS, progress } from "./bank.js";
 import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
 import { LAW_PHOTOS } from "./lawphotos.js";
@@ -16,8 +16,9 @@ import { FORMATIONS, FLAGS, pitch, move } from "./formations.js";
 import { badge } from "./badges.js";
 import { PLAYER_PHOTOS, PLAYER_VIDEOS } from "./playermedia.js";
 import { playerOfTheDay } from "./daily.js";
+import { dailyQuestions } from "./dailyquiz.js";
 import * as cloud from "./sync.js";
-import { start, setOnAnswer, setOnPlayer, setOnSeason, setOnFormation, bar, TICK } from "./game.js";
+import { start, startList, setOnAnswer, setOnPlayer, setOnSeason, setOnFormation, bar, TICK } from "./game.js";
 import "./haptics.js";
 
 const $ = (id) => document.getElementById(id);
@@ -231,13 +232,27 @@ function drawDaily() {
   $("dailyname").textContent = p.name;
   return p;
 }
+// The questions about the player: those answered today are skipped until all are done, and then the card shows the score
+const answeredToday = (q) => { const a = answers()[q.id]; return a && dayKey(new Date(a[1])) === dayKey(); };
+function drawTodayQuiz() {
+  const all = dailyQuestions(todays.id), done = all.filter(answeredToday), right = done.filter((q) => answers()[q.id][0]).length;
+  $("todayquizname").textContent = `${todays.name} Quiz`;
+  $("todayscore").textContent = done.length === all.length ? `${right} of ${all.length} right today` : done.length ? `${done.length} of ${all.length} answered` : `${all.length} questions`;
+  $("todaygo").textContent = done.length === all.length ? "Play again" : done.length ? "Carry on" : "Play";
+}
+function playToday() {
+  const all = dailyQuestions(todays.id), left = all.filter((q) => !answeredToday(q));
+  $("todayfilm").innerHTML = ""; // so the video stops
+  playedFrom = $("todayquiz"); place = $("screen").scrollTop;
+  show("game"); startList(left.length ? left : all, all.length, () => $("quit").onclick());
+}
 function drawFilm() { $("todayfilm").innerHTML = film(todays); }
 function openToday() {
   todays = drawDaily();
   $("todayphoto").src = `players/${todays.id}.webp`;
   $("todayname").textContent = todays.name;
   $("todayabout").textContent = `${todays.position}, ${todays.country}`;
-  drawFilm();
+  drawFilm(); drawTodayQuiz();
   openLearn("today", "tdt");
 }
 
@@ -346,8 +361,9 @@ $("start").onclick = play;
 $("filter").onclick = () => openPanel("topicfilter", $("filter"));
 $("playtopics").onclick = () => { closePanel(); play(); };
 $("quit").onclick = () => {
-  const home = playedFrom === $("start");
-  show(home ? "home" : "situations");
+  const home = playedFrom === $("start"), today = playedFrom === $("todayquiz");
+  if (today) { drawFilm(); drawTodayQuiz(); }
+  show(home ? "home" : today ? "today" : "situations");
   if (!home) $("screen").scrollTo(0, place);
   (typeof playedFrom === "string" ? document.querySelector(playedFrom) : playedFrom).focus({ preventScroll: true });
 };
@@ -355,6 +371,7 @@ $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
 $("daily").onclick = openToday;
 $("todayplayer").onclick = () => { $("todayfilm").innerHTML = ""; openPlayer(todays.id, $("todayplayer"), "today"); }; // emptied so the video stops
+$("todayquiz").onclick = playToday;
 $("todayback").onclick = () => { $("todayfilm").innerHTML = ""; show("home"); $("daily").focus({ preventScroll: true }); };
 $("learn").onclick = () => openLearn("topics", "tt");
 $("scenes").onclick = () => openLearn("situations", "mst");

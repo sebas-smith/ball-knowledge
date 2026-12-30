@@ -19,6 +19,7 @@ const formation = (id) => Object.values(FORMATIONS).flat().find((f) => f.id === 
 const inside = ({ label, flags, ball, club, manager, pitch: diagram }) => diagram ? pitch(formation(diagram)) : manager ? `<img class="mface" src="managers/${manager}.webp" alt=""><span>${label}</span>` : club ? `${badge(club)}<span>${label}</span>` : ball ? `<img class="mball" src="balls/hidden/${ball}.webp" alt="A match ball" data-ball="${ball}">` : `${flags ? `<span class="flags">${flagsOf(flags)}</span>` : ""}<span>${label}</span>`;
 
 let topics, asked, answered, recent, q, item, upcoming, onAnswer = () => {}, onPlayer = () => {}, onSeason = () => {}, onFormation = () => {};
+let only; // set for a short list of questions with an end: { from: how many of them were answered before, total, onEnd }
 let rest = []; // what is still to come of a set of questions that belong together, such as the four about one legend
 export const setOnAnswer = (f) => { onAnswer = f; };
 /** What to do when the photo of a legend is pressed: f(id, button). */
@@ -32,13 +33,21 @@ export const setOnSeason = (f) => { onSeason = f; };
 
 /** Starts the Quiz with these topics from bank.js, or with everything if there are none. */
 export function start(chosen) {
-  topics = chosen; asked = {}; answered = 0; recent = []; rest = []; upcoming = null;
+  only = null; topics = chosen; asked = {}; answered = 0; recent = []; rest = []; upcoming = null;
   ask();
 }
+
+/** Asks just these questions from bank.js or dailyquiz.js, then calls onEnd. from is how many of the total were answered earlier. */
+export function startList(questions, total, onEnd) {
+  only = { from: total - questions.length, total, onEnd }; answered = 0; recent = []; rest = [...questions]; upcoming = null;
+  ask();
+}
+const count = (now) => only ? `${only.from + answered + (now ? 1 : 0)} of ${only.total}` : `${answered} answered`;
 
 // Decides the question after this one early, so that its photo is already loading
 function prepare() {
   item = null;
+  if (!rest.length && only) return void (upcoming = null);
   if (!rest.length) rest = [...nextFrom(topics, asked, recent)];
   const next = rest.shift();
   recent.push(next.id); if (recent.length > 10) recent.shift();
@@ -114,7 +123,7 @@ function ask() {
   $("before").classList.toggle("blur", !!q.blur);
   legend(q.player); plate(q.plate); if (q.board) board(q.board);
   scene(q.scene);
-  $("run").textContent = `${answered} answered`;
+  $("run").textContent = count(true); $("next").textContent = "Next";
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
   $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.lead ? `<small>${q.lead}</small>` : ""}${whole(q.text)}</span>`;
@@ -222,7 +231,7 @@ function finish(right, slips) {
   if (q.board) board(q.board, true);
   // Matched seasons and formations open too
   for (const b of $("as").querySelectorAll("[data-pair]")) { const { season, formation: shape } = q.pairs[b.dataset.pair][0]; if (shape) b.dataset.formation = shape; if (season || shape) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => shape ? onFormation(b) : onSeason(season, b); } }
-  $("run").textContent = `${answered} answered`;
+  $("run").textContent = count();
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : q.scene || q.board && !q.names ? "Not quite" // the right one is a whole sentence, already marked above
     : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
@@ -232,12 +241,13 @@ function finish(right, slips) {
   $("told").className = right ? "good" : "bad";
   $("told").innerHTML = `<p class="verdict">${q.accept && q.flags?.length ? `<span class="flags">${flagsOf(q.flags)}</span>` : q.accept && q.face ? `<img class="mface" src="managers/${q.face}.webp" alt="">` : ""}<b>${verdict}</b></p>${q.more ? `<p>${whole(q.more)}.</p>` : ""}${p ? `<p class="caption">${p[0]}. ${credit("Photo", p[1], p[2], p[3])}${ballCredit ? `. ${ballCredit}` : ""}.</p>` : ""}${file ? `<p class="caption">${credit("Photo", by, cc, file)}, cropped.</p>` : ""}`;
   prepareLater();
+  if (!upcoming) $("next").textContent = "Finish";
   $("next").hidden = false;
   $("next").focus({ preventScroll: true });
   if (!q.scene) $("next").scrollIntoView({ block: "nearest" }); // the board stays in view, as it plays the answer
 }
 function prepareLater() { const keep = [item, q]; prepare(); [item, q] = keep; }
 
-$("next").onclick = ask;
+$("next").onclick = () => only && !upcoming ? only.onEnd() : ask();
 
 export const bar = ({ answered, total }) => `<span class="meter" aria-hidden="true"><span style="width:${answered / total * 100}%"></span></span>`;

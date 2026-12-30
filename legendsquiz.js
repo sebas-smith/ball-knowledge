@@ -7,8 +7,8 @@ const PLAYERS = Object.values(LEGENDS).flat();
 // Whoever is playing on is asked about at the club they are best known for, which is not always the one they are at now
 const BEST_KNOWN = { modric: "Real Madrid", "cristiano-ronaldo": "Real Madrid", suarez: "Barcelona", messi: "Barcelona", neymar: "Paris Saint-Germain", "de-bruyne": "Manchester City", lewandowski: "Bayern Munich", salah: "Liverpool" };
 const mainClub = (p) => BEST_KNOWN[p.id] || p.club;
-const CLUBS = [...new Set(PLAYERS.map(mainClub))];
-const career = (p) => [...new Set(p.career.map((c) => c.slice(c.indexOf(" ") + 1)).filter((c) => !c.startsWith("Clubs in"))
+export const CLUBS = [...new Set(PLAYERS.map(mainClub))];
+export const career = (p) => [...new Set(p.career.map((c) => c.slice(c.indexOf(" ") + 1)).filter((c) => !c.startsWith("Clubs in"))
   .flatMap((c) => c.replace(/ (\(.*|and others)$/, "").split(", ")))];
 
 // Typed names: the full name and the last word of it count for everyone, and these too

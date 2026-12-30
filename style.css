@@ -264,8 +264,8 @@ summary::-webkit-details-marker{display:none}
 .film iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}.film p{margin-top:10px;font-size:15px}.film a,.source a{color:var(--ink)}
 /* Daily Highlights: the video, then the player's card, which opens their profile */
 #todaybox{display:grid;gap:14px;padding-top:4px;margin:auto}#todayfilm>p:first-child{padding:40px 18px;text-align:center;border-radius:22px;background:var(--play)}
-#todayplayer{display:flex;align-items:center;gap:16px;width:100%;padding:12px 16px 12px 12px}#todayplayer img{width:96px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:var(--play);flex:none}
-#todayplayer b{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15}.see-profile{color:var(--lime);font-weight:800;font-size:18px;margin-top:4px}
+#todayplayer,#todayquiz{display:flex;align-items:center;gap:16px;width:100%;padding:12px 16px 12px 12px}#todayquiz{padding:16px 16px 16px 18px}#todayquiz svg,#todayplayer svg{flex:none}#todayplayer img{width:96px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:var(--play);flex:none}
+#todayplayer b,#todayquiz b{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15}.see-profile{color:var(--lime);font-weight:800;font-size:18px;margin-top:4px}
 .source{color:var(--soft);font-size:14px;padding:4px;overflow-wrap:anywhere}
 /* Laws: the subjects, then each law as a question, a short answer and what it means */
 .mark{width:34px;height:34px;color:var(--lime)}
@@ -292,7 +292,7 @@ summary::-webkit-details-marker{display:none}
 /* iPad Air: portrait, then landscape */
 @container (min-width:700px){
 .round{width:56px;height:56px}.go{min-height:76px;font-size:30px}
-#todaybox{gap:22px;max-width:max(560px,calc((100cqh - 385px)*16/9))}#todayplayer{padding:16px 24px 16px 16px;gap:24px}#todayplayer img{width:120px}#todayplayer b{font-size:34px}#todayplayer .soft{font-size:19px}.see-profile{font-size:22px}
+#todaybox{grid-template-columns:1fr 1fr;gap:18px;max-width:max(560px,calc((100cqh - 385px)*16/9))}#todayfilm{grid-column:1/-1}#todayplayer{padding:16px 20px 16px 16px;gap:20px}#todayquiz{padding:16px 20px 16px 26px}#todayplayer img{width:112px}#todayplayer b,#todayquiz b{font-size:28px}#todaybox .grow .soft{font-size:18px}.see-profile{font-size:22px}
 #game{padding:28px 36px 36px;gap:18px}#run{font-size:18px;padding:11px 20px}#game>:not(#shot,.bar,#bigball,#legend,#plate,#scene){width:100%;max-width:680px;margin-inline:auto}
 #q,.hasball #q,.haslegend #q,.hasplate #q,.matching #q{font-size:42px}.hasplate #q{font-size:38px}#plate{height:34cqh;border-radius:34px}.see{font-size:22px;min-height:54px}.corner .badge{width:62px;height:70px}img.mface{width:70px;height:70px}.pairs img.mface{width:64px;height:64px}.crests .pairs .a,.crests .pairs>div:first-child .a{font-size:21px}#legend{height:36cqh;border-radius:34px}#legend span{font-size:22px;min-height:54px}.tiles .badge{width:43px;height:48px}.a{min-height:72px;font-size:21px}.flag{width:62px;border-radius:8px}
 .tiles{gap:14px}.tiles .a{min-height:104px;font-size:23px}.tiles .flag{width:76px}.tiles .flags:has(.flag+.flag+.flag) .flag{width:60px}
