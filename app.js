@@ -240,7 +240,8 @@ function drawTopics() {
 }
 function drawPicked() {
   for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
-  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "All Topics";
+  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => c.short || c.name).join(", ") || "All Topics";
+  $("playing").className = chosen.length > 3 ? "most" : chosen.length > 1 ? "many" : ""; // smaller when there are more
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
 }
@@ -255,6 +256,7 @@ function play() { show("game"); start(CATEGORIES.filter((c) => chosen.includes(c
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
+  $("homecredits").innerHTML = `<li>${credit("Pep Guardiola", "Rufus46", "by-sa/3.0", "Pep Guardiola Training FC Bayern München-10.jpg")}, with arrows drawn on</li>`;
   $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("leaguecredits").innerHTML = Object.values(LEAGUE_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
