@@ -103,7 +103,7 @@ function ask() {
   photo($("before"), q.before); photo($("after"), q.after);
   $("before").classList.toggle("blur", !!q.blur);
   legend(q.player); plate(q.plate); if (q.board) board(q.board);
-  $("run").textContent = `${answered} answered this session`;
+  $("run").textContent = `${answered} answered`;
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
   $("q").innerHTML = (q.flagInText ? flagsOf([q.flagInText]) : "") + `<span>${q.lead ? `<small>${q.lead}</small>` : ""}${whole(q.text)}</span>`;
@@ -194,7 +194,7 @@ function finish(right, slips) {
   if (q.board) board(q.board, true);
   // Matched seasons and formations open too
   for (const b of $("as").querySelectorAll("[data-pair]")) { const { season, formation: shape } = q.pairs[b.dataset.pair][0]; if (shape) b.dataset.formation = shape; if (season || shape) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => shape ? onFormation(b) : onSeason(season, b); } }
-  $("run").textContent = `${answered} answered this session`;
+  $("run").textContent = `${answered} answered`;
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
     : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : q.board && !q.names ? "Not quite" // the right one is a whole sentence, already marked above
     : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;

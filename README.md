@@ -6,7 +6,7 @@ GitHub Pages that installs to the home screen. No build step.
 Started again from scratch on 29 December 2026. Nothing is carried over from the first app.
 
 - `index.html`, `style.css`, `app.js`: the home screen, a simple question screen and the panels
-- `progress.js`: answers per day and the streak, kept on the device, and how two devices are joined
+- `progress.js`: answers per day, the streak, and the stars (right answers) and red cards (wrong ones), kept on the device, and how two devices are joined
 - `sync.js`: the sync link in settings, which joins devices through a Firebase Realtime Database. The database rules are in `database.rules.json`
 - `bank.js`: every question by topic, how the next one is picked, and how typed answers are checked. The filter beside Play chooses the topics (`app.js`). Answers are kept by question id, so never change an id
 - `game.js`: the question screen: options, typed answers and matching

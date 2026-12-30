@@ -22,9 +22,22 @@ import "./haptics.js";
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+// The stars and red cards, at the top of home and of the question screen. The one that has just gone up gives a small jump.
+const STAR_SHAPE = "M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z";
+let had; // the totals last shown
+function drawTally({ stars, reds }) {
+  const n = (x) => x.toLocaleString("en-GB");
+  for (const t of document.querySelectorAll(".tally")) {
+    t.setAttribute("aria-label", `${n(stars)} ${stars === 1 ? "star" : "stars"}, ${n(reds)} red ${reds === 1 ? "card" : "cards"}`);
+    t.innerHTML = `<span class="${had && stars > had.stars ? "up" : ""}"><svg viewBox="0 0 24 24"><path fill="#ffd24a" d="${STAR_SHAPE}"/></svg>${n(stars)}</span><span class="${had && reds > had.reds ? "up" : ""}"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.500" fill="#f2453d"/></svg>${n(reds)}</span>`;
+  }
+  had = { stars, reds };
+}
+
 // Home
 function draw() {
   const s = summary();
+  drawTally(s);
   $("p1").textContent = s.answered.toLocaleString("en-GB");
   $("p2").textContent = s.answered ? Math.round(s.correct / s.answered * 100) + "%" : "–";
   $("days").textContent = $("p3").textContent = s.streak;
@@ -55,7 +68,7 @@ function drawChampions() {
 }
 
 // A winning season, opened from the club on the timeline or from a question about it
-const STAR = `<svg class="star" viewBox="0 0 24 24" role="img" aria-label="In the PFA Team of the Year"><path d="M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800l-6.300 3.600 1.500-7.100L1.800 9.400 9 8.600z"/></svg>`;
+const STAR = `<svg class="star" viewBox="0 0 24 24" role="img" aria-label="In the PFA Team of the Year"><path d="${STAR_SHAPE}"/></svg>`;
 function openSeason(year, button, screen) {
   const [, club] = CHAMPIONS.find(([y]) => y === year);
   const [id, scorer, goals, players] = SEASONS[year], [manager, by, cc, file] = MANAGERS[id];
@@ -203,6 +216,7 @@ $("cups").addEventListener("pointerdown", (e) => {
 });
 for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, hideName);
 $("screen").addEventListener("scroll", hideName, { passive: true });
+$("screen").addEventListener("scroll", () => $("game").classList.toggle("scrolled", $("screen").scrollTop > 4), { passive: true }); // darkens behind the pinned bar
 $("cups").addEventListener("contextmenu", (e) => { if (e.target.closest("[data-name]")) e.preventDefault(); });
 $("cups").addEventListener("focusin", (e) => { if (e.target.matches("[data-name]:focus-visible")) showName(e.target); });
 $("cups").addEventListener("focusout", hideName);
