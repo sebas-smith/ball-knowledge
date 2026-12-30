@@ -8,7 +8,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `index.html`, `style.css`, `app.js`: the home screen, a simple question screen and the panels
 - `progress.js`: answers per day, the streak, and the stars (right answers) and red cards (wrong ones), kept on the device, and how two devices are joined
 - `sync.js`: the sync link in settings, which joins devices through a Firebase Realtime Database. The database rules are in `database.rules.json`
-- `bank.js`: every question by topic, how the next one is picked, and how typed answers are checked. The filter beside Play chooses the topics (`app.js`). Answers are kept by question id, so never change an id
+- `bank.js`: every question by topic, how the next one is picked (missed ones come back after about 10 questions, then a day, 3 days and a week), and how typed answers are checked. The filter beside Play chooses the topics (`app.js`). Answers are kept by question id, so never change an id
 - `game.js`: the question screen: options, typed answers and matching
 - `haptics.js`: a tick on every press of a button, and what iPhone allows. It finds every `<button>` by itself, so new ones need nothing
 - `legendsquiz.js`: the Legends quiz: name, nationality, position and club for each player, always asked together in that order. The photo shows only the face (`PLAYER_FACES` in `playermedia.js`) until the last one is answered, then opens the player's page

@@ -1,7 +1,7 @@
 // Shares progress between devices through a Firebase Realtime Database, read and written straight from the page.
 // The sync code in the link is the key: 32 random letters and digits. Whoever has it can read and change that progress,
 // and codes can't be listed. Everything is kept under /v1/<code>/cards, in the shape the database's rules allow:
-//   q_<short id>: { t: when, s: 1 if right, d: question id }      n_<device>_<YYYY-MM-DD>: { t: 0, s: answered, d: correct }
+//   q_<short id>: { t: when, s: the mark in progress.js, 0 if wrong, d: question id }      n_<device>_<YYYY-MM-DD>: { t: 0, s: answered, d: correct }
 import { exportCards, mergeCards } from "./progress.js";
 
 const DB = "https://ball-knowledge-sync-default-rtdb.europe-west1.firebasedatabase.app";
