@@ -28,6 +28,7 @@ let had; // the totals last shown
 function drawTally({ stars, reds }) {
   const n = (x) => x.toLocaleString("en-GB");
   for (const t of document.querySelectorAll(".tally")) {
+    t.classList.toggle("long", n(stars).length + n(reds).length > 6);
     t.setAttribute("aria-label", `${n(stars)} ${stars === 1 ? "star" : "stars"}, ${n(reds)} red ${reds === 1 ? "card" : "cards"}`);
     t.innerHTML = `<span class="${had && stars > had.stars ? "up" : ""}"><svg viewBox="0 0 24 24"><path fill="#ffd24a" d="${STAR_SHAPE}"/></svg>${n(stars)}</span><span class="${had && reds > had.reds ? "up" : ""}"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.500" fill="#f2453d"/></svg>${n(reds)}</span>`;
   }
@@ -269,7 +270,7 @@ function play() { show("game"); start(CATEGORIES.filter((c) => chosen.includes(c
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
-  $("homecredits").innerHTML = `<li>${credit("Pep Guardiola", "Rufus46", "by-sa/3.0", "Pep Guardiola Training FC Bayern München-10.jpg")}, with arrows drawn on</li>`;
+  $("homecredits").innerHTML = `<li>${credit("Pep Guardiola", "Rufus46", "by-sa/3.0", "Pep Guardiola Training FC Bayern München-10.jpg")}, with arrows drawn on</li><li>${credit(...LAW_PHOTOS["law-clear-chance"])}</li>`;
   $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("leaguecredits").innerHTML = Object.values(LEAGUE_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
@@ -335,6 +336,8 @@ $("daily").onclick = openToday;
 $("todayplayer").onclick = () => { $("todayfilm").innerHTML = ""; openPlayer(todays.id, $("todayplayer"), "today"); }; // emptied so the video stops
 $("todayback").onclick = () => { $("todayfilm").innerHTML = ""; show("home"); $("daily").focus({ preventScroll: true }); };
 $("learn").onclick = () => openLearn("topics", "tt");
+$("scenes").onclick = () => openLearn("situations", "mst"); // nothing in it yet
+$("situationsback").onclick = () => { show("home"); $("scenes").focus({ preventScroll: true }); };
 $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };
 $("cups").addEventListener("click", (e) => { const b = e.target.closest("[data-year]"); if (b) openFinal(b); });
