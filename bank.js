@@ -8,6 +8,7 @@ import { legendQuestions } from "./legendsquiz.js";
 import { lawQuestions } from "./lawsquiz.js";
 import { leagueQuestions } from "./leaguequiz.js";
 import { formationQuestions } from "./formationsquiz.js";
+import { situationGroups } from "./situations.js";
 import { answers } from "./progress.js";
 
 export function shuffle(list) {
@@ -104,6 +105,10 @@ export const CATEGORIES = [
   { id: "league", name: "Premier League Winners", short: "Premier League", icon: "league-trophy", questions: leagueQuestions({ four, typed, words, any, shuffle }) },
   { id: "formations", name: "Formations", icon: "tactics", questions: formationQuestions({ four, typed }) },
 ];
+
+// Match Situations has its own button on the home screen, so it isn't in the Quiz. Its groups work like topics.
+export const SITUATION_GROUPS = situationGroups({ shuffle });
+export const ALL_SITUATIONS = { name: "Match Situations", questions: SITUATION_GROUPS.flatMap((g) => g.questions) };
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const GENERAL = QUESTIONS.map(([text, right, ...wrong]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, options: four({ label: right }, wrong.map((label) => ({ label }))) }) }));

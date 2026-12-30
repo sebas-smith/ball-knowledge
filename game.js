@@ -8,6 +8,7 @@ import { MANAGERS } from "./managers.js";
 import { LEAGUE_PHOTOS } from "./leaguephotos.js";
 import { seasonName } from "./leaguequiz.js";
 import { FORMATIONS, pitch, move } from "./formations.js";
+import { board as tacticsBoard } from "./tacticsboard.js";
 import { record } from "./progress.js";
 
 const $ = (id) => document.getElementById(id);
@@ -96,13 +97,23 @@ function board(b, open) {
   box.insertAdjacentHTML("beforeend", `<span class="see">See${ARROW}</span>`);
 }
 
+// The moving board of a match situation. Its spots, if it has any, are pressed to answer.
+let moving;
+function scene(s) {
+  const box = $("scene");
+  box.hidden = !s; moving = null;
+  if (!s) return box.replaceChildren();
+  moving = tacticsBoard(box, s, (i) => { $("as").replaceChildren(...optionButtons()); choose(i); });
+}
+
 function ask() {
   if (!upcoming) prepare();
   ({ item, q } = upcoming); upcoming = null;
-  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""} ${q.plate || q.board ? "hasplate" : ""} ${q.board ? "hasboard" : ""} ${q.pictures ? "pictures" : ""} ${q.names ? "names" : ""} ${q.crests ? "crests" : ""} ${q.long ? "long" : ""} ${q.wordy ? "wordy" : ""}`;
+  $("game").className = `${q.before ? "pic" : ""} ${q.pairs ? "matching" : ""} ${q.ball ? "hasball" : ""} ${q.player ? "haslegend" : ""} ${q.plate || q.board ? "hasplate" : ""} ${q.board ? "hasboard" : ""} ${q.scene ? "hasscene" : ""} ${q.pictures ? "pictures" : ""} ${q.names ? "names" : ""} ${q.crests ? "crests" : ""} ${q.long ? "long" : ""} ${q.wordy ? "wordy" : ""}`;
   photo($("before"), q.before); photo($("after"), q.after);
   $("before").classList.toggle("blur", !!q.blur);
   legend(q.player); plate(q.plate); if (q.board) board(q.board);
+  scene(q.scene);
   $("run").textContent = `${answered} answered`;
   $("bigball").hidden = !q.ball;
   if (q.ball) $("bigball").src = `balls/hidden/${q.ball}.webp`;
@@ -116,19 +127,36 @@ function ask() {
 }
 
 function askOptions() {
-  $("as").replaceChildren(...q.options.map((o) => {
-    const b = document.createElement("button");
-    b.className = "a"; b.innerHTML = inside(o);
-    b.onclick = () => {
-      [...$("as").children].forEach((x, i) => {
-        x.disabled = true;
-        if (q.options[i].right) { x.classList.add("yes"); x.insertAdjacentHTML("beforeend", TICK); }
-      });
-      if (!o.right) b.classList.add("no");
-      finish(!!o.right);
-    };
-    return b;
-  }));
+  $("as").replaceChildren(...(q.scene?.spots ? [] : optionButtons())); // spots are pressed on the board instead
+}
+const optionButtons = () => q.options.map((o, i) => {
+  const b = document.createElement("button");
+  b.className = "a"; b.innerHTML = inside(o);
+  b.onclick = () => choose(i);
+  return b;
+});
+function choose(chosen) {
+  const buttons = [...$("as").children], right = q.options.findIndex((o) => o.right);
+  buttons.forEach((x) => { x.disabled = true; });
+  buttons[right].classList.add("yes"); buttons[right].insertAdjacentHTML("beforeend", TICK);
+  if (chosen !== right) buttons[chosen].classList.add("no");
+  if (q.scene) explain(buttons, right, chosen);
+  finish(chosen === right);
+}
+// After a match situation: why the right answer is right and yours wasn't, with the others behind a button. The board shows the answer.
+function explain(buttons, right, chosen) {
+  $("as").className = "whys";
+  buttons.forEach((b, i) => {
+    const { label, why, letter } = q.options[i];
+    b.querySelector("span").innerHTML = `${letter ? `<i class="letter">${letter}</i>` : ""}${label}<small>${why}</small>`;
+    b.style.order = i === right ? 0 : i === chosen ? 1 : 3;
+    b.hidden = i !== right && i !== chosen;
+  });
+  const more = document.createElement("button");
+  more.className = "plain"; more.style.order = 2; more.textContent = "Why not the others?";
+  more.onclick = () => { for (const b of buttons) b.hidden = false; more.hidden = true; };
+  $("as").append(more);
+  moving.answer(right, chosen);
 }
 
 function askTyped() {
@@ -196,7 +224,7 @@ function finish(right, slips) {
   for (const b of $("as").querySelectorAll("[data-pair]")) { const { season, formation: shape } = q.pairs[b.dataset.pair][0]; if (shape) b.dataset.formation = shape; if (season || shape) { b.disabled = false; b.removeAttribute("aria-pressed"); b.onclick = () => shape ? onFormation(b) : onSeason(season, b); } }
   $("run").textContent = `${answered} answered`;
   const verdict = q.pairs ? (right ? "All matched first time" : `All matched, with ${slips} wrong ${slips === 1 ? "try" : "tries"}`)
-    : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : q.board && !q.names ? "Not quite" // the right one is a whole sentence, already marked above
+    : right ? (q.many ? `Correct: ${q.answer}` : "Correct") : q.scene || q.board && !q.names ? "Not quite" // the right one is a whole sentence, already marked above
     : `The ${q.many ? "answers are" : "answer is"} ${q.answer}`;
   const balls = q.ball ? [q.ball] : [...$("as").querySelectorAll("[data-ball]")].map((b) => +b.dataset.ball);
   const ballCredit = balls.map((y) => { const c = WORLD_CUPS.find(([x]) => x === y); return credit(balls.length > 1 ? c[4] : "Ball photo", c[5], c[6], c[7]); }).join("; ");
@@ -206,7 +234,7 @@ function finish(right, slips) {
   prepareLater();
   $("next").hidden = false;
   $("next").focus({ preventScroll: true });
-  $("next").scrollIntoView({ block: "nearest" });
+  if (!q.scene) $("next").scrollIntoView({ block: "nearest" }); // the board stays in view, as it plays the answer
 }
 function prepareLater() { const keep = [item, q]; prepare(); [item, q] = keep; }
 
