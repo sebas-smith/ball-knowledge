@@ -300,7 +300,7 @@ function playSituations(button, groups) {
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
-  $("homecredits").innerHTML = `<li>${credit("Pep Guardiola", "Rufus46", "by-sa/3.0", "Pep Guardiola Training FC Bayern München-10.jpg")}, with arrows drawn on</li><li>${credit(...LAW_PHOTOS["law-clear-chance"])}</li>`;
+  $("homecredits").innerHTML = `<li>${credit(...LAW_PHOTOS["law-clear-chance"])}</li>`;
   $("photocredits").innerHTML = Object.entries(CUP_PHOTOS).reverse().map(([, [what, by, cc, file]]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("lawcredits").innerHTML = Object.values(LAW_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
   $("leaguecredits").innerHTML = Object.values(LEAGUE_PHOTOS).map(([what, by, cc, file]) => `<li>${credit(what, by, cc, file)}</li>`).join("");
