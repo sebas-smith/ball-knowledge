@@ -51,7 +51,7 @@ export const SITUATIONS = [
     { id: "overlap-stay", pair: "overlap", view: "a", you: "11", ball: "11", us: "11 14 27,3 8 40,9 35 21,10 32 34", them: "r1 34 3,r2 12 19,r4 29 14,r5 40 16,r7 22 38",
       intro: "11 13 24;3 3.500 25;r2 14 19", q: "Your full-back runs outside you, but the defender stays with you and blocks the inside. What do you do?",
       a: with4(OVERLAP, 0, ["The defender chose you, so your full-back is free behind them.", "That’s exactly the way the defender is blocking.", "You already have two against one. Waiting lets them even it up.", "A cross from this deep is easy for centre-backs facing the ball."]),
-      show: "11>3;3 4 13;r2 9 15|3>9;9 35 8;r4 30 9;r5 40 9|9>36.500 -1;r1 31 2" },
+      show: "11>3;3 4 13;r2 9 15|3>9;r1 31.500 2.500;9 35 8;r4 30 9;r5 40 9|9>36.500 -1;r1 31 2" },
     { id: "shuffled-across", view: "a", you: "11", ball: "8", us: "6 38 38,8 24 34,10 40 29,7 62 26,11 6 25,9 35 17", them: "r1 34 3,r2 16 14,r5 26 12,r4 34 12,r3 44 14,r11 14 22,r8 24 22,r6 33 23,r7 44 23,r9 28 29",
       intro: "8>11;r2 9 15;r5 19 12.500;r4 28 12.500;r3 37 13.500;r11 9.500 21;r8 18 21;r6 27 22;r7 36 23;r9 17 32", q: "All ten of them are back defending, and they’ve shuffled over to your side. What’s best?",
       a: [["Move it quickly to the other side", "They can’t all get across as fast as the ball, so your right winger has space."],
