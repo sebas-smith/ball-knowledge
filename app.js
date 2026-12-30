@@ -232,7 +232,7 @@ const TOPICS = "ballknowledge.topics.v1";
 let chosen = [];
 try { chosen = CATEGORIES.map((c) => c.id).filter((id) => JSON.parse(localStorage.getItem(TOPICS)).includes(id)); } catch {}
 function drawTopics() {
-  $("choices").innerHTML = `<button class="choice" data-topic="" aria-pressed="${!chosen.length}"><b>Everything</b><i class="check">${TICK}</i></button>` + CATEGORIES.map((c) => {
+  $("choices").innerHTML = `<button class="choice" data-topic="" aria-pressed="${!chosen.length}"><b>All Topics</b><i class="check">${TICK}</i></button>` + CATEGORIES.map((c) => {
     const p = progress(c);
     return `<button class="choice" data-topic="${c.id}" aria-pressed="${chosen.includes(c.id)}"><img src="icons/${c.icon}.svg" alt=""><span class="grow"><b>${c.name}</b><span class="soft">${p.answered} of ${p.total} answered</span></span><i class="check">${TICK}</i></button>`;
   }).join("");
@@ -240,7 +240,7 @@ function drawTopics() {
 }
 function drawPicked() {
   for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
-  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "Everything";
+  $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => (c.short || c.name).replaceAll(" ", "\u00a0")).join(", ") || "All Topics";
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
   $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
 }
