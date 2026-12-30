@@ -1,7 +1,7 @@
 // Keeps the app on the device so it opens with no connection. Change VERSION whenever any file changes.
 const VERSION = "2026-12-30-11-topic-names";
 const CACHE = "ball-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "legendsquiz.js", "photos.js", "game.js", "haptics.js", "questions.js", "worldcups.js", "finals.js", "champions.js", "seasons.js", "managers.js", "laws.js", "lawsquiz.js", "lawphotos.js", "leaguequiz.js", "leaguephotos.js", "players.js", "daily.js", "badges.js", "formations.js", "formationsquiz.js", "situations.js", "tacticsboard.js", "playermedia.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "style.css", "app.js", "progress.js", "sync.js", "bank.js", "legendsquiz.js", "photos.js", "game.js", "haptics.js", "questions.js", "worldcups.js", "finals.js", "champions.js", "seasons.js", "managers.js", "laws.js", "lawsquiz.js", "lawphotos.js", "leaguequiz.js", "leaguephotos.js", "players.js", "daily.js", "dailyquiz.js", "badges.js", "formations.js", "formationsquiz.js", "situations.js", "tacticsboard.js", "playermedia.js", "manifest.webmanifest",
   "fonts/saira-normal.woff2", "fonts/saira-italic.woff2", "fonts/saira-normal-ext.woff2", "fonts/saira-italic-ext.woff2",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/trophy.svg", "icons/shirt-10.svg", "icons/cards.svg", "icons/league-trophy.svg", "icons/tactics.svg", "icons/learn.webp",
   ...["ar", "au", "be", "br", "ca", "ci", "cl", "cm", "cz", "de", "dk", "eg", "es", "fr", "gb-eng", "gb-nir", "gb-wls", "gh", "gr", "hr", "it", "jp", "kr", "lr", "mx", "ng", "nl", "pl", "pt", "qa", "ru", "se", "sn", "us", "uy", "za"].map((f) => `flags/${f}.svg`),

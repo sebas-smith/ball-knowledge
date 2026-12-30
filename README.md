@@ -33,6 +33,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `badges.js`: club badges for the Legends pages and the Premier League winners, all our own drawings in each club's colours. Never trace a real badge, copy its layout or draw its emblem
 - `playermedia.js` and `players/`: each player's photo, with its credit, and highlights video on YouTube
 - `daily.js`: Daily Highlights: which player’s video is on the home screen each day, by date. Add new players to its order
+- `dailyquiz.js`: the questions about the day’s player, under their video. All of it is in their profile. A new player needs facts here, and if a “What to Know” line changes, check the fact that points to it
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
 - `flags/`: from [flag-icons](https://github.com/lipis/flag-icons), MIT licence (`flags/LICENSE`)
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
