@@ -11,13 +11,32 @@ const PITCH = `<g fill="none" stroke="#bfe0cd" stroke-opacity=".42" stroke-width
   <g fill="#bfe0cd" fill-opacity=".5"><circle cx="34" cy="11" r=".4"/><circle cx="34" cy="94" r=".4"/><circle cx="34" cy="52.500" r=".4"/></g><path d="M30.340 0v-2h7.320v2M30.340 105v2h7.320v-2" fill="#f5faf6" fill-opacity=".14" stroke="#f5faf6" stroke-width=".45"/>`;
 
 const spot = (text) => text.trim().split(/\s+/).map(Number);
-const people = (s) => `${s.us},${s.them}`.split(",").map((p) => p.trim().split(/\s+/)).map(([n, x, y]) => [n, [+x, +y]]);
+// A whole team at once: "=att 50 -4" puts everyone in a 4-3-3 with the ball, its midfield at 50 metres and 4 metres to the left. "=442" and "=433" are
+// teams without the ball. Players named after it stand where they are told instead. The rest move a little with the ball, as real teams do.
+// Each is [number, metres across, metres in front of the midfield].
+const TEAMS = {
+  att: [[1, 34, -45], [2, 60, -12], [3, 8, -12], [4, 43, -21], [5, 25, -21], [6, 34, -8], [8, 44, 2], [10, 24, 3], [7, 60, 15], [11, 8, 15], [9, 34, 19]],
+  442: [[1, 34, -34], [2, 54, -12], [3, 14, -12], [4, 40, -13], [5, 28, -13], [7, 54, 1], [8, 39, 0], [6, 29, 0], [11, 14, 1], [9, 29, 11], [10, 39, 11]],
+  433: [[1, 34, -34], [2, 54, -12], [3, 14, -12], [4, 40, -13], [5, 28, -13], [6, 34, -4], [8, 43, 1], [10, 25, 1], [7, 55, 8], [11, 13, 8], [9, 34, 13]],
+};
+function side(text, r) {
+  const men = new Map();
+  for (const p of text.split(",").map((x) => x.trim().split(/\s+/))) {
+    if (p[0][0] !== "=") { men.set(p[0], { at: [+p[1], +p[2]] }); continue; }
+    for (const [n, x, ahead] of TEAMS[p[0].slice(1)]) {
+      const y = +p[1] + (r ? ahead : -ahead);
+      men.set(r + n, { at: [Math.min(66, Math.max(2, (r ? 68 - x : x) + +(p[2] || 0))), Math.min(102.500, Math.max(2.500, y))], drifts: true });
+    }
+  }
+  return [...men];
+}
+const people = (s) => [...side(s.us, ""), ...side(s.them, "r")];
 
 /** Works out where everyone is at any moment. { keys, where(who, t), ballAt(t), introEnd, end } */
 export function plan(s) {
   // The ball sits in front of whoever has it, or behind if they have their back to goal
   const feet = (who, [x, y]) => [x, y + (who[0] === "r" ? 2.700 : -2.700) * (s.back === who ? -1 : 1)];
-  const men = new Map(people(s).map(([k, at]) => [k, { at, parts: [] }]));
+  const men = new Map(people(s).map(([k, m]) => [k, { ...m, parts: [] }]));
   let holder = men.has(s.ball) ? s.ball : null, ball = holder ? feet(holder, men.get(holder).at) : spot(s.ball), t = 0;
   const flights = [], passes = [], lines = []; // the ball's own movements, for drawing and for checking
   const start = { holder, ball };
@@ -47,6 +66,12 @@ export function plan(s) {
         passes.push({ by: holder, to: men.has(who) ? who : null, before, ball, step, answer });
       }
       const t1 = t + Math.min(longest, 2.400);
+      // Everyone else shifts with the ball, the team without it more
+      const taker = pass && men.has(pass.to.trim()) ? pass.to.trim() : take || holder, went = target || (holder && men.get(holder).next ? feet(holder, men.get(holder).next) : ball), theirs = taker?.[0] === "r";
+      for (const [k, m] of men) if (m.drifts && !m.next && k !== taker && k !== holder && !/^r?1$/.test(k)) {
+        const much = (k[0] === "r") === theirs ? .08 : .2, to = [m.at[0] + (went[0] - ball[0]) * much, m.at[1] + (went[1] - ball[1]) * much * .7];
+        m.parts.push({ t0: t, t1, from: m.at, to }); m.at = to;
+      }
       for (const [k, to] of runs) { const m = men.get(k); m.parts.push({ t0: t, t1, from: m.at, to, answer }); if (Math.hypot(to[0] - m.at[0], to[1] - m.at[1]) > 1) lines.push({ kind: k[0] === "r" ? "theirs" : "ours", t0: t, t1, from: m.at, to }); m.at = to; delete m.next; }
       if (pass) {
         const who = pass.to.trim();
@@ -62,7 +87,7 @@ export function plan(s) {
   if (s.show) { t += .5; run(s.show, true); }
   const ease = (p) => p < .5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2, between = (a, b, p) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
   const part = (at, x) => x.t1 > x.t0 ? Math.min(1, Math.max(0, (at - x.t0) / (x.t1 - x.t0))) : 1;
-  const starts = new Map(people(s));
+  const starts = new Map(people(s).map(([k, m]) => [k, m.at]));
   const where = (k, at) => { let p = starts.get(k); for (const x of men.get(k).parts) { if (at < x.t0) break; p = between(x.from, x.to, ease(part(at, x))); } return p; };
   const ballAt = (at) => {
     let who = start.holder, p = start.ball;
