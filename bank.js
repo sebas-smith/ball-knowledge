@@ -9,7 +9,7 @@ import { lawQuestions } from "./lawsquiz.js";
 import { leagueQuestions } from "./leaguequiz.js";
 import { formationQuestions } from "./formationsquiz.js";
 import { situationGroups } from "./situations.js";
-import { answers } from "./progress.js";
+import { answers, comingBack } from "./progress.js";
 
 export function shuffle(list) {
   const a = [...list];
@@ -114,24 +114,63 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
 const GENERAL = QUESTIONS.map(([text, right, a, b, c, { photo, blur }]) => ({ id: "general:" + slug(text), kind: "general", make: () => ({ text, answer: right, before: photo, after: photo, blur, options: four({ label: right }, [a, b, c].map((label) => ({ label }))) }) }));
 const ALL = [...GENERAL, ...CATEGORIES.flatMap((c) => c.questions)];
 
-/** The next question: one never answered if any is left, else one of those answered longest ago. Kinds take turns by chance.
- *  For a question from a set, the caller asks the whole set. Two questions about the same thing, such as one season, are kept apart. */
-function pick(pool, avoid = []) {
-  const done = answers(), about = pool.filter((q) => q.about && avoid.includes(q.id)).map((q) => q.about);
-  const left = pool.filter((q) => !about.includes(q.about) && !(q.set || [q]).some((x) => avoid.includes(x.id))), fresh = left.filter((q) => !done[q.id]);
-  if (!fresh.length) return any(left.sort((a, b) => done[a.id][1] - done[b.id][1]).slice(0, Math.ceil(left.length / 3)));
-  const kind = any([...new Set(fresh.map((q) => q.kind))]);
-  return any(fresh.filter((q) => q.kind === kind));
+// Questions about the same thing as one just asked, such as one season, are kept apart, and so are sets.
+function apart(pool, avoid) {
+  const about = pool.filter((q) => q.about && avoid.includes(q.id)).map((q) => q.about);
+  return pool.filter((q) => !about.includes(q.about) && !(q.set || [q]).some((x) => avoid.includes(x.id)));
 }
 
-/** The next question from these topics, or from everything if there are none. Several topics share the questions evenly: the one asked
+/** A missed question whose time has come (see progress.js), as a list: from a set, only the ones missed. Just missed and coming back
+ *  after days have the same chance. The latest missed goes first, so that it isn't stuck behind a long list of old ones. */
+function missed(pool, avoid) {
+  const done = answers(), { due } = comingBack(), left = apart(pool, avoid).filter((q) => due.has(q.id));
+  if (!left.length) return null;
+  const wrong = left.filter((q) => !done[q.id][0]).sort((a, b) => done[b.id][1] - done[a.id][1]), later = left.filter((q) => done[q.id][0]);
+  const q = any([wrong[0], any(later)].filter(Boolean));
+  return q.set ? q.set.filter((x) => due.has(x.id) || done[x.id]?.[0] === 0) : [q];
+}
+
+/** A question never answered if any is left, else one of those answered longest ago, leaving missed ones to their own time. Kinds take turns by chance.
+ *  Gives a list: the question, or its whole set. */
+function pick(pool, avoid = []) {
+  const done = answers(), left = apart(pool, avoid), fresh = left.filter((q) => !done[q.id]);
+  if (!left.length) return pick(pool, avoid.slice(1)); // a small group: allow the one asked longest ago
+  if (!fresh.length) {
+    const { waiting } = comingBack(), ready = left.filter((q) => !waiting.has(q.id)), from = ready.length ? ready : left;
+    const q = any(from.sort((a, b) => done[a.id][1] - done[b.id][1]).slice(0, Math.ceil(from.length / 3)));
+    return q.set?.filter((x) => from.includes(x)) || [q];
+  }
+  const kind = any([...new Set(fresh.map((q) => q.kind))]);
+  const q = any(fresh.filter((q) => q.kind === kind));
+  return q.set || [q];
+}
+
+const NEW_BETWEEN = 2; // other questions between two missed ones, while there are new ones left
+
+/** The next question from these topics, or from everything if there are none, as a list: more than one if they belong together.
+ *  Missed questions come back among the new ones, at most one in three. Several topics share the questions evenly: the one asked
  *  least so far is next, passing over any with nothing new while another still has some. asked counts them, and starts as {}. */
 export function nextFrom(topics, asked, avoid) {
+  const pool = topics.length ? topics.flatMap((c) => c.questions) : ALL, done = answers();
+  if ((asked.sinceMissed || 0) >= NEW_BETWEEN || pool.every((q) => done[q.id])) {
+    const back = missed(pool, avoid);
+    if (back) {
+      asked.sinceMissed = 0;
+      const topic = topics.find((c) => c.questions.includes(back[0]));
+      if (topic) asked[topic.id] = (asked[topic.id] || 0) + back.length;
+      return back;
+    }
+  }
+  const next = pickFrom(topics, asked, avoid);
+  asked.sinceMissed = (asked.sinceMissed || 0) + next.length;
+  return next;
+}
+function pickFrom(topics, asked, avoid) {
   if (!topics.length) return pick(ALL, avoid);
   const fresh = topics.filter((c) => { const p = progress(c); return p.answered < p.total; }), from = fresh.length ? fresh : topics;
   const count = (c) => asked[c.id] || 0, least = Math.min(...from.map(count)), topic = any(from.filter((c) => count(c) === least));
   const q = pick(topic.questions, avoid);
-  asked[topic.id] = count(topic) + (q.set?.length || 1);
+  asked[topic.id] = count(topic) + q.length;
   return q;
 }
 

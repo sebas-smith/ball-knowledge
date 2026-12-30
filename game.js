@@ -39,7 +39,7 @@ export function start(chosen) {
 // Decides the question after this one early, so that its photo is already loading
 function prepare() {
   item = null;
-  if (!rest.length) { const first = nextFrom(topics, asked, recent); rest = [...(first.set || [first])]; }
+  if (!rest.length) rest = [...nextFrom(topics, asked, recent)];
   const next = rest.shift();
   recent.push(next.id); if (recent.length > 10) recent.shift();
   upcoming = { item: next, q: next.make() };
@@ -216,7 +216,7 @@ function finish(right, slips) {
   $("game").classList.add("shown");
   if (q.ball) $("bigball").src = `balls/${q.ball}.webp`;
   for (const b of $("as").querySelectorAll("[data-ball]")) b.src = `balls/${b.dataset.ball}.webp`;
-  const profile = q.player && item === item.set.at(-1);
+  const profile = q.player && !rest.length; // the last one about this player for now
   if (profile) { const box = $("legend"); box.disabled = false; box.className = "open"; box.setAttribute("aria-label", "See the player’s profile"); }
   if (q.plate) plate(q.plate, true);
   if (q.board) board(q.board, true);
