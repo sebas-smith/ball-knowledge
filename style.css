@@ -223,8 +223,7 @@ button.champion{width:100%;transition:transform .12s}button.champion:active{tran
 .clubname h2,.boss h2{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .boss{display:flex;align-items:center;gap:18px;overflow:hidden}.boss img{display:block;width:132px;aspect-ratio:4/5;object-fit:cover;background:var(--play);flex:none}.boss div{padding-right:16px}
 .who{flex:1}.who b{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.2}.who .soft{display:block;font-size:15px;line-height:1.3;margin-top:2px}
-.star{display:inline-block;width:16px;height:16px;fill:var(--lime);margin-left:6px;vertical-align:-1px}.source .star{margin:0 2px 0 0;vertical-align:-3px}
-.topscorer>div{display:flex;align-items:center;gap:14px}.count{text-align:center;flex:none;font-size:14px;line-height:1.2}.count strong{display:block;font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}.count .soft{display:block}
+.person{display:flex;align-items:center;gap:14px;width:100%;min-height:44px}.person>svg{flex:none;margin-right:-4px}button.person{transition:opacity .12s}button.person:active{opacity:.6}.count{text-align:center;flex:none;font-size:14px;line-height:1.2}.count strong{display:block;font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}.count .soft{display:block}
 .keyplayers ul{list-style:none;margin:0;padding:0}.keyplayers li{padding:11px 0}.keyplayers li+li{border-top:1px solid var(--line)}.keyplayers li:last-child{padding-bottom:0}
 /* The final */
 #match{display:grid;gap:14px;max-width:760px;margin:auto;padding-top:4px}
@@ -312,7 +311,7 @@ summary::-webkit-details-marker{display:none}
 #titles li{grid-template-columns:210px 1fr;column-gap:80px;min-height:132px}#titles li::before{left:248.5px}#titles li::after{left:239px;top:calc(50% - 11px);width:22px;height:22px;box-shadow:0 0 0 9px var(--bg)}
 #titles h2{font-size:42px}.champion{gap:24px;min-height:110px;padding:14px 28px;border-radius:26px}.champion .badge{width:69px;height:78px}.champion b{font-size:30px}
 #campaign{grid-template:"club club" auto "boss players" auto "scorer players" 1fr "source source" auto/1fr 1fr;gap:18px}.clubname{grid-area:club;padding:22px 28px;gap:24px}.clubname .badge{width:80px;height:90px}.clubname h2{font-size:42px}.boss{grid-area:boss}.boss img{width:46%}.boss h2{font-size:31px}.boss div{font-size:18px}.topscorer{grid-area:scorer;align-self:start;height:auto!important}.keyplayers{grid-area:players}#campaign .source{grid-area:source}
-.who b{font-size:22px}.who .soft{font-size:17px}.count strong{font-size:68px}.count{font-size:16px}.star{width:19px;height:19px}
+.who b{font-size:22px}.who .soft{font-size:17px}.count strong{font-size:68px}.count{font-size:16px}
 .mark{width:46px;height:46px}#rules{grid-template-columns:1fr 1fr;gap:18px}#rules .source{grid-column:1/-1}.rule{padding:24px 26px;font-size:18px}.rule h2{font-size:25px}.short{font-size:22px}.grey{font-size:16px}
 details{font-size:16px;max-width:680px;margin-inline:auto}
 #squad{grid-template-columns:repeat(4,1fr);gap:16px}#squad h2{font-size:26px}.face b{font-size:20px}
