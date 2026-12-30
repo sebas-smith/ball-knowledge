@@ -169,8 +169,7 @@ img.mface{width:50px;height:50px;border-radius:50%;object-fit:cover;object-posit
 .good b{color:var(--lime)}.bad b{color:var(--bad)}
 #told .caption{font-size:13px;line-height:1.35;color:var(--soft);margin-top:4px;overflow-wrap:anywhere}#told .caption a,.credits a{color:var(--ink)}
 /* Progress by topic: green for right, red for wrong, empty for not answered yet */
-.meter{display:flex;height:12px;border-radius:9px;background:#20483b;overflow:hidden}.meter span{min-width:4px}.meter .yes,.marks .yes{background:#3ecf5f}.meter .no,.marks .no{background:#f2453d}
-.marks{grid-column:1/-1;display:flex;gap:18px;font-size:15px;line-height:1.2}.marks i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.meter{display:flex;height:12px;border-radius:9px;background:#20483b;overflow:hidden}.meter span{min-width:4px}.meter .yes{background:#3ecf5f}.meter .no{background:#f2453d}
 .grow{flex:1;display:grid;gap:5px}
 .row.topicrow{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:14px 0}.topicrow .meter{grid-column:1/-1}
 /* Settings: on iPad the topics are beside the rest */
@@ -325,7 +324,7 @@ details{font-size:16px;max-width:680px;margin-inline:auto}
 #shapes{grid-template-columns:repeat(4,1fr);gap:16px}#shapes h2{font-size:26px}.hint{font-size:18px;padding:18px 24px}.shape b{font-size:22px}.shape span{font-size:15px}
 #tactics{grid-template-columns:1fr 1fr;gap:18px;font-size:17px}#tactics .source,.users{grid-column:1/-1}.board{align-self:start}.notes{gap:18px;align-content:start}.notes .part,.users,#tactics>.part:has(.know){height:auto}#tactics>.part:has(.know){grid-column:1/-1}.points b,.users li b{font-size:20px}
 .users ul{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.users li:nth-child(2){border-top:0;padding-top:2px}
-#settingsbox{grid-template:auto 1fr/1fr 1fr;gap:18px;font-size:18px}#settingsbox .part{height:auto;align-self:start}.bytopic{grid-area:1/2/3/3}#settingsbox .row b{font-size:20px}.marks{font-size:16px}.meter{height:14px}
+#settingsbox{grid-template:auto 1fr/1fr 1fr;gap:18px;font-size:18px}#settingsbox .part{height:auto;align-self:start}.bytopic{grid-area:1/2/3/3}#settingsbox .row b{font-size:20px}.meter{height:14px}
 dialog{width:500px;inset:0;margin:auto;height:fit-content;border-radius:26px;padding:26px 28px 30px}
 }
 @container (min-width:900px) and (orientation:landscape){

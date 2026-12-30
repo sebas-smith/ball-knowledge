@@ -46,7 +46,7 @@ function draw() {
   $("days").textContent = $("p3").textContent = s.streak;
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
-  $("topicprogress").innerHTML = [...CATEGORIES, ALL_SITUATIONS].map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}<span class="soft marks"><span><i class="yes"></i>${p.right} right</span><span><i class="no"></i>${p.answered - p.right} wrong</span></span></div>`; }).join("");
+  $("topicprogress").innerHTML = [...CATEGORIES, ALL_SITUATIONS].map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
   drawTopics(); drawGroups();
 }
 
