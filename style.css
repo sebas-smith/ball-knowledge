@@ -52,9 +52,9 @@ header .tally{font-size:calc(20*var(--u));margin-right:calc(4*var(--u))}header .
 .words{position:relative;z-index:1;color:#cfe2d8;font-size:calc(14*var(--u));line-height:1.25}.words>*{display:block}.words>span{white-space:nowrap}.words b{color:var(--ink);font-size:calc(17*var(--u));font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .chip{position:absolute;top:calc(10*var(--u));right:calc(10*var(--u));width:calc(36*var(--u));height:calc(36*var(--u));border-radius:50%;background:var(--lime);color:#07160f;display:grid;place-items:center}.chip .tri{width:calc(13*var(--u));margin-left:calc(2*var(--u))}
 #scenes b{font-size:calc(20*var(--u))}
-/* the word is the picture: as big as the tile allows, over a faint penalty area */
-#learn{container-type:size;background:repeating-linear-gradient(90deg,#0a4a35 0 12.500%,#083f2d 12.500% 25%)}#learn::after{background:linear-gradient(#04211a00 10%,#04211ad9)}#learn>svg{position:absolute;inset:0;width:100%;height:50%;opacity:.4}
-#learn b{color:var(--lime);font-size:min(40cqw,52cqh);font-style:italic;letter-spacing:-.04em;line-height:.95;margin-left:-.03em}
+/* the word is the picture: as big as the tile allows, over a goal net */
+#learn{container-type:size;background:linear-gradient(#0b4735,#04211a)}#learn::after{background:linear-gradient(transparent 25%,#04211ad9 75%)}#learn>svg{position:absolute;inset:0;width:100%;height:100%;opacity:.3}
+#learn b{font-size:min(39cqw,52cqh);letter-spacing:-.03em;line-height:.98;margin-left:-.03em}
 #streak{grid-area:5/1;display:flex;align-items:center;gap:calc(22*var(--u));padding:calc(4*var(--u)) calc(4*var(--u)) 0}
 #streak p{white-space:nowrap;color:var(--soft);font-size:calc(14*var(--u));line-height:1.3}#streak p>span{display:block}
 #days{color:var(--ink);font-size:calc(36*var(--u));font-weight:800;line-height:1;letter-spacing:-.03em}
