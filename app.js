@@ -4,7 +4,7 @@ import { SEASONS } from "./seasons.js";
 import { MANAGERS } from "./managers.js";
 import { FINALS, HIGHLIGHTS } from "./finals.js";
 import { summary, dayKey } from "./progress.js";
-import { CATEGORIES, progress } from "./bank.js";
+import { CATEGORIES, SITUATION_GROUPS, ALL_SITUATIONS, progress } from "./bank.js";
 import { PHOTOS, CUP_PHOTOS, credit } from "./photos.js";
 import { LAW_PHOTOS } from "./lawphotos.js";
 import { LEAGUE_PHOTOS } from "./leaguephotos.js";
@@ -44,8 +44,8 @@ function draw() {
   $("days").textContent = $("p3").textContent = s.streak;
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
-  $("topicprogress").innerHTML = CATEGORIES.map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
-  drawTopics();
+  $("topicprogress").innerHTML = [...CATEGORIES, ALL_SITUATIONS].map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
+  drawTopics(); drawGroups();
 }
 
 let updated = false; // a new version is ready and loads on the next visit to the home screen
@@ -266,7 +266,21 @@ $("choices").onclick = (e) => {
   try { localStorage.setItem(TOPICS, JSON.stringify(chosen)); } catch {}
   drawPicked(); // not redrawn, as a button taken away while it is pressed gives no tick
 };
-function play() { show("game"); start(CATEGORIES.filter((c) => chosen.includes(c.id))); }
+let playedFrom; // the button that started the questions, which the cross goes back to
+function play() { playedFrom = $("start"); show("game"); start(CATEGORIES.filter((c) => chosen.includes(c.id))); }
+
+// Match Situations: play every group, or one of them
+function drawGroups() {
+  $("groups").innerHTML = SITUATION_GROUPS.map((g) => {
+    const p = progress(g);
+    return `<button class="card topic" data-group="${g.id}"><svg class="i mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${g.icon}"/></svg><span class="grow"><b>${g.name}</b><span class="soft">${p.answered} of ${p.total} answered</span></span><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  }).join("");
+}
+function playSituations(button, groups) {
+  playedFrom = button.dataset.group ? `[data-group="${button.dataset.group}"]` : button; // the groups are redrawn after each answer
+  place = $("screen").scrollTop;
+  show("game"); start(groups);
+}
 setOnAnswer(() => { draw(); cloud.syncSoon(); });
 
 function drawCredits() {
@@ -329,14 +343,21 @@ function closePanel() {
 $("start").onclick = play;
 $("filter").onclick = () => openPanel("topicfilter", $("filter"));
 $("playtopics").onclick = () => { closePanel(); play(); };
-$("quit").onclick = () => { show("home"); $("start").focus({ preventScroll: true }); };
+$("quit").onclick = () => {
+  const home = playedFrom === $("start");
+  show(home ? "home" : "situations");
+  if (!home) $("screen").scrollTo(0, place);
+  (typeof playedFrom === "string" ? document.querySelector(playedFrom) : playedFrom).focus({ preventScroll: true });
+};
 $("menu").onclick = () => openPanel("sheet", $("menu"));
 $("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
 $("daily").onclick = openToday;
 $("todayplayer").onclick = () => { $("todayfilm").innerHTML = ""; openPlayer(todays.id, $("todayplayer"), "today"); }; // emptied so the video stops
 $("todayback").onclick = () => { $("todayfilm").innerHTML = ""; show("home"); $("daily").focus({ preventScroll: true }); };
 $("learn").onclick = () => openLearn("topics", "tt");
-$("scenes").onclick = () => openLearn("situations", "mst"); // nothing in it yet
+$("scenes").onclick = () => openLearn("situations", "mst");
+$("allsituations").onclick = () => playSituations($("allsituations"), SITUATION_GROUPS);
+$("groups").onclick = (e) => { const b = e.target.closest("[data-group]"); if (b) playSituations(b, SITUATION_GROUPS.filter((g) => g.id === b.dataset.group)); };
 $("situationsback").onclick = () => { show("home"); $("scenes").focus({ preventScroll: true }); };
 $("topicsback").onclick = () => { show("home"); $("learn").focus({ preventScroll: true }); };
 $("cupsopen").onclick = () => { if (!$("cups").children.length) drawWinners(); openLearn("winners", "wt"); };

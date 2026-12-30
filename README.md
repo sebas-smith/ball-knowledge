@@ -17,6 +17,8 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `formationsquiz.js`: the Formations quiz: strengths and weaknesses, what a position does, naming a diagram, how a shape changes, who used it, and matching. The diagram above each question comes from `formations.js`, and once answered it opens that formation
 - `leaguephotos.js`: a photo for each winning season, `photos/league-YEAR.webp`. A new season needs one
 - `lawphotos.js`: a photo of its own for each Laws question, named by the question’s id, with its credit
+- `situations.js`: Match Situations, opened from its own tile on the home screen: what to do in a match, in groups. Every answer has a reason, and wrong ones must be things a good player might really do. Kept out of the Quiz, but its answers count for stars, red cards and the streak
+- `tacticsboard.js`: the moving tactics board above each situation. The moves are written as text, explained at the top of the file
 - `questions.js`: general questions for the Quiz
 - `photos.js` and `photos/`: quiz backgrounds from Wikimedia Commons, two per World Cup, with their credits. Most licences need the credit shown
 - `balls/hidden/`: the ball photos with their printed names and years painted out, for questions
