@@ -63,8 +63,10 @@ export function leagueQuestions({ four, typed, words, any, shuffle }) {
       return { text: `In which of these seasons did ${c} win the Premier League?`, answer: seasonName(y), crest: c, plate: { season: y, hide: SHOWS_YEAR.includes(y) && "blur" }, more: others(c, y), options: seasons(y, won(c)) };
     },
     match(kind, list) {
-      if (kind === "titles") return { text: "Match each club to its number of Premier League titles", crests: true, pairs: list.map((c) => [club(c), { label: String(won(c).length) }]) };
-      return { text: kind === "won" ? "Match each season to its winner" : "Match each title win to its manager", crests: true, more: "Press a season to see more about it",
+      // A title celebration of one of the clubs, over the top of the screen. No year or manager can be read in these, so it gives nothing away
+      const photo = `league-${any((kind === "titles" ? list.flatMap(won) : list).filter((y) => LEAGUE_PHOTOS[`league-${y}`][5]))}`, back = { before: photo, after: photo };
+      if (kind === "titles") return { ...back, text: "Match each club to its number of Premier League titles", crests: true, pairs: list.map((c) => [club(c), { label: String(won(c).length) }]) };
+      return { ...back, text: kind === "won" ? "Match each season to its winner" : "Match each title win to its manager", crests: true, more: "Press a season to see more about it",
         pairs: list.map((y) => [{ label: seasonName(y), ...(kind === "boss" ? { club: WINNER[y] } : {}), season: y }, kind === "won" ? club(WINNER[y]) : manager(boss(y))]) };
     },
   };
