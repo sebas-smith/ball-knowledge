@@ -38,7 +38,6 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `balls/`: match ball photos from Wikimedia Commons, cut to the ball. Most are CC BY or CC BY-SA, so keep the credits shown under the timeline
 - `flags/`: from [flag-icons](https://github.com/lipis/flag-icons), MIT licence (`flags/LICENSE`)
 - `icons/icon.svg`: the logo (a centre circle from above). The PNG icons are drawn from it, and `index.html` holds the version beside the name
-- `icons/learn.svg`: the picture on the Learn tile, our own drawing
 - `sw.js`: offline copy. Change `VERSION` in it with every release, or devices keep the old files
 
 Not built yet: more topics.
