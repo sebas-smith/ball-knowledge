@@ -254,9 +254,8 @@ function drawTopics() {
 function drawPicked() {
   for (const b of $("choices").children) b.setAttribute("aria-pressed", b.dataset.topic ? chosen.includes(b.dataset.topic) : !chosen.length);
   $("playing").textContent = CATEGORIES.filter((c) => chosen.includes(c.id)).map((c) => c.short || c.name).join(", ") || "All Topics";
-  $("playing").className = chosen.length > 3 ? "most" : chosen.length > 1 ? "many" : ""; // smaller when there are more
   $("picked").hidden = !chosen.length; $("picked").textContent = chosen.length;
-  $("filter").setAttribute("aria-label", chosen.length ? `Choose topics, ${chosen.length} chosen` : "Choose topics");
+  $("filter").setAttribute("aria-label", `Choose topics. Now: ${$("playing").textContent}`);
 }
 $("choices").onclick = (e) => {
   const id = e.target.closest("[data-topic]")?.dataset.topic;
