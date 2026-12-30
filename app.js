@@ -46,7 +46,7 @@ function draw() {
   $("days").textContent = $("p3").textContent = s.streak;
   $("fire").classList.toggle("out", !s.streak); // grey until there is a streak
   $("week").innerHTML = DAYS.map((d, i) => `<li class="${i === s.today ? "today" : ""} ${s.week[i] ? "played" : ""}" aria-label="${d}${s.week[i] ? ", played" : ""}">${d[0]}<span>${s.week[i] ? TICK : ""}</span></li>`).join("");
-  $("topicprogress").innerHTML = [...CATEGORIES, ALL_SITUATIONS].map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}</div>`; }).join("");
+  $("topicprogress").innerHTML = [...CATEGORIES, ALL_SITUATIONS].map((c) => { const p = progress(c); return `<div class="row topicrow"><span>${c.name}</span><b>${p.answered} of ${p.total}</b>${bar(p)}<span class="soft marks"><span><i class="yes"></i>${p.right} right</span><span><i class="no"></i>${p.answered - p.right} wrong</span></span></div>`; }).join("");
   drawTopics(); drawGroups();
 }
 
@@ -342,7 +342,6 @@ $("joinform").onsubmit = async (e) => {
 // Panels
 let from;
 function openPanel(id, button) {
-  said = "";
   for (const d of document.querySelectorAll("dialog")) d.close();
   from = button;
   $(id).show();
@@ -367,8 +366,13 @@ $("quit").onclick = () => {
   if (!home) $("screen").scrollTo(0, place);
   (typeof playedFrom === "string" ? document.querySelector(playedFrom) : playedFrom).focus({ preventScroll: true });
 };
-$("menu").onclick = () => openPanel("sheet", $("menu"));
-$("syncrow").onclick = () => { openPanel("sync", $("menu")); drawSync(); cloud.sync(); };
+// Settings, and the two screens opened from it
+$("menu").onclick = () => openLearn("settings", "sgt");
+$("settingsback").onclick = () => { show("home"); $("menu").focus({ preventScroll: true }); };
+function openSync() { said = ""; place = $("screen").scrollTop; openLearn("sync", "syt"); drawSync(); }
+$("syncrow").onclick = () => { openSync(); cloud.sync(); };
+function backToSettings(row) { show("settings"); $("screen").scrollTo(0, place); $(row).focus({ preventScroll: true }); }
+$("syncback").onclick = () => backToSettings("syncrow");
 $("daily").onclick = openToday;
 $("todayplayer").onclick = () => { $("todayfilm").innerHTML = ""; openPlayer(todays.id, $("todayplayer"), "today"); }; // emptied so the video stops
 $("todayquiz").onclick = playToday;
@@ -406,8 +410,8 @@ $("playerback").onclick = () => { $("profile").innerHTML = ""; if (cameFrom === 
   if (cameFrom === "season") [place, opened, cameFrom] = season; }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
-$("creditsrow").onclick = () => { closePanel(); drawCredits(); openLearn("creditscreen", "ct"); };
-$("creditsback").onclick = () => { show("home"); $("menu").focus({ preventScroll: true }); };
+$("creditsrow").onclick = () => { place = $("screen").scrollTop; drawCredits(); openLearn("creditscreen", "ct"); };
+$("creditsback").onclick = () => backToSettings("creditsrow");
 for (const b of document.querySelectorAll("[data-x]")) b.onclick = closePanel;
 $("scrim").onclick = closePanel;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && from) closePanel(); });
@@ -437,7 +441,7 @@ if ("serviceWorker" in navigator) {
 if (cloud.codeIn(location.hash)) {
   const url = location.href;
   history.replaceState(null, "", location.pathname);
-  openPanel("sync", $("menu")); drawSync();
+  openSync();
   $("joinlink").value = url;
 }
 cloud.sync();

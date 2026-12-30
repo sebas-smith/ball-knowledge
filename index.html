@@ -33,7 +33,16 @@
  <button id="plate" hidden></button>
  <div id="scene" hidden></div>
  <h2 id="q" tabindex="-1"></h2><div id="as"></div><div id="told" role="status"></div><button class="go" id="next" hidden>Next</button></main>
-<main id="creditscreen" class="learn" hidden><div class="top"><button class="round" id="creditsback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ct" tabindex="-1">Photo Credits</h1></div>
+<main id="settings" class="learn" hidden><div class="top"><button class="round" id="settingsback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sgt" tabindex="-1">Settings</h1></div>
+ <div id="settingsbox"><section class="card part"><h2>Progress</h2><div class="row">Questions answered<b id="p1"></b></div><div class="row">Correct<b id="p2"></b></div><div class="row">Day streak<b id="p3"></b></div></section>
+ <section class="card part bytopic"><h2>Progress by Topic</h2><div id="topicprogress"></div></section>
+ <section class="card part"><h2>More</h2><button class="row" id="syncrow"><span>Sync iPhone and iPad</span><svg class="i soft" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="row" id="creditsrow"><span>Photo credits</span><svg class="i soft" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></section></div></main>
+<main id="sync" class="learn" hidden><div class="top"><button class="round" id="syncback" aria-label="Back to settings"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="syt" tabindex="-1">Sync iPhone and iPad</h1></div>
+ <div id="syncbox"><p class="soft">Copy the sync link here and send it to your other device. There, open Ball Knowledge from the home screen, come to this page and paste it in.</p>
+ <button class="go" id="copylink">Copy sync link</button>
+ <form id="joinform"><label for="joinlink">Link from your other device</label><input id="joinlink" placeholder="Paste it here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="go second">Connect</button></form>
+ <p id="syncstatus" role="status"></p><p class="soft small">Keep the link private. Anyone who has it can see and change your progress.</p></div></main>
+<main id="creditscreen" class="learn" hidden><div class="top"><button class="round" id="creditsback" aria-label="Back to settings"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ct" tabindex="-1">Photo Credits</h1></div>
  <div class="credits"><p>Photos from Wikimedia Commons, some of them cropped. In questions the names and years printed on the balls are hidden until you answer. Changed versions keep the same licences.</p><h2>Home</h2><ul id="homecredits"></ul><h2>World Cups</h2><ul id="photocredits"></ul><h2>Laws</h2><ul id="lawcredits"></ul><h2>Premier League</h2><ul id="leaguecredits"></ul><h2>Formations and General Questions</h2><ul id="extracredits"></ul><h2>Players</h2><ul id="playercredits"></ul><h2>Managers</h2><ul id="managercredits"></ul><h2>Balls</h2><ul id="ballcredits"></ul></div></main>
 <main id="topics" class="learn" hidden><div class="top"><button class="round" id="topicsback" aria-label="Back to home"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="tt" tabindex="-1">Learn</h1></div>
  <button class="card topic" id="cupsopen"><img src="icons/trophy.svg" width="36" height="60" alt=""><b>World Cup</b><svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -69,19 +78,8 @@
 <main id="player" class="learn" hidden><div class="top"><button class="round" id="playerback" aria-label="Back to Players"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pn" tabindex="-1"></h1></div>
  <div id="profile"></div></main>
 </div><div id="tip" role="status" hidden></div><div id="scrim" hidden></div>
-<dialog id="sheet" aria-label="Progress and settings"><div class="bar"><h2>Progress</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="row">Questions answered<b id="p1"></b></div><div class="row">Correct<b id="p2"></b></div><div class="row">Day streak<b id="p3"></b></div>
- <h2 class="sub">Progress by Topic</h2><div id="topicprogress"></div>
- <h2 id="settings">Settings</h2>
- <button class="row" id="syncrow"><span>Sync iPhone and iPad</span><svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
- <button class="row" id="creditsrow">Photo credits<svg class="i soft" width="22" height="22" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></dialog>
 <dialog id="topicfilter" aria-label="Choose topics"><div class="bar"><h2>Topics</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div id="choices"></div><button class="go" id="playtopics">Play</button></dialog>
-<dialog id="sync" aria-label="Sync"><div class="bar"><h2>Sync iPhone and iPad</h2><button class="round" data-x aria-label="Close"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <p class="soft">Copy the sync link here and send it to your other device. There, open Ball Knowledge from the home screen, come to this page and paste it in.</p>
- <button class="go" id="copylink">Copy sync link</button>
- <form id="joinform"><label for="joinlink">Link from your other device</label><input id="joinlink" placeholder="Paste it here" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="go second">Connect</button></form>
- <p id="syncstatus" role="status"></p><p class="soft small">Keep the link private. Anyone who has it can see and change your progress.</p></dialog>
 </div>
 <script type="module" src="app.js"></script>
 </body>
