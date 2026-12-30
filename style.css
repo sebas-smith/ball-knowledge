@@ -90,7 +90,7 @@ header .tally{font-size:calc(20*var(--u));margin-right:calc(4*var(--u))}header .
 #game.pic>#shot{display:block}
 #shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shot .blur{filter:blur(max(22px,4cqw));transform:scale(1.15)}
-#after{opacity:0;transition:opacity .5s}.shown #after{opacity:1}
+#after{opacity:0}.shown #after{opacity:1;transition:opacity .5s}
 #shot::after{content:"";position:absolute;inset:0;background:linear-gradient(#04110e59,#04110e1a 28%,#04110ea6 62%,var(--bg) 97%)}
 #bigball{align-self:center;margin:auto 0 -8px;width:min(52cqw,30cqh);aspect-ratio:1;border-radius:50%;box-shadow:0 10px 36px #000a}
 /* A legend's photo: the face alone at first, then the whole photo, which opens the profile */

@@ -16,6 +16,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `leaguequiz.js`: the Premier League quiz: who won, who managed them and how many titles, made from `champions.js` and `seasons.js`. The season’s photo shows with the question, blurred where it gives the answer away, and once answered it opens that season, and back returns to the question
 - `formationsquiz.js`: the Formations quiz: strengths and weaknesses, what a position does, naming a diagram, how a shape changes, who used it, and matching. The diagram above each question comes from `formations.js`, and once answered it opens that formation
 - `leaguephotos.js`: a photo for each winning season, `photos/league-YEAR.webp`. A new season needs one
+- `extraphotos.js`: photos for the general questions and for matching in Formations, `photos/extra-NAME.webp`. Every quiz question has a picture, so a new one needs one too
 - `lawphotos.js`: a photo of its own for each Laws question, named by the question’s id, with its credit
 - `situations.js`: Match Situations, opened from its own tile on the home screen: what to do in a match, in groups. Every answer has a reason, and wrong ones must be things a good player might really do. Kept out of the Quiz, but its answers count for stars, red cards and the streak
 - `tacticsboard.js`: the moving tactics board above each situation. The moves are written as text, explained at the top of the file
