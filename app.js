@@ -71,20 +71,20 @@ function drawChampions() {
 }
 
 // A winning season, opened from the club on the timeline or from a question about it
-const STAR = `<svg class="star" viewBox="0 0 24 24" role="img" aria-label="In the PFA Team of the Year"><path d="${STAR_SHAPE}"/></svg>`;
 function openSeason(year, button, screen) {
   const [, club] = CHAMPIONS.find(([y]) => y === year);
   const [id, scorer, goals, players] = SEASONS[year], [manager, by, cc, file] = MANAGERS[id];
-  const person = (text) => {
-    const [name, position, note] = text.replace("*", "").split(", ");
-    return `<span class="who"><b>${name}${text[0] === "*" ? STAR : ""}</b><span class="soft">${position}${note ? ` · ${note}` : ""}</span></span>`;
+  const person = (text, extra = "") => { // a player who is in Players too opens their profile
+    const [name, position, note] = text.split(", "), known = everyLegend.find((p) => p.name === name);
+    const who = `<span class="who"><b>${name}</b><span class="soft">${position}${note ? ` · ${note}` : ""}</span></span>${extra}`;
+    return known ? `<button class="person" data-player="${known.id}">${who}<svg class="i soft" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : `<div class="person">${who}</div>`;
   };
   $("st").textContent = seasonName(year);
   $("campaign").innerHTML = `<section class="card clubname">${badge(club)}<h2>${club}</h2></section>
    <section class="card boss"><img src="managers/${id}.webp" alt="${manager}"><div><span class="soft">Manager</span><h2>${manager}</h2></div></section>
-   <section class="card part topscorer"><h2>Top Scorer</h2><div>${person(scorer)}<span class="count"><strong>${goals}</strong><span class="soft">league goals</span></span></div></section>
+   <section class="card part topscorer"><h2>Top Scorer</h2>${person(scorer, `<span class="count"><strong>${goals}</strong><span class="soft">league goals</span></span>`)}</section>
    <section class="card part keyplayers"><h2>Key Players</h2><ul>${players.map((p) => `<li>${person(p)}</li>`).join("")}</ul></section>
-   <p class="source">${STAR} Picked in the PFA Team of the Year, voted for by the league’s players. The top scorer is the club’s own. Goals and games are Premier League only. ${credit("Manager photo", by, cc, file)}, cropped.</p>`;
+   <p class="source">The top scorer is the club’s own. Goals and games are Premier League only. ${credit("Manager photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
   opened = button; cameFrom = screen;
   $("seasonback").setAttribute("aria-label", screen === "game" ? "Back to your questions" : "Back to Premier League");
@@ -195,7 +195,7 @@ function openPlayer(id, button, screen) {
    <p class="source">Checked on ${CHECKED}. ${credit("Photo", by, cc, file)}, cropped.</p>`;
   place = $("screen").scrollTop;
   opened = button; cameFrom = screen;
-  $("playerback").setAttribute("aria-label", { game: "Back to your questions", today: "Back to Daily Highlights" }[screen] || "Back to Players");
+  $("playerback").setAttribute("aria-label", { game: "Back to your questions", today: "Back to Daily Highlights", season: `Back to ${$("st").textContent}` }[screen] || "Back to Players");
   openLearn("player", "pn");
 }
 
@@ -395,12 +395,15 @@ $("formationsback").onclick = () => { show("topics"); $("formationsopen").focus(
 $("leagueopen").onclick = () => { if (!$("titles").children.length) drawChampions(); openLearn("champions", "cht"); };
 $("titles").onclick = (e) => { const b = e.target.closest("[data-season]"); if (b) openSeason(+b.dataset.season, b, "champions"); };
 setOnSeason((year, button) => openSeason(year, button, "game"));
+let season; // where the season page itself goes back to, kept while one of its players is open
+$("campaign").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) { season = [place, opened, cameFrom]; openPlayer(b.dataset.player, b, "season"); } };
 $("seasonback").onclick = () => { show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); };
 $("championsback").onclick = () => { show("topics"); $("leagueopen").focus({ preventScroll: true }); };
 $("playersopen").onclick = () => { drawPlayers(); openLearn("players", "plt"); };
 $("squad").onclick = (e) => { const b = e.target.closest("[data-player]"); if (b) openPlayer(b.dataset.player, b, "players"); };
 setOnPlayer((id, button) => openPlayer(id, button, "game"));
-$("playerback").onclick = () => { $("profile").innerHTML = ""; if (cameFrom === "today") drawFilm(); show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true }); }; // emptied so the video stops
+$("playerback").onclick = () => { $("profile").innerHTML = ""; if (cameFrom === "today") drawFilm(); show(cameFrom); $("screen").scrollTo(0, place); opened.focus({ preventScroll: true });
+  if (cameFrom === "season") [place, opened, cameFrom] = season; }; // emptied so the video stops
 $("playersback").onclick = () => { show("topics"); $("playersopen").focus({ preventScroll: true }); };
 $("winnersback").onclick = () => { show("topics"); $("cupsopen").focus({ preventScroll: true }); };
 $("creditsrow").onclick = () => { closePanel(); drawCredits(); openLearn("creditscreen", "ct"); };

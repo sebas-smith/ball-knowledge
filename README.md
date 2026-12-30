@@ -26,7 +26,7 @@ Started again from scratch on 29 December 2026. Nothing is carried over from the
 - `worldcups.js`: the World Cup winners timeline in Learn, with the ball photo credits. No tournament logos or posters
 - `finals.js`: score, scorers, date and stadium of each final, opened by pressing the winner
 - `champions.js`: the Premier League winners timeline in Learn, from 1992–93. Add a row when a season ends
-- `seasons.js`: each winning season: manager, top scorer and key players, opened by pressing the winner. Add one with each new champion
+- `seasons.js`: each winning season: manager, top scorer and key players, opened by pressing the winner. Players who are also in `players.js` open their profile. Add one with each new champion
 - `managers.js` and `managers/`: the managers’ photos from Wikimedia Commons, with their credits
 - `laws.js`: Laws in Learn: lesser-known laws and grey areas by subject, in our own words. IFAB changes the laws every 1 July, so check them again then
 - `formations.js`: Formations in Learn: each one’s diagram with its starting, attacking and defending shapes, strengths, weaknesses and who used it. The diagrams are drawn from the player spots in it
