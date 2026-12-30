@@ -216,6 +216,7 @@ $("cups").addEventListener("pointerdown", (e) => {
 });
 for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, hideName);
 $("screen").addEventListener("scroll", hideName, { passive: true });
+$("screen").addEventListener("scroll", () => $("game").classList.toggle("scrolled", $("screen").scrollTop > 4), { passive: true }); // darkens behind the pinned bar
 $("cups").addEventListener("contextmenu", (e) => { if (e.target.closest("[data-name]")) e.preventDefault(); });
 $("cups").addEventListener("focusin", (e) => { if (e.target.matches("[data-name]:focus-visible")) showName(e.target); });
 $("cups").addEventListener("focusout", hideName);

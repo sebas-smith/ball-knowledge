@@ -79,6 +79,9 @@ header{grid-area:1/1;position:relative;display:flex;align-items:center;gap:calc(
 #game{position:relative;display:flex;flex-direction:column;gap:12px}
 #game>*{position:relative}
 #game .bar{display:flex;align-items:center;justify-content:space-between}
+/* stays in view when a long answer scrolls, so the stars and red cards are seen going up */
+#game>.bar{position:sticky;top:0;z-index:2;margin:-14px -16px 0;padding:14px 16px 6px}
+#game>.bar::before{content:"";position:absolute;z-index:-1;inset:-80px 0 -10px;background:linear-gradient(var(--bg) 82%,transparent);opacity:0;transition:opacity .2s}#game.scrolled>.bar::before{opacity:1}
 #run{padding:8px 14px;border-radius:99px;background:var(--card);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 #game>#shot{position:absolute;inset:calc(-1*env(safe-area-inset-top)) 0 auto;height:calc(56cqh + env(safe-area-inset-top));overflow:hidden;display:none}
 #game.pic>#shot{display:block}
